@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Analyse Crypto">
+<title>Analyse Crypto</title>
+<link rel="icon" type="image/svg+xml" href="/icone.svg">
+<style>
+:root{color-scheme:dark;--fond:#0b0e12;--carte:#12161c;--relief:#1c222b;--ink:#eceff3;--ink2:#97a1ae;--trait:#232a34;
+--hausse:#1cb5a0;--baisse:#e5484d;--hausse-txt:#35cdb6;--baisse-txt:#ff7580;--accent:#4b9bf5;--alerte:#fbb315;--ema20:#d28e05;--ema50:#9887ef}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#app{height:100%;display:grid;gap:6px;padding:6px;grid-template:auto minmax(0,1fr)/220px minmax(0,1fr) 316px;grid-template-areas:"tete tete tete" "marches centre panneau"}
+.carte{background:var(--carte);border-radius:8px;min-width:0;min-height:0}
+[hidden]{display:none!important}
+.gris{color:var(--ink2)}.up{color:var(--hausse-txt)}.down{color:var(--baisse-txt)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+input[type=text]{background:var(--relief);border:1px solid transparent;border-radius:6px;height:36px;padding:0 10px;width:100%}
+input[type=text]:hover{border-color:#3a4452}
+/* en-tête */
+header{grid-area:tete;display:flex;align-items:center;gap:26px;padding:8px 16px;min-height:60px}
+.marque{display:flex;align-items:center;gap:10px;font-weight:650;font-size:16px;white-space:nowrap;margin:0}
+.paire{font-size:20px;font-weight:650;white-space:nowrap}
+.paire small{font-size:12px;font-weight:500;color:var(--ink2);margin-left:8px}
+#prix{font-size:24px;font-weight:650;white-space:nowrap;min-width:120px}
+.stat{white-space:nowrap}.stat span{display:block;font-size:12px;color:var(--ink2)}
+#ouvrirTel{margin-left:auto;height:32px;font-weight:600}#ouvrirTel:not([hidden])+#etat{margin-left:0}
+#etat{margin-left:auto;font-size:12px;color:var(--ink2);white-space:nowrap}
+#etat::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink2);margin-right:7px}
+#etat.ok::before{background:var(--hausse)}#etat.ko::before{background:var(--baisse)}
+#niveaux td{padding-left:7px}#niveaux td:first-child{white-space:normal;padding-left:0}#niveaux td:first-child:not([colspan]){min-width:62px}
+#nonValide{margin:8px 0 4px}#sens{margin:6px 0 2px}
+/* marchés */
+#marches{grid-area:marches;display:flex;flex-direction:column}
+#marches form{padding:10px}
+.titres{display:flex;justify-content:space-between;padding:0 12px 6px;font-size:12px;color:var(--ink2)}
+#liste{overflow:auto;flex:1;margin:0;padding:0 0 8px;list-style:none;scrollbar-width:thin;scrollbar-color:var(--trait) transparent}
+#liste li{position:relative}
+#liste .m{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;padding:7px 12px;line-height:1.35;border-left:3px solid transparent}
+#liste .m:hover{background:var(--relief)}
+#liste .m[aria-current=true]{background:var(--relief);border-left-color:var(--accent)}
+#liste b{font-weight:600}#liste .m>:nth-child(even){text-align:right}#liste small{font-size:12px;color:var(--ink2)}#liste small.up{color:var(--hausse-txt)}#liste small.down{color:var(--baisse-txt)}
+#liste .x{position:absolute;right:2px;top:2px;width:22px;height:22px;border-radius:4px;background:var(--relief);color:var(--ink2);opacity:0}
+#liste li:hover .x,#liste .x:focus-visible{opacity:1}
+#ouvrirScan{height:36px;border-radius:6px;background:var(--accent);color:#07121f;font-weight:650;margin:0 10px 10px}#ouvrirScan:hover{filter:brightness(1.1)}
+#scan{grid-area:centre;display:flex;flex-direction:column;z-index:2}
+#scan .outils{min-height:47px}#scan h2{font-size:16px;color:var(--ink);margin:0}
+#scanCorps{overflow:auto;flex:1;padding:12px 14px}
+#barre{height:3px;background:var(--relief)}#barre i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+#scan tbody tr{cursor:pointer}#scan tbody tr:hover{background:var(--relief)}#scan td{padding-top:10px;padding-bottom:10px}
+#scan td button{font-weight:650;text-align:left}#scan .vide{padding:18px 0}#scan .vide strong{display:block;font-size:19px}
+.defile{overflow-x:auto}
+/* achat en vert, vente en rouge */
+.bouton.achat{background:var(--hausse);border:0;color:#07121f}.bouton.vente{background:var(--baisse);border:0;color:#07121f}
+#sens span{font-weight:650}#sens [value="1"]+span{color:var(--hausse-txt)}#sens [value="-1"]+span{color:var(--baisse-txt)}
+#sens [value="1"]:checked+span{background:var(--hausse);color:#07121f}#sens [value="-1"]:checked+span{background:var(--baisse);color:#07121f}
+#ordreInfo{margin:6px 0 0}
+#tel{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(420px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#tel::backdrop{background:rgba(0,0,0,.65)}
+#tel h2{font-size:18px;color:var(--ink);margin:0 0 6px}#tel ol{padding-left:20px;margin:10px 0}#tel li{margin:4px 0}#tel svg{width:230px;height:230px;margin:12px auto;background:#fff;border-radius:8px}#telLien{font-size:12px;color:var(--ink2);text-align:center;overflow-wrap:anywhere;user-select:all;margin:0 0 8px}
+.rangee{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#maj{position:fixed;left:14px;bottom:14px;z-index:5;width:min(360px,calc(100vw - 28px));background:var(--relief);border:1px solid var(--accent);border-radius:8px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:13px}#maj strong{font-size:15px}#maj ul{margin:6px 0 10px;padding-left:18px}#maj p{margin:4px 0 10px}
+/* levier */
+#levierTitre{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px}#levierTitre b{font-size:20px;color:var(--ink)}
+#levier{width:100%;accent-color:var(--accent);margin:4px 0 0;height:24px;cursor:pointer}.bornes{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2)}
+#blocLevier .champs{grid-template-columns:1fr}#blocLevier .note{margin:8px 0 0}
+/* compte démo */
+#ouvrirDemo{display:flex;justify-content:space-between;align-items:center;height:36px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;margin:0 10px 10px;padding:0 10px;font-weight:600}#ouvrirDemo:hover,#ouvrirDemo[aria-expanded=true]{border-color:var(--accent)}
+#demo{grid-area:centre;display:flex;flex-direction:column;z-index:2}#demo .outils{min-height:47px}#demo .outils h2{font-size:16px;color:var(--ink);margin:0}
+#demoCorps{overflow:auto;flex:1;padding:12px 14px;scrollbar-width:thin;scrollbar-color:var(--trait) transparent}#demoCorps h2{margin:20px 0 4px;font-size:14px;color:var(--ink)}
+.chiffres{display:flex;flex-wrap:wrap;gap:10px 30px}.chiffres span{display:block;font-size:12px;color:var(--ink2)}.chiffres b{font-size:20px;font-weight:650;white-space:nowrap}
+#auto{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;background:var(--relief);border:1px solid var(--trait);border-radius:8px;padding:11px 12px;margin-top:14px}#auto.on{border-color:var(--accent)}#auto div{flex:1;min-width:220px}#auto p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+.bouton{height:36px;padding:0 14px;border-radius:6px;background:var(--accent);color:#07121f;font-weight:650;white-space:nowrap}.bouton:hover{filter:brightness(1.1)}.bouton.sobre{background:none;border:1px solid #46505e;color:var(--ink)}.bouton:disabled{opacity:.5;cursor:default}
+#demoCours td:first-child small{white-space:normal;max-width:130px}#demo td{vertical-align:top}#demo th,#demo td{padding-left:8px}#demo th:first-child,#demo td:first-child{padding-left:0}#demoBilan p{margin:5px 0}#demo td small{display:block;color:var(--ink2);font-size:12px}#demo td .bouton{height:28px;padding:0 10px;font-size:13px}
+#essayer{width:100%;margin-top:10px}#essaiEtat{font-size:13px;margin:6px 0 0}
+#remise{display:flex;align-items:end;gap:10px;flex-wrap:wrap;border-top:1px solid var(--trait);margin-top:22px;padding-top:12px}#remise label{font-size:12px;color:var(--ink2);display:grid;gap:3px;width:150px}#remise input{color:var(--ink);font-size:14px}
+/* centre */
+#centre{grid-area:centre;display:grid;gap:6px;grid-template-rows:minmax(260px,1fr) auto;min-width:0;min-height:0}
+#zone{display:flex;flex-direction:column}
+.outils{display:flex;align-items:center;gap:4px 14px;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid var(--trait)}
+.onglets{display:flex;gap:2px;background:var(--relief);border-radius:6px;padding:2px}
+.onglets label{position:relative;display:block}
+.onglets input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.onglets span{display:block;padding:5px 12px;border-radius:5px;color:var(--ink2);text-align:center;white-space:nowrap}
+.onglets input:checked+span{background:#333d4a;color:var(--ink);font-weight:600}
+.onglets input:focus-visible+span{outline:2px solid var(--accent)}
+.unites span{padding:5px 5px}.outils{column-gap:9px}#zone .outil{padding:0 6px;min-width:26px}
+#trait{position:absolute;left:12px;top:30px;font-size:12px;font-weight:600;pointer-events:none;background:rgba(18,22,28,.82);border-radius:4px;padding:1px 5px;max-width:calc(100% - 130px)}#trait:empty{display:none}#trait small{font-size:12px;font-weight:400;color:var(--ink2)}
+#hors:empty{display:none}
+#hors{position:absolute;left:12px;bottom:28px;font-size:12px;color:var(--ink2);pointer-events:none;background:rgba(18,22,28,.82);border-radius:4px;padding:1px 5px;max-width:calc(100% - 130px)}
+.legende{display:flex;gap:9px;white-space:nowrap;font-size:12px;color:var(--ink2)}
+.legende i{display:inline-block;width:14px;height:2px;vertical-align:4px;margin-right:5px}
+.droite{margin-left:auto;display:flex;gap:4px}
+.outil{min-width:32px;height:30px;padding:0 9px;border-radius:6px;color:var(--ink2)}.outil:hover,.outil[aria-pressed=true]{background:var(--relief);color:var(--ink)}
+#cadre{position:relative;flex:1;min-height:0;overflow:hidden}
+#graphique{position:absolute;inset:0;touch-action:pan-y;cursor:crosshair}
+#graphique.glisse{cursor:grabbing}
+svg{display:block;font:12px system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#lecture{position:absolute;left:12px;top:8px;font-size:12px;color:var(--ink2);pointer-events:none;background:rgba(18,22,28,.82);border-radius:4px;padding:1px 5px;max-width:calc(100% - 130px)}
+#lecture b{color:var(--ink);font-weight:500;margin-right:8px}
+#tableau{position:absolute;inset:0;background:var(--carte);overflow:auto;padding:0 12px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:right;padding:6px 0 6px 10px;font-weight:400;border-bottom:1px solid var(--trait);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font-size:12px;color:var(--ink2)}
+#tableau th{position:sticky;top:0;background:var(--carte)}
+tr:last-child td{border-bottom:0}
+#indicateurs{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr) minmax(0,1fr) auto auto;padding:10px 4px}
+#indicateurs>div{padding:0 12px;border-left:1px solid var(--trait);min-width:0}#indicateurs>div:first-child{border:0}
+#indicateurs span{display:block;font-size:12px;color:var(--ink2)}#indicateurs strong{font-weight:600;font-size:14px;display:block}#indicateurs strong span{white-space:nowrap;font-size:14px;color:var(--ink)}
+#indicateurs em{font-style:normal;display:block;font-size:12px;color:var(--ink2)}
+.jauge{position:relative;height:4px;border-radius:2px;margin-top:7px;background:linear-gradient(90deg,#46505e 30%,var(--relief) 30% 70%,#46505e 70%)}
+.jauge i{position:absolute;top:-3px;width:4px;height:10px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+/* panneau */
+#panneau{grid-area:panneau;overflow:auto;padding:12px 14px;scrollbar-width:thin;scrollbar-color:var(--trait) transparent}
+#panneau .onglets label{flex:1}
+.champs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.champs label{font-size:12px;color:var(--ink2);display:grid;gap:3px}.champs input{font-size:14px;color:var(--ink)}
+.note{border-left:3px solid var(--alerte);background:var(--relief);border-radius:4px;padding:7px 10px;margin:0 0 10px;font-size:13px}
+.note.ko{border-color:var(--baisse)}
+.note button{display:block;margin-top:6px;color:var(--accent);font-weight:600}
+#decision{border-radius:8px;padding:11px 12px;background:var(--relief);border:1px solid var(--trait);margin-bottom:10px}
+#decision strong{display:block;font-size:19px;line-height:1.25}
+#decision.long{border-color:var(--hausse);background:rgba(28,181,160,.14)}#decision.short{border-color:var(--baisse);background:rgba(229,72,77,.14)}
+#decision p{margin:4px 0 0;font-size:13px}
+h2{font-size:12px;font-weight:600;color:var(--ink2);margin:14px 0 2px}
+ul.alertes{margin:0 0 10px;padding-left:18px;font-size:13px}
+#copier{width:100%;height:38px;border-radius:6px;background:var(--accent);color:#07121f;font-weight:650;margin-top:10px}#copier:hover{filter:brightness(1.1)}
+#preuve{font-size:13px;margin:4px 0 0;color:var(--ink2)}#preuve strong{color:var(--ink);display:block}
+.pied{font-size:12px;color:var(--ink2);border-top:1px solid var(--trait);margin:14px 0 0;padding-top:10px}
+.attente{opacity:.5}
+@media (max-width:1180px){#app{grid-template-columns:188px minmax(0,1fr) 290px}header{gap:18px}.stat.sup{display:none}}
+@media (max-width:900px){
+html,body{height:auto}#app{height:auto;grid-template:auto auto auto auto/minmax(0,1fr);grid-template-areas:"tete" "marches" "centre" "panneau"}
+header{flex-wrap:wrap;gap:4px 18px;padding:10px 12px}.marque{flex:1}#etat{margin:0}.paire{order:3}#prix{order:3}.stat{order:4}.stat.sup{display:block}
+.titres{display:none}#marches form{padding:8px}#liste{display:flex;overflow-x:auto;padding:0 6px 8px}#liste .m{width:156px;padding:6px 10px;border-left:0;border-bottom:3px solid transparent}#liste .m[aria-current=true]{border-bottom-color:var(--accent)}
+#scan,#demo{min-height:440px}#centre{grid-template-rows:auto auto}#zone{height:440px}#indicateurs{grid-template-columns:1fr 1fr;gap:12px 0}#indicateurs>div:nth-child(odd){border:0}
+input[type=text],.champs input{font-size:16px;height:42px}.onglets span{padding:8px 12px}.unites{width:100%;overflow-x:auto}.unites label{flex:1}.unites span{padding:8px 7px}.legende{order:5}#liste .x{opacity:1}}
+@media (max-width:640px){#trait{display:none}#lecture{max-width:62%}}
+#version{display:block;font-size:11px;font-weight:400;color:var(--ink2);line-height:1}#version:empty{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="carte">
+  <h1 class="marque"><img src="/icone.svg" alt="" width="30" height="30"><span>Analyse Crypto<small id="version"></small></span></h1>
+  <div class="paire"><span id="paire">–</span><small id="modeTitre"></small></div>
+  <div id="prix">–</div>
+  <div class="stat"><span>Variation 24 h</span><b id="variation">–</b></div>
+  <div class="stat"><span>Plus haut 24 h</span><b id="haut">–</b></div>
+  <div class="stat"><span>Plus bas 24 h</span><b id="bas">–</b></div>
+  <div class="stat sup"><span>Volume 24 h</span><b id="volume">–</b></div>
+  <button id="ouvrirTel" class="bouton sobre" hidden>Téléphone</button>
+  <div id="etat" role="status">Connexion…</div>
+</header>
+<nav id="marches" class="carte" aria-label="Marchés">
+  <form id="recherche"><input type="text" id="cherche" placeholder="Chercher, ex. PEPE" aria-label="Chercher une crypto, puis Entrée" maxlength="20" autocomplete="off" spellcheck="false"></form>
+  <button id="ouvrirScan">Trouver des opportunités</button>
+  <button id="ouvrirDemo" aria-expanded="false"><span>Compte démo</span><span id="demoCourt" class="gris"></span></button>
+  <div class="titres"><span>Marché (spot)</span><span>Prix / 24 h</span></div>
+  <ul id="liste"></ul>
+</nav>
+<main id="centre">
+  <section id="zone" class="carte" aria-label="Graphique">
+    <div class="outils">
+      <div class="onglets unites" role="radiogroup" aria-label="Unité de temps du graphique">
+        <label><input type="radio" name="unite" value="1m"><span>1 min</span></label>
+        <label><input type="radio" name="unite" value="5m"><span>5 min</span></label>
+        <label><input type="radio" name="unite" value="15m"><span>15 min</span></label>
+        <label><input type="radio" name="unite" value="30m"><span>30 min</span></label>
+        <label><input type="radio" name="unite" value="1h"><span>1 h</span></label>
+        <label><input type="radio" name="unite" value="4h"><span>4 h</span></label>
+        <label><input type="radio" name="unite" value="1d"><span>1 j</span></label>
+        <label><input type="radio" name="unite" value="1w"><span>1 sem</span></label>
+        <label><input type="radio" name="unite" value="1M"><span>1 mois</span></label></div>
+      <div class="legende"><span><i style="background:var(--ema20)"></i>EMA 20</span><span><i style="background:var(--ema50)"></i>50</span></div>
+      <div class="droite"><button class="outil" id="moins" aria-label="Voir plus de bougies" title="Voir plus de bougies">−</button><button class="outil" id="plus" aria-label="Agrandir" title="Agrandir">+</button><button class="outil" id="voirTendance" aria-pressed="true" title="Afficher ou masquer les lignes de tendance">Tendance</button><button class="outil" id="voirTableau" aria-pressed="false">Tableau</button></div>
+    </div>
+    <div id="cadre"><div id="graphique" tabindex="0" role="img"></div><div id="lecture"></div><div id="trait"></div><div id="hors"></div>
+      <div id="tableau" hidden><table><thead><tr><th>Date</th><th>Ouverture</th><th>Haut</th><th>Bas</th><th>Clôture</th></tr></thead><tbody id="bougies"></tbody></table></div></div>
+  </section>
+  <section id="indicateurs" class="carte" aria-label="Situation du marché">
+    <div><span id="tTendance">Tendance</span><strong id="tendance">–</strong><em id="raisons"></em></div>
+    <div><span id="tRsi">RSI</span><strong id="rsi">–</strong><div class="jauge"><i id="aiguille" hidden></i></div><em id="rsiTexte"></em></div>
+    <div><span id="tVol" title="Amplitude moyenne d'une bougie">Volatilité</span><strong id="vol">–</strong><em id="funding"></em></div>
+    <div><span>Résistances</span><strong id="resistances">–</strong></div>
+    <div><span>Supports</span><strong id="supports">–</strong></div>
+  </section>
+</main>
+<section id="scan" class="carte" aria-label="Scanner" hidden>
+  <div class="outils"><h2 id="scanTitre">Opportunités</h2>
+    <div class="onglets" role="radiogroup" aria-label="Où chercher"><label><input type="radio" name="ou" value="marche" checked><span>Tout le marché</span></label><label><input type="radio" name="ou" value="liste"><span>Ma liste</span></label></div><span class="gris" id="scanEtat" role="status"></span>
+    <div class="droite"><button class="outil" id="rescan">Relancer</button><button class="outil" id="fermerScan">Fermer ×</button></div></div>
+  <div id="barre"><i></i></div><div id="scanCorps"></div>
+</section>
+<section id="demo" class="carte" aria-label="Compte démo" hidden>
+  <div class="outils"><h2>Compte démo</h2><span class="gris">Argent fictif, vrais prix</span>
+    <div class="droite"><button class="outil" id="fermerDemo">Fermer ×</button></div></div>
+  <div id="demoCorps">
+    <p class="note ko" id="demoErreur" role="alert" hidden></p>
+    <div class="chiffres" id="demoChiffres"></div>
+    <div id="auto"><div><b id="autoTitre"></b><p id="autoTexte"></p></div><button class="bouton" id="autoBouton"></button></div>
+    <h2>Trades en cours</h2><div class="defile" id="demoCours"></div>
+    <h2>Résultat de la stratégie</h2><div id="demoBilan"></div>
+    <h2>Trades terminés</h2><div class="defile" id="demoFermes"></div>
+    <div id="remise"><label>Capital de départ ($)<input type="text" id="demoCapital" inputmode="decimal" value="1000"></label><button class="bouton sobre" id="remettre">Recommencer à zéro</button><span class="gris" id="remiseTexte"></span></div>
+  </div>
+</section>
+<aside id="panneau" class="carte" aria-label="Analyse">
+  <div class="onglets" role="radiogroup" aria-label="Mode">
+    <label><input type="radio" name="mode" value="spot"><span>Spot</span></label>
+    <label><input type="radio" name="mode" value="futures"><span>Futures</span></label></div>
+  <h2>Horizon de l'analyse</h2>
+  <div class="onglets" role="radiogroup" aria-label="Horizon de l'analyse">
+    <label><input type="radio" name="horizon" value="court"><span>Court</span></label>
+    <label><input type="radio" name="horizon" value="moyen"><span>Moyen</span></label>
+    <label><input type="radio" name="horizon" value="long"><span>Long</span></label></div>
+  <div class="champs"><label>Capital ($)<input type="text" id="capital" inputmode="decimal"></label><label>Risque par trade (%)<input type="text" id="risque" inputmode="decimal"></label></div>
+  <p class="note" id="prudence" hidden></p>
+  <p class="note" id="simulation" hidden><b>Prix inventés.</b> Ne pas utiliser pour trader.</p>
+  <div class="note ko" id="erreur" role="alert" hidden><span id="erreurTexte"></span><button id="retourSpot" hidden>Revenir au spot</button></div>
+  <div id="analyse" hidden>
+    <div id="decision" aria-live="polite"><strong id="verdict"></strong><p id="motif"></p><p id="fiable" class="gris"></p></div>
+    <ul class="alertes" id="alertes"></ul>
+    <div id="blocNiveaux"><h2>Niveaux d'entrée et de sortie</h2>
+      <div class="onglets" id="sens" role="radiogroup" aria-label="Sens du scénario" hidden>
+        <label><input type="radio" name="sens" value="1"><span>▲ Achat</span></label>
+        <label><input type="radio" name="sens" value="-1"><span>▼ Vente</span></label></div>
+      <p class="note" id="nonValide" hidden></p>
+      <table><tbody id="niveaux"></tbody></table>
+      <div id="blocOrdre"><h2>Ouverture du trade démo</h2>
+        <div class="onglets" role="radiogroup" aria-label="Ouverture du trade démo">
+          <label><input type="radio" name="ordre" value="limite"><span>Attendre l'entrée</span></label>
+          <label><input type="radio" name="ordre" value="marche"><span>Prix du marché</span></label></div>
+        <p class="note" id="ordreInfo"></p></div>
+      <div id="blocLevier" hidden>
+        <h2 id="levierTitre"><label for="levier">Levier (compte démo)</label><b id="levierValeur"></b></h2>
+        <input type="range" id="levier" min="1" max="50" step="1"><div class="bornes"><span>x1</span><span id="levierConseil"></span><span>x50</span></div>
+        <div class="champs"><label>Mise ($), vide = calculée selon votre risque<input type="text" id="mise" inputmode="decimal" placeholder="automatique"></label></div>
+        <table><tbody id="levierApercu"></tbody></table><p class="note" id="levierNote" hidden></p></div>
+      <button class="bouton sobre" id="essayer">Essayer en démo</button><p id="essaiEtat" class="gris" role="status" hidden></p></div>
+    <div id="plan" hidden>
+      <h2>Taille de la position</h2><table><tbody id="position"></tbody></table>
+      <button id="copier">Copier le plan</button>
+    </div>
+    <div id="blocPreuve"><h2>Fiabilité mesurée dans le passé</h2><p id="preuve"></p></div>
+  </div>
+  <p class="pied"><span id="heure"></span>Aucun ordre réel n'est passé. Sans garantie de résultat.</p>
+</aside>
+</div>
+<dialog id="tel" aria-labelledby="telTitre"><h2 id="telTitre">Utiliser sur le téléphone</h2>
+  <p class="note ko" id="telErreur" role="alert" hidden></p>
+  <div id="telArret"><p>Votre téléphone affichera l'application par le Wi-Fi de la maison, avec le même compte démo. L'ordinateur doit rester allumé et l'application ouverte.</p><p class="note">À activer seulement sur votre Wi-Fi, jamais sur un Wi-Fi public. Si Windows demande une autorisation, cochez « Réseaux privés », puis « Autoriser l'accès ».</p></div>
+  <div id="telMarche"><ol><li>Reliez le téléphone au <b>même Wi-Fi</b> que cet ordinateur.</li><li>Ouvrez son appareil photo et visez ce carré.</li><li>Touchez le lien qui apparaît.</li></ol><div id="telQr"></div><p id="telLien"></p><p class="gris">Ne partagez pas ce carré : il donne accès à votre compte démo.</p></div>
+  <div class="rangee"><button class="bouton" id="telBascule"></button><button class="bouton sobre" id="telCode">Changer le code</button><button class="bouton sobre" id="telFermer">Fermer</button></div></dialog>
+<div id="maj" role="status" hidden><strong id="majTitre"></strong><div id="majTexte"></div><button class="bouton" id="majOk">D'accord</button></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const nb = (x, d) => x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace(/^-(?=[0,]+$)/, "");
+const decimales = x => { x = Math.abs(x); return x >= 10 || !x ? 2 : Math.min(10, 4 - Math.floor(Math.log10(x))); };
+const prix = x => nb(x, decimales(x));
+const signe = (x, d) => (x > 0 ? "+" : "") + nb(x, d).replace("-", "−");
+const gros = x => x >= 1e9 ? nb(x / 1e9, 2) + " Md$" : x >= 1e6 ? nb(x / 1e6, 1) + " M$" : nb(x, 0) + " $";
+const court = s => s.replace(/USDT$/, "");
+const ENTREE = {court: "1h", moyen: "4h", long: "1d"};
+const UNITES = {"1m": "1 minute", "5m": "5 minutes", "15m": "15 minutes", "30m": "30 minutes", "1h": "1 heure", "4h": "4 heures", "1d": "1 jour", "1w": "1 semaine", "1M": "1 mois"};
+const NOMS = {BTC: "Bitcoin", ETH: "Ethereum", SOL: "Solana", BNB: "BNB", XRP: "XRP", ADA: "Cardano", DOGE: "Dogecoin", TRX: "Tron", LINK: "Chainlink", AVAX: "Avalanche", LTC: "Litecoin", DOT: "Polkadot"};
+const BASE = Object.keys(NOMS).map(s => s + "USDT");
+const date = (t, h) => new Date(t).toLocaleString("fr-FR", h ? {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"} : {day: "numeric", month: "short", year: "numeric"});
+
+/* ---- choix, gardés d'une fois à l'autre ---- */
+const CLE = "analyse-crypto";
+const etat = {symbole: "BTCUSDT", mode: "spot", horizon: "moyen", unite: "4h", capital: "1000", risque: "1", lignes: "oui", ordre: "limite", levier: "3", mise: "", ajouts: []};
+try { const s = JSON.parse(localStorage.getItem(CLE)); for (const k in etat) if (s && typeof s[k] === typeof etat[k]) etat[k] = s[k]; } catch {}
+const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch {} };
+const cocher = () => { for (const n of ["mode", "horizon", "unite", "ordre"]) for (const r of document.getElementsByName(n)) r.checked = r.value === etat[n]; };
+
+/* ---- marchés en direct ---- */
+let cours = {}, actif = null;
+const symboles = () => [...BASE, ...etat.ajouts];
+function el(nom, texte, classe) { const e = document.createElement(nom); if (texte !== undefined) e.textContent = texte; if (classe) e.className = classe; return e; }
+const teinte = v => v > 0 ? "up" : v < 0 ? "down" : "";
+const fleche = v => v > 0 ? "▲ " : v < 0 ? "▼ " : "";
+function construireListe() {
+  $("liste").replaceChildren(...symboles().map(s => {
+    const li = el("li"), b = el("button", undefined, "m"); b.dataset.s = s;
+    b.append(el("b", court(s)), el("span", "–"), el("small", NOMS[court(s)] || "USDT"), el("small", ""));
+    b.onclick = () => { fermerDemo(); if (!$("scan").hidden) fermerScan(); choisir({symbole: s}); }; li.append(b);
+    if (etat.ajouts.includes(s)) {
+      const x = el("button", "×", "x"); x.setAttribute("aria-label", "Retirer " + court(s));
+      x.onclick = () => { etat.ajouts = etat.ajouts.filter(a => a !== s); garder(); construireListe(); }; li.append(x);
+    }
+    return li;
+  }));
+  majListe();
+}
+function majListe() {
+  for (const b of $("liste").querySelectorAll(".m")) {
+    const m = cours[b.dataset.s]; b.setAttribute("aria-current", b.dataset.s === etat.symbole);
+    if (!m) continue;
+    b.children[1].textContent = prix(m.prix);
+    b.children[3].textContent = fleche(m.variation) + signe(m.variation, 2) + " %"; b.children[3].className = teinte(m.variation);
+  }
+}
+function majTete() {
+  $("paire").textContent = court(etat.symbole) + " / USDT"; $("modeTitre").textContent = etat.mode === "spot" ? "Spot" : "Futures";
+  const m = actif;
+  $("prix").textContent = m ? prix(m.prix) : "–"; $("prix").className = m ? teinte(m.variation) : "";
+  $("variation").textContent = m ? fleche(m.variation) + signe(m.variation, 2) + " %" : "–"; $("variation").className = m ? teinte(m.variation) : "";
+  $("haut").textContent = m ? prix(m.haut) : "–"; $("bas").textContent = m ? prix(m.bas) : "–"; $("volume").textContent = m ? gros(m.volume) : "–";
+  document.title = m ? `${court(etat.symbole)} ${prix(m.prix)} · Analyse Crypto` : "Analyse Crypto";
+}
+let minuteur = 0, tour = 0;
+async function suivre() {
+  clearTimeout(minuteur); const n = ++tour;
+  try {
+    const r = await fetch("/api/marches?" + new URLSearchParams({symboles: symboles().join(","), actif: etat.symbole, mode: etat.mode}));
+    const d = await r.json();
+    if (n !== tour) return;
+    if (!r.ok) throw new Error(d.erreur);
+    for (const m of d.liste) cours[m.symbole] = m;
+    actif = d.actif; $("etat").className = "ok";
+    $("etat").textContent = "En direct · " + new Date().toLocaleTimeString("fr-FR");
+    majListe(); majTete();
+    if (actif && graphe && graphe.symbole === actif.symbole && graphe.mode === etat.mode) {
+      const k = graphe.bougies.at(-1); graphe.direct = actif.prix;
+      if (graphe.en_cours && Date.now() < k[0] + graphe.duree) { k[4] = actif.prix; k[2] = Math.max(k[2], actif.prix); k[3] = Math.min(k[3], actif.prix); }
+      dessiner(); if (etat.ordre === "marche") afficherLevier();
+    }
+  } catch (e) {
+    if (n !== tour) return;
+    $("etat").className = "ko"; $("etat").textContent = e instanceof TypeError ? "Application arrêtée" : "Connexion perdue, prix figés";
+  }
+  minuteur = setTimeout(suivre, 5000);
+}
+
+/* ---- analyse ---- */
+let courant = null, demande = 0, minuteurAnalyse = 0;
+function ligne(corps, cellules, classe) { const tr = el("tr"); cellules.forEach((c, i) => tr.append(el("td", c, i ? classe : ""))); corps.append(tr); }
+/* Plan validé, ou à défaut scénario à surveiller dans le sens choisi. */
+let sensChoisi = null;
+function scenario(a) {
+  if (!a || a.plan || !a.scenarios.length) return null;
+  const voulu = sensChoisi ?? (a.tendance === "baissière" ? -1 : 1);
+  return a.scenarios.find(x => x.sens === voulu) || a.scenarios[0];
+}
+function afficherNiveaux(a) {
+  const sc = scenario(a), p = a.plan || (sc && sc.plan), n = $("niveaux"); n.replaceChildren();
+  $("blocNiveaux").hidden = false; $("sens").hidden = !sc || a.scenarios.length < 2; $("nonValide").hidden = !!a.plan;
+  if (sc) for (const r of document.getElementsByName("sens")) r.checked = +r.value === sc.sens;
+  if (!a.plan) {
+    const g = el("b", sc ? `Scénario ${sc.sens === 1 ? "d'achat" : "de vente"} non validé. ` : "Aucun niveau à proposer. ");
+    $("nonValide").replaceChildren(g, sc ? (sc.reserves.length ? sc.reserves.join(", ").replace(/^./, c => c.toUpperCase()) + ". " : "") + "Niveaux à surveiller, pas un signal." : "Le prix est hors des niveaux connus.");
+  }
+  $("essayer").hidden = !p; $("essaiEtat").hidden = true; afficherLevier();
+  if (!p) return;
+  const ec = x => signe((x / p.entree_reference - 1) * 100, 1) + " %";
+  const e = el("tr"), z = el("td", `${prix(p.zone_entree[0])} à ${prix(p.zone_entree[1])}`); z.colSpan = 2; e.append(el("td", "Entrée"), z); n.append(e);
+  ligne(n, ["Stop (perte)", prix(p.stop), ec(p.stop)], "down");
+  p.objectifs.forEach((o, i) => ligne(n, [`Sortie ${i + 1} (gain)${o.origine === "projection" ? " *" : ""}`, prix(o.prix), ec(o.prix)], "up"));
+  if (sc) ligne(n, ["Gain visé / risque", "", p.objectifs.map(o => nb(o.ratio, 1)).join(" · ")]);
+  if (p.objectifs.some(o => o.origine === "projection")) { const tr = el("tr"), td = el("td", "* calculée, sans niveau observé", "gris"); td.colSpan = 3; tr.append(td); n.append(tr); }
+}
+/* Aperçu du trade démo à effet de levier ; le serveur refait le calcul au moment de l'ordre. */
+function afficherLevier() {
+  const a = courant && courant.analyse, sc = scenario(a), p = a && (a.plan || (sc && sc.plan)), futures = a && a.mode === "futures" && p;
+  $("blocLevier").hidden = !futures; $("blocOrdre").hidden = !p;
+  const auMarche = etat.ordre === "marche", o = $("ordreInfo"); let E = p && p.entree_reference, sorties = p ? p.objectifs : [];
+  if (p) {
+    const s = p.stop < E ? 1 : -1, fr = courant.reglages.frais_pct / 100; let trop = "";
+    if (auMarche) {
+      E = graphe && graphe.symbole === courant.symbole && graphe.mode === a.mode ? graphe.direct ?? graphe.bougies.at(-1)[4] : a.prix;
+      E *= 1 + s * courant.reglages.glissement_pct / 100;
+      sorties = sorties.filter(x => s * (x.prix - E) > 0);
+      if (s * (E - p.stop) <= 0) trop = "Impossible : le prix a déjà dépassé le stop."; else if (!sorties.length) trop = "Impossible : le prix a déjà dépassé toutes les sorties.";
+      const r = trop ? 0 : (s * (sorties[0].prix - E) - fr * (E + sorties[0].prix)) / (Math.abs(E - p.stop) + fr * (E + p.stop));
+      o.textContent = trop || `Ouverture immédiate vers ${prix(E)} $. Première sortie : ${nb(r, 1)} fois le risque.` + (r < 1.5 ? " C'est moins que le minimum de la méthode (1,5)." : "") + " Compté à part de la stratégie.";
+    } else o.textContent = `Le trade s'ouvrira seulement si le prix atteint ${prix(E)} $.`;
+    o.classList.toggle("ko", !!trop); $("essayer").disabled = !!trop;
+    if (trop) { $("blocLevier").hidden = true; $("essayer").textContent = "Trade impossible"; $("essayer").className = "bouton sobre"; return; }
+  }
+  if (p) { const achat = p.stop < p.entree_reference; $("essayer").textContent = achat ? "▲ Acheter en démo" : "▼ Vendre en démo"; $("essayer").className = "bouton " + (achat ? "achat" : "vente"); }
+  if (!futures || !compte) return;
+  const s = p.stop < p.entree_reference ? 1 : -1, L = +etat.levier, g = courant.reglages, fr = g.frais_pct / 100, mt = g.maintenance_pct / 100;
+  const lire = x => parseFloat(x.replace(/\s/g, "").replace(",", ".")), perteU = (Math.abs(E - p.stop) + fr * (E + p.stop)) / E, liq = Math.max(0, E * (1 - s * (1 / L - mt))), avant = s * (liq - p.stop) >= 0;
+  const conseil = Math.max(1, Math.min(g.levier_conseille_max, Math.floor(1 / (2 * Math.abs(E - p.stop) / E + mt))));
+  const voulue = etat.mise.trim() ? lire(etat.mise) : null, auto = Math.min(compte.valeur * (lire(etat.risque) || 0) / 100 / perteU, compte.valeur * L) / L, mise = voulue ?? Math.min(auto, compte.disponible);
+  $("levierValeur").textContent = "x" + L; $("levier").setAttribute("aria-valuetext", "levier " + L); $("levierConseil").textContent = `conseillé : x${conseil} au plus`;
+  $("essayer").textContent = `${s === 1 ? "▲ Acheter" : "▼ Vendre"} en démo, levier x${L}`;
+  const t = $("levierApercu"), n = $("levierNote"); t.replaceChildren(); n.hidden = true;
+  if (!(mise > 0)) return;
+  const taille = mise * L, perte = avant ? mise : Math.min(mise, taille * perteU), gain = taille * sorties.reduce((x, o) => x + s * (o.prix - E) - fr * (E + o.prix), 0) / sorties.length / E;
+  ligne(t, ["Mise", argent(mise)]); ligne(t, ["Position (mise x levier)", argent(taille)]);
+  ligne(t, [avant ? "Perte si liquidé" : "Perte si stop touché", argent(-perte, true)], "down"); ligne(t, ["Gain si toutes les sorties", argent(gain, true)], teinte(gain)); ligne(t, ["Liquidation estimée", prix(liq)]);
+  const pct = 100 * perte / compte.valeur, m = [];
+  if (avant) m.push("Levier trop fort : vous seriez liquidé avant le stop et perdriez toute la mise.");
+  else if (L > conseil) m.push("Liquidation proche du stop : baissez le levier.");
+  if (pct > 2.05) m.push(`Ce trade peut coûter ${nb(pct, 1)} % du compte démo.`);
+  if (mise > compte.disponible + .005) m.push(`Il reste seulement ${argent(compte.disponible)} disponibles.`);
+  n.textContent = m.join(" "); n.hidden = !m.length; n.classList.toggle("ko", avant);
+}
+function afficher(d) {
+  const a = d.analyse, p = a.plan, s = a.decision.includes("long") ? 1 : -1;
+  $("simulation").hidden = d.source !== "SIMULATION"; $("analyse").hidden = false;
+  $("heure").textContent = "Analyse de " + new Date(d.heure).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"}) + ". ";
+  $("decision").className = !p ? "" : s === 1 ? "long" : "short";
+  $("verdict").textContent = !p ? "Pas de trade" : s === 1 ? "▲ Achat possible (long)" : "▼ Vente possible (short)";
+  $("motif").textContent = a.motif || "Selon la méthode, à vérifier par vous-même.";
+  $("alertes").replaceChildren(...a.avertissements.map(t => el("li", t))); $("alertes").hidden = !a.avertissements.length;
+  $("plan").hidden = !p; afficherNiveaux(a); $("position").replaceChildren();
+  if (p) {
+    const t = $("position");
+    ligne(t, ["Gain visé / risque", p.objectifs.map(o => nb(o.ratio, 1)).join(" · ")]);
+    ligne(t, ["Taille", nb(p.taille, 2) + " $"]); ligne(t, ["Perte si stop touché", nb(p.perte_au_stop, 2) + " $"]);
+    if (a.mode === "futures") { ligne(t, ["Levier maximal", "x" + p.levier_max]); ligne(t, ["Marge à ce levier", nb(p.marge, 2) + " $"]); ligne(t, ["Liquidation estimée", prix(p.liquidation_estimee)]); }
+  }
+  $("tTendance").textContent = `Tendance (${UNITES[d.unites[0]]})`;
+  $("tendance").textContent = {haussière: "▲ Haussière", baissière: "▼ Baissière", neutre: "Neutre"}[a.tendance];
+  $("tendance").className = {haussière: "up", baissière: "down"}[a.tendance] || "";
+  $("raisons").textContent = a.raisons.join(", ");
+  $("tRsi").textContent = `RSI (${UNITES[d.unites[1]]})`; $("rsi").textContent = nb(a.rsi, 0); $("aiguille").hidden = false; $("aiguille").style.left = a.rsi + "%";
+  $("rsiTexte").textContent = a.rsi >= 70 ? "hausse très forte" : a.rsi <= 30 ? "baisse très forte" : "zone normale";
+  $("vol").textContent = nb(a.atr / a.prix * 100, 1) + " %";
+  $("funding").textContent = a.contexte ? `Funding ${nb(a.contexte.funding_pct, 4)} %` : "";
+  for (const k of ["resistances", "supports"]) $(k).replaceChildren(...(a[k].length ? a[k].map(prix) : ["–"]).map(t => el("span", t)));
+  const e = d.preuve; $("blocPreuve").hidden = !e; $("fiable").textContent = "";
+  if (e) {
+    const v = e.ic95[0] > 0 ? "Positif sur cet échantillon, sans garantie." : e.ic95[1] < 0 ? "La méthode a perdu de l'argent." : "Aucun avantage démontré.";
+    $("fiable").textContent = "Tests passés : " + v[0].toLowerCase() + v.slice(1);
+    $("preuve").replaceChildren(el("strong", v), `${nb(e.gagnants_pct, 1)} % de trades gagnants sur ${nb(e.trades, 0)} simulés avec de vrais prix passés (${e.cryptos} cryptos). Résultat moyen : ${signe(e.r_moyen, 2)} fois le risque, incertitude de ${signe(e.ic95[0], 2)} à ${signe(e.ic95[1], 2)}.` + (a.mode === "futures" ? " Prix du spot, sans le funding." : ""));
+  }
+}
+/* Les bougies affichées sont chargées à part : l'unité de temps ne change pas l'analyse. */
+let graphe = null, tourGraphe = 0, minuteurGraphe = 0;
+function remplirTableau() {
+  if ($("tableau").hidden || !graphe) return; $("bougies").replaceChildren();
+  for (const b of [...graphe.bougies].reverse()) ligne($("bougies"), [date(b[0], graphe.duree < 864e5), ...b.slice(1, 5).map(prix)]);
+}
+async function charger(discret) {
+  clearTimeout(minuteurGraphe); const n = ++tourGraphe, {symbole, mode, unite} = etat;
+  if (!discret) $("cadre").classList.add("attente");
+  try {
+    const r = await fetch("/api/bougies?" + new URLSearchParams({symbole, mode, unite})), d = await r.json();
+    if (n !== tourGraphe) return;
+    if (!r.ok) throw new Error(d.erreur);
+    if (!graphe || graphe.symbole !== d.symbole || graphe.unite !== d.unite) { decalage = 0; pointe = null; }
+    else if (decalage) decalage += d.bougies.filter(b => b[0] > graphe.bougies.at(-1)[0]).length; // garde la vue sur le passé
+    graphe = d; garder(); dessiner(); remplirTableau();
+  } catch (e) {
+    if (n !== tourGraphe) return;
+    if (!discret) { graphe = geo = null; $("graphique").replaceChildren(); $("bougies").replaceChildren(); $("hors").textContent = ""; $("lecture").textContent = "Graphique indisponible."; }
+  }
+  $("cadre").classList.remove("attente");
+  minuteurGraphe = setTimeout(() => charger(true), graphe && graphe.duree < 36e5 ? 5000 : 30000);
+}
+async function analyser(discret) {
+  clearTimeout(minuteurAnalyse); const n = ++demande;
+  if (!discret) { $("analyse").classList.add("attente"); }
+  try {
+    const {symbole, mode, horizon, capital, risque} = etat;
+    const r = await fetch("/api/analyse?" + new URLSearchParams({symbole, mode, horizon, capital, risque}));
+    const d = await r.json(); if (n !== demande) return;
+    if (!r.ok) throw new Error(d.erreur);
+    courant = d; $("erreur").hidden = true; afficher(d); dessiner();
+    if (!symboles().includes(d.symbole)) { etat.ajouts = [...etat.ajouts, d.symbole].slice(-15); construireListe(); }
+    garder();
+  } catch (e) {
+    if (n !== demande) return;
+    if (!discret) { // l'ancienne analyse ne correspond plus aux choix affichés
+      courant = null; $("analyse").hidden = true; dessiner(); $("heure").textContent = "";
+      for (const i of ["tendance", "rsi", "vol", "resistances", "supports"]) { $(i).textContent = "–"; $(i).className = ""; }
+      for (const i of ["raisons", "rsiTexte", "funding"]) $(i).textContent = ""; $("aiguille").hidden = true;
+      $("erreurTexte").textContent = e instanceof TypeError ? "L'application s'est arrêtée. Fermez cette fenêtre, puis rouvrez Analyse Crypto." : e.message;
+      $("retourSpot").hidden = etat.mode !== "futures"; $("erreur").hidden = false;
+    }
+  }
+  $("analyse").classList.remove("attente");
+  minuteurAnalyse = setTimeout(() => analyser(true), 60000);
+}
+for (const r of document.getElementsByName("sens")) r.onchange = () => { sensChoisi = +r.value; if (courant) { afficherNiveaux(courant.analyse); dessiner(); } };
+function choisir(c) { sensChoisi = null; Object.assign(etat, c); actif = etat.mode === "spot" ? cours[etat.symbole] || null : null; cocher(); majListe(); majTete(); prudence(); charger(); analyser(); suivre(); }
+// Au-delà de 2 % par trade, une série de pertes ordinaire entame gravement le capital.
+function prudence() {
+  const r = parseFloat(etat.risque.replace(",", ".")), trop = r > 2 && r <= 10; $("prudence").hidden = !trop;
+  if (trop) $("prudence").textContent = `Risque élevé : à ${nb(r, r % 1 ? 1 : 0)} %, 10 pertes de suite coûtent ${nb(100 * (1 - (1 - r / 100) ** 10), 0)} % du capital. 1 % est plus prudent.`;
+}
+
+/* ---- scanner ---- */
+let scanTour = 0;
+const HOR = {court: "Court", moyen: "Moyen", long: "Long"};
+async function scannerListe() {
+  const n = ++scanTour, mode = etat.mode, marche = document.querySelector("[name=ou]:checked").value === "marche", trouves = [], refus = {}, rates = []; let faits = 0, total = 0, erreur = "", simule = false, liste = marche ? [] : symboles();
+  fermerDemo(); $("scan").hidden = false; $("centre").hidden = true; $("scanTitre").textContent = "Opportunités · " + (mode === "spot" ? "Spot" : "Futures");
+  $("rescan").disabled = true; $("scanCorps").classList.add("attente");
+  const avance = () => { $("scanEtat").textContent = `${faits} / ${liste.length} cryptos…`; $("barre").firstChild.style.width = 100 * faits / (liste.length || 1) + "%"; };
+  if (marche) {
+    $("scanEtat").textContent = "Recherche des cryptos…";
+    try { const r = await fetch("/api/candidats?" + new URLSearchParams({mode})), d = await r.json(); if (!r.ok) throw new Error(d.erreur); liste = d.symboles; }
+    catch (e) { erreur = e instanceof TypeError ? "L'application s'est arrêtée. Fermez cette fenêtre, puis rouvrez Analyse Crypto." : e.message; }
+    if (n !== scanTour) return;
+  }
+  avance();
+  const file = [...liste];
+  await Promise.all([1, 2, 3, 4].map(async () => {
+    while (file.length && n === scanTour) {
+      const s = file.shift();
+      try {
+        const r = await fetch("/api/scanner?" + new URLSearchParams({symbole: s, mode})), d = await r.json();
+        if (!r.ok) throw new Error(d.erreur);
+        simule = d.source === "SIMULATION";
+        for (const x of d.resultats) {
+          if (x.decision === "impossible") { rates.push(`${court(s)} (${x.horizon} terme, historique trop court)`); continue; }
+          total++;
+          if (x.motif) { const m = x.motif.split(/ :|\./)[0]; refus[m] = (refus[m] || 0) + 1; } else trouves.push({...x, s});
+        }
+      } catch (e) { rates.push(court(s)); erreur = e instanceof TypeError ? "L'application s'est arrêtée. Fermez cette fenêtre, puis rouvrez Analyse Crypto." : e.message; }
+      if (n !== scanTour) return;
+      faits++; avance();
+    }
+  }));
+  if (n !== scanTour) return;
+  $("rescan").disabled = false; $("scanCorps").classList.remove("attente"); $("barre").firstChild.style.width = 0;
+  $("scanEtat").textContent = `${liste.length} cryptos, ${total} analyses à ${new Date().toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"})}`;
+  const corps = [];
+  if (simule) { const q = el("p", "Prix inventés. Ne pas utiliser pour trader.", "note"); corps.push(q); }
+  if (!total) {
+    const v = el("div", undefined, "vide"); v.append(el("strong", "Le scan n'a pas abouti"), el("p", erreur));
+    if (mode === "futures") { const b = el("button", "Chercher en spot", "up"); b.onclick = () => { choisir({mode: "spot"}); scannerListe(); }; v.append(b); }
+    corps.push(v);
+  } else if (!trouves.length) {
+    const v = el("div", undefined, "vide"); v.append(el("strong", "Aucun trade possible en ce moment"), el("p", "C'est une réponse normale : ne pas entrer est aussi une décision. Réessayez après quelques heures.")); corps.push(v);
+  } else {
+    trouves.sort((a, b) => Math.abs(a.distance_pct) - Math.abs(b.distance_pct));
+    corps.push(el("p", `${trouves.length} trade${trouves.length > 1 ? "s" : ""} possible${trouves.length > 1 ? "s, du plus proche au plus éloigné de sa zone d'entrée" : ""}. Cliquez sur une ligne pour voir le plan.`));
+    const t = el("table"), h = el("thead"), tr = el("tr"), tb = el("tbody"), dv = el("div", undefined, "defile");
+    for (const c of ["Crypto", "Horizon", "Sens", "Zone d'entrée", "Position du prix", "Stop (perte)", "Sortie 1 (gain)", "Gain / risque"]) tr.append(el("th", c)); h.append(tr); t.append(h, tb); dv.append(t); corps.push(dv);
+    for (const x of trouves) {
+      const l = el("tr"), b = el("button", court(x.s)), long = x.decision.includes("long"), c = el("td"); c.append(b); l.append(c);
+      l.append(el("td", HOR[x.horizon]), el("td", long ? "▲ Achat" : "▼ Vente", long ? "up" : "down"), el("td", `${prix(x.zone_entree[0])} à ${prix(x.zone_entree[1])}`),
+        el("td", (x.distance_pct ? `à ${nb(Math.abs(x.distance_pct), 1)} % de la zone` : "dans la zone") + (x.brusque ? " · mouvement brusque" : "")), el("td", prix(x.stop)), el("td", prix(x.objectif)), el("td", nb(x.ratio, 1)));
+      l.onclick = () => { fermerScan(); choisir({symbole: x.s, horizon: x.horizon, unite: ENTREE[x.horizon], mode}); }; tb.append(l);
+    }
+    if (trouves.some(x => x.horizon === "court")) corps.push(el("p", "Prudence avec l'horizon Court : dans nos tests passés, il perdait un peu d'argent en moyenne.", "note"));
+    if (trouves.length > 1) corps.push(el("p", "Les cryptos bougent souvent ensemble : prendre plusieurs de ces trades en même temps additionne les risques.", "note"));
+  }
+  if (total) {
+    const m = Object.entries(refus).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k[0].toLowerCase() + k.slice(1)} (${v})`);
+    if (m.length) corps.push(el("p", "Analyses écartées : " + m.join(", ") + ".", "gris"));
+    if (rates.length) corps.push(el("p", "Non analysé : " + rates.join(", ") + ".", "gris"));
+    corps.push(el("p", "Un trade « possible » respecte les règles de la méthode. Les tests passés n'ont pas démontré d'avantage : vérifiez toujours par vous-même.", "gris"));
+  }
+  $("scanCorps").replaceChildren(...corps);
+}
+function fermerScan() { scanTour++; $("scan").hidden = true; $("centre").hidden = false; dessiner(); }
+
+/* ---- graphique ---- */
+const NS = "http://www.w3.org/2000/svg";
+function f(nom, at, texte) { const e = document.createElementNS(NS, nom); for (const k in at) e.setAttribute(k, at[k]); if (texte !== undefined) e.textContent = texte; return e; }
+let nombre = 110, decalage = 0, pointe = null, geo = null;
+function ema(v, n) { const k = 2 / (n + 1), r = []; let m = 0; v.forEach((x, i) => { if (i < n) { m += x / n; r.push(i === n - 1 ? m : null); } else { m += k * (x - m); r.push(m); } }); return r; }
+function pasRond(e) { const p = 10 ** Math.floor(Math.log10(e)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= e); }
+/* Lignes de tendance : les deux derniers sommets et creux utilisés par la décision, prolongés jusqu'à maintenant. */
+function lignesTendance(a, tout, duree) {
+  if (!a || etat.lignes !== "oui" || !courant.duree_tendance) return [];
+  const T = courant.duree_tendance, t0 = tout[0][0];
+  const place = (t, v, haut) => { // la bougie affichée où ce prix a été touché
+    if (t < t0 && t + T <= t0) return (t - t0) / duree;
+    let mieux = null, ecart = Infinity;
+    for (let i = 0; i < tout.length && tout[i][0] < t + T; i++) if (tout[i][0] + duree > t) { const e = Math.abs(tout[i][haut ? 2 : 3] - v); if (e < ecart) { ecart = e; mieux = i; } }
+    return mieux ?? (t - t0) / duree;
+  };
+  return [["sommets", true], ["creux", false]].flatMap(([nom, haut]) => {
+    const q = a.lignes[nom]; if (q.length < 2) return [];
+    const [i1, i2] = q.map(([t, v]) => place(t, v, haut)), [v1, v2] = q.map(z => z[1]); if (i2 <= i1) return [];
+    return [{nom, monte: v2 > v1, plat: v2 === v1, i1, v1, i2, v2, pente: (v2 - v1) / (i2 - i1)}];
+  });
+}
+function dessiner() {
+  const boite = $("graphique"), L = boite.clientWidth, H = boite.clientHeight;
+  if (!graphe || L < 50 || H < 50) return;
+  const d = graphe, a = courant && courant.symbole === d.symbole && courant.analyse.mode === d.mode ? courant.analyse : null, sc = scenario(a), p = a && (a.plan || (sc && sc.plan)), tout = d.bougies, vus = Math.min(nombre, tout.length);
+  decalage = Math.max(0, Math.min(decalage, tout.length - vus));
+  const fin = tout.length - decalage, deb = fin - vus, b = tout.slice(deb, fin), direct = d.direct ?? tout.at(-1)[4];
+  let niv = [{v: direct, t: "Prix", c: "var(--ink)", plein: 1}];
+  if (p) niv.push({v: p.zone_entree[0], v2: p.zone_entree[1], t: "Entrée", c: "var(--accent)"}, {v: p.stop, t: "Stop", c: "var(--baisse)", tiret: sc ? "2 4" : "6 4"}, ...p.objectifs.map((o, i) => ({v: o.prix, t: "Sortie " + (i + 1), c: "var(--hausse)", tiret: sc ? "2 4" : "6 4"})));
+  else if (a) niv.push(...a.resistances.slice(0, 2).map(v => ({v, t: "Rés.", c: "var(--ink2)", tiret: "2 4"})), ...a.supports.slice(0, 2).map(v => ({v, t: "Sup.", c: "var(--ink2)", tiret: "2 4"})));
+  let mi = Math.min(...b.map(x => x[3])), ma = Math.max(...b.map(x => x[2])); const e0 = ma - mi, bo = [mi - e0 * .6, ma + e0 * .6];
+  const dehors = niv.filter(n => n.v < bo[0] || n.v > bo[1]);
+  niv = niv.filter(n => !dehors.includes(n));
+  $("hors").textContent = (sc ? "Scénario non validé. " : "") + (dehors.length ? "Hors écran : " + dehors.map(n => `${n.v > ma ? "↑" : "↓"} ${n.t} ${prix(n.v)}`).join(" · ") : "");
+  for (const n of niv) { mi = Math.min(mi, n.v); ma = Math.max(ma, n.v2 || n.v); }
+  const mg = (ma - mi) * .05 || ma * .01; mi -= mg; ma += mg;
+  const milieu = n => n.v2 ? (n.v + n.v2) / 2 : n.v, txt = n => `${n.t} ${prix(milieu(n))}`;
+  const G = 14 + 6.9 * Math.max(9, ...niv.map(n => txt(n).length)), W = L - G, ph = H - 24, bas = ph * .84;
+  const y = v => 34 + (ma - v) / (ma - mi) * (bas - 34), pas = W / vus, x = i => (i + .5) * pas;
+  const svg = f("svg", {width: L, height: H, "aria-hidden": "true"}), ajoute = (...q) => svg.append(...q);
+  const st = pasRond((ma - mi) / Math.max(4, Math.floor(bas / 60))), dec = Math.max(0, Math.min(10, -Math.floor(Math.log10(st)) + (String(st).replace(/[0.]|e.*/g, "") === "25" ? 1 : 0)));
+  const et = niv.map(n => ({...n, yy: y(milieu(n))})).sort((m, n) => m.yy - n.yy), ec = 20;
+  et.forEach((n, i) => n.pos = Math.max(n.yy, i ? et[i - 1].pos + ec : 11));
+  for (let i = et.length - 1, li = ph - 10; i >= 0; i--) { et[i].pos = Math.min(et[i].pos, li); li = et[i].pos - ec; }
+  for (let v = Math.ceil(mi / st) * st; v < ma; v += st) ajoute(f("line", {x1: 0, x2: W, y1: y(v), y2: y(v), stroke: "var(--trait)"}), f("text", {x: W + 8, y: y(v) + 4, fill: "var(--ink2)"}, et.some(n => Math.abs(n.pos - y(v)) < 17) ? "" : nb(v, dec)));
+  const h = d.duree < 864e5, saut = Math.max(1, Math.ceil((d.duree < 36e5 ? 110 : 90) / pas));
+  for (let i = Math.floor(saut / 2); i < vus; i += saut) if (x(i) > 30 && x(i) < W - 30) ajoute(f("line", {x1: x(i), x2: x(i), y1: 0, y2: ph, stroke: "var(--trait)"}), f("text", {x: x(i), y: H - 7, "text-anchor": "middle", fill: "var(--ink2)"}, new Date(b[i][0]).toLocaleString("fr-FR", h && d.duree * saut < 864e5 ? {day: "numeric", month: "short", hour: "2-digit", ...(d.duree < 36e5 && {minute: "2-digit"})} : d.duree > 864e5 ? {month: "short", year: "numeric"} : {day: "numeric", month: "short"})));
+  for (const n of niv) if (n.v2) ajoute(f("rect", {x: 0, width: W, y: y(n.v2), height: Math.max(2, y(n.v) - y(n.v2)), fill: "var(--accent)", opacity: sc ? .13 : .22}));
+  const vm = Math.max(...b.map(k => k[5])) || 1, ep = Math.max(1, Math.min(pas - (pas > 5 ? 2 : 1), 14));
+  b.forEach(([, o, hh, l, c, vo], i) => {
+    const q = c >= o ? "var(--hausse)" : "var(--baisse)", hv = vo / vm * (ph - bas - 6), enCours = d.en_cours && deb + i === tout.length - 1;
+    ajoute(f("rect", {x: x(i) - ep / 2, width: ep, y: ph - hv, height: hv, fill: q, opacity: .4}), f("line", {x1: x(i), x2: x(i), y1: y(hh), y2: y(l), stroke: q}),
+      f("rect", {x: x(i) - ep / 2, width: ep, y: y(Math.max(o, c)), height: Math.max(1, Math.abs(y(o) - y(c))), fill: q, opacity: enCours ? .65 : 1}));
+  });
+  const cl = tout.map(k => k[4]), clip = f("clipPath", {id: "cl"}); clip.append(f("rect", {x: 0, y: 0, width: W, height: ph})); ajoute(clip);
+  for (const [n, q] of [[20, "var(--ema20)"], [50, "var(--ema50)"]]) {
+    const pts = ema(cl, n).slice(deb, fin).map((v, i) => v === null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean);
+    ajoute(f("polyline", {points: pts.join(" "), fill: "none", stroke: q, "stroke-width": 1.5, "clip-path": "url(#cl)"}));
+  }
+  const tr = lignesTendance(a, tout, d.duree), dernier = tout.length - 1;
+  const [u1, u2] = tr, croise = u2 && u1.pente !== u2.pente ? (u2.v1 - u2.pente * u2.i1 - u1.v1 + u1.pente * u1.i1) / (u1.pente - u2.pente) : NaN;
+  for (const l of tr) l.bout = croise > l.i2 && croise < dernier ? croise : dernier; // après le croisement, la ligne n'a plus de sens
+  for (const l of tr) {
+    const q = l.monte ? "var(--hausse-txt)" : "var(--baisse-txt)", vf = l.v2 + l.pente * (l.bout - l.i2);
+    ajoute(f("line", {class: "tendance", x1: x(l.i1 - deb), y1: y(l.v1), x2: x(l.i2 - deb), y2: y(l.v2), stroke: q, "stroke-width": 2.5, "clip-path": "url(#cl)"}),
+      f("line", {class: "tendance", x1: x(l.i2 - deb), y1: y(l.v2), x2: x(l.bout - deb), y2: y(vf), stroke: q, "stroke-width": 2, "stroke-dasharray": "7 5", "clip-path": "url(#cl)"}));
+    for (const [i, v] of [[l.i1, l.v1], [l.i2, l.v2]]) ajoute(f("circle", {cx: x(i - deb), cy: y(v), r: 4.5, fill: "var(--carte)", stroke: q, "stroke-width": 2, "clip-path": "url(#cl)"}));
+  }
+  if (a && etat.lignes === "oui") {
+    const visible = l => { const g = Math.max(l.i1, deb), z = Math.min(l.bout, fin - 1), u = l.v1 + l.pente * (g - l.i1), w = l.v1 + l.pente * (z - l.i1); return g <= z && Math.max(u, w) >= mi && Math.min(u, w) <= ma; };
+    const mots = tr.map(l => `${l.nom} ${l.plat ? "stables" : l.monte ? "montants" : "descendants"}`).join(", ");
+    $("trait").className = {haussière: "up", baissière: "down"}[a.tendance] || "";
+    $("trait").replaceChildren(`${{haussière: "▲ Tendance haussière", baissière: "▼ Tendance baissière", neutre: "Tendance neutre"}[a.tendance]} (${UNITES[courant.unites[0]]}) `, el("small", mots + (tr.length && !tr.some(visible) ? ". Lignes hors écran : choisissez une unité plus grande." : "")));
+  } else $("trait").replaceChildren();
+  for (const n of et) {
+    if (!n.v2) ajoute(f("line", {x1: 0, x2: W, y1: n.yy, y2: n.yy, stroke: n.c, "stroke-dasharray": n.tiret || "1 3", "stroke-width": 1.2}));
+    ajoute(f("path", {d: `M${W - 4} ${n.yy}L${W + 3} ${n.pos}`, stroke: n.c}), f("rect", {x: W + 3, y: n.pos - 9, width: G - 5, height: 18, rx: 3, fill: n.plein ? "var(--ink)" : "var(--relief)", stroke: n.c}),
+      f("text", {x: W + 8, y: n.pos + 4, fill: n.plein ? "var(--fond)" : "var(--ink)", "font-weight": n.plein ? 650 : 400}, txt(n)));
+  }
+  const cv = f("line", {y1: 0, y2: ph, stroke: "var(--ink2)", "stroke-dasharray": "3 3", visibility: "hidden"}); ajoute(cv);
+  boite.replaceChildren(svg);
+  boite.setAttribute("aria-label", `Bougies de ${UNITES[d.unite]}, ${court(d.symbole)}. ${niv.map(txt).join(", ")}. Flèches pour lire chaque bougie.`);
+  geo = {W, pas, vus, x, b, cv, h}; lire();
+}
+function lire() {
+  if (!geo) return; const {vus, x, b, cv, h} = geo;
+  if (pointe !== null) pointe = Math.max(0, Math.min(vus - 1, pointe));
+  const k = b[pointe ?? vus - 1]; cv.setAttribute("visibility", pointe === null ? "hidden" : "visible");
+  if (pointe !== null) { cv.setAttribute("x1", x(pointe)); cv.setAttribute("x2", x(pointe)); }
+  const v = (k[4] / k[1] - 1) * 100, sortie = [date(k[0], h) + "  "];
+  ["O", "H", "B", "C"].forEach((t, i) => sortie.push(t + " ", el("b", prix(k[i + 1])))); sortie.push(el("span", signe(v, 2) + " %", teinte(v)));
+  if (graphe.en_cours && k === graphe.bougies.at(-1)) sortie.push("  (en cours)");
+  $("lecture").replaceChildren(...sortie);
+}
+const zoomer = q => { nombre = Math.max(30, Math.min(499, Math.round(nombre * q))); pointe = null; dessiner(); };
+let prise = null; const gr = $("graphique");
+gr.onpointerdown = e => { if (e.pointerType === "mouse") { prise = {x: e.clientX, d: decalage}; gr.setPointerCapture(e.pointerId); gr.classList.add("glisse"); } else gr.onpointermove(e); };
+gr.onpointermove = e => {
+  if (!geo) return;
+  if (prise && Math.abs(e.clientX - prise.x) > 3) { decalage = Math.round(prise.d + (e.clientX - prise.x) / geo.pas); pointe = null; return dessiner(); }
+  const px = e.clientX - gr.getBoundingClientRect().left; pointe = px <= geo.W ? Math.floor(px / geo.pas) : null; lire();
+};
+gr.onpointerup = gr.onpointercancel = () => { prise = null; gr.classList.remove("glisse"); };
+gr.onpointerleave = gr.onblur = () => { pointe = null; lire(); };
+gr.addEventListener("wheel", e => { e.preventDefault(); zoomer(e.deltaY > 0 ? 1.15 : 1 / 1.15); }, {passive: false});
+gr.onkeydown = e => { const s = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (s && geo) { e.preventDefault(); pointe = (pointe ?? geo.vus) + s; lire(); } if (e.key === "Escape") { pointe = null; lire(); } };
+
+/* ---- actions ---- */
+$("ouvrirScan").onclick = $("rescan").onclick = scannerListe; for (const r of document.getElementsByName("ou")) r.onchange = scannerListe; $("fermerScan").onclick = fermerScan;
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("scan").hidden) fermerScan(); fermerDemo(); } });
+$("plus").onclick = () => zoomer(1 / 1.4); $("moins").onclick = () => zoomer(1.4);
+$("voirTendance").setAttribute("aria-pressed", etat.lignes === "oui");
+$("voirTendance").onclick = () => { etat.lignes = etat.lignes === "oui" ? "non" : "oui"; $("voirTendance").setAttribute("aria-pressed", etat.lignes === "oui"); garder(); dessiner(); };
+$("voirTableau").onclick = () => { const v = $("tableau").hidden; $("tableau").hidden = !v; $("voirTableau").setAttribute("aria-pressed", v); remplirTableau(); };
+$("recherche").onsubmit = e => { e.preventDefault(); let s = $("cherche").value.toUpperCase().replace(/[\/\-_\s]/g, ""); if (!s) return; if (!s.endsWith("USDT")) s += "USDT"; $("cherche").value = ""; fermerDemo(); if (!$("scan").hidden) fermerScan(); choisir({symbole: s}); };
+for (const r of document.getElementsByName("unite")) r.onchange = () => { etat.unite = r.value; charger(); };
+for (const n of ["mode", "horizon"]) for (const r of document.getElementsByName(n)) r.onchange = () => { choisir({[n]: r.value, ...(n === "horizon" && {unite: ENTREE[r.value]})}); if (!$("scan").hidden) scannerListe(); };
+$("retourSpot").onclick = () => choisir({mode: "spot"});
+let saisie = 0;
+for (const c of ["capital", "risque"]) { $(c).value = etat[c]; $(c).oninput = () => { etat[c] = $(c).value; if (courant) garder(); prudence(); clearTimeout(saisie); saisie = setTimeout(() => analyser(), 600); }; }
+$("copier").onclick = async () => {
+  const a = courant.analyse, p = a.plan, t = [(courant.source === "SIMULATION" ? "PRIX INVENTÉS - " : "") + `${courant.symbole} ${a.mode}, ${courant.horizon} terme : ${a.decision}`, `Entrée : ${prix(p.zone_entree[0])} à ${prix(p.zone_entree[1])}`, `Stop-loss : ${prix(p.stop)}`, ...p.objectifs.map((o, i) => `Sortie ${i + 1} : ${prix(o.prix)}`), `Taille : ${nb(p.taille, 2)} $`, ...(a.mode === "futures" ? [`Levier maximal : x${p.levier_max}`] : [])].join("\n");
+  let ok = true; try { await navigator.clipboard.writeText(t); } catch { ok = false; }
+  $("copier").textContent = ok ? "Plan copié" : "Copie impossible ici"; setTimeout(() => $("copier").textContent = "Copier le plan", 2000);
+};
+/* ---- compte démo : tout le calcul est fait par le serveur ---- */
+const HORIZON = {court: "Court", moyen: "Moyen", long: "Long"};
+let compte = null, minuteurDemo = 0;
+const argent = (x, s) => (s ? signe(x, 2) : nb(x, 2)) + " $";
+async function agir(d) {
+  const r = await fetch("/api/demo", {method: "POST", headers: {"X-Analyse-Crypto": "1", "Content-Type": "application/json"}, body: JSON.stringify(d)}), j = await r.json();
+  if (!r.ok) throw new Error(j.erreur);
+  compte = j; afficherDemo();
+}
+function signaler(e) { $("demoErreur").textContent = e instanceof TypeError ? "L'application ne répond plus. Fermez-la puis relancez-la." : e.message; $("demoErreur").hidden = false; }
+async function suivreDemo() {
+  clearTimeout(minuteurDemo);
+  try { const r = await fetch("/api/demo"), j = await r.json(); if (r.ok) { compte = j; afficherDemo(); } } catch {}
+  minuteurDemo = setTimeout(suivreDemo, $("demo").hidden ? 30000 : 5000);
+}
+function tableauDemo(cible, titres, lignes, vide) {
+  if (!lignes.length) { cible.replaceChildren(el("p", vide, "gris")); return; }
+  const t = el("table"), h = el("thead"), tr = el("tr"), b = el("tbody");
+  titres.forEach(x => tr.append(el("th", x))); h.append(tr); b.append(...lignes); t.append(h, b); cible.replaceChildren(t);
+}
+function cellule(haut, bas, classe) { const td = el("td"); td.append(el("span", haut, classe)); if (bas) td.append(el("small", bas)); return td; }
+const quoi = t => cellule(`${court(t.symbole)} ${t.sens === 1 ? "▲ Achat" : "▼ Vente"}`, `${t.mode === "spot" ? "Spot" : "Futures"} · ${HORIZON[t.horizon]} · ${t.marche ? "au marché" : t.origine === "auto" ? "automatique" : t.valide ? "manuel" : "manuel, non validé"}`);
+function phrase(b) {
+  return `${b.trades} trade${b.trades > 1 ? "s" : ""}, ${b.gagnants} gagnant${b.gagnants > 1 ? "s" : ""} (${nb(100 * b.gagnants / b.trades, 0)} %), ${argent(b.gain, true)}, en moyenne ${signe(b.r_moyen, 2)} fois le risque.`;
+}
+function afficherDemo() {
+  const c = compte, gain = c.valeur - c.capital_initial, pct = 100 * gain / c.capital_initial;
+  $("demoCourt").textContent = nb(c.valeur, 0) + " $"; if (courant) afficherLevier(); if ($("demo").hidden) return;
+  $("demoErreur").hidden = !c.erreur; $("demoErreur").textContent = c.erreur || "";
+  $("demoChiffres").replaceChildren(...[["Valeur du compte", argent(c.valeur)], ["Gain ou perte", `${argent(gain, true)} (${signe(pct, 2)} %)`, teinte(gain)], ["Argent disponible", argent(c.disponible)], ["Depuis le", date(c.debut)]].map(([n, v, k]) => { const d = el("div"); d.append(el("span", n), el("b", v, k)); return d; }));
+  const a = c.auto; $("auto").classList.toggle("on", a.actif);
+  $("autoTitre").textContent = a.actif ? `Stratégie automatique en marche (${a.mode === "spot" ? "Spot" : "Futures"})` : "Stratégie automatique arrêtée";
+  $("autoTexte").textContent = a.actif ? `Elle surveille ${a.cryptos} cryptos avec ${nb(a.risque, a.risque % 1 ? 2 : 0)} % de risque et place seule les trades validés. Elle ne cherche de nouveaux trades que lorsque l'application est ouverte.`
+    : `Elle placera seule, avec l'argent fictif, tous les trades validés de votre liste en ${etat.mode === "spot" ? "Spot" : "Futures"}, avec ${etat.risque} % de risque.`;
+  $("autoBouton").textContent = a.actif ? "Arrêter" : "Démarrer"; $("autoBouton").classList.toggle("sobre", a.actif);
+  tableauDemo($("demoCours"), ["Trade", "Entrée", "Prix actuel", "Stop", "Sortie visée", "Gain ou perte", ""], c.en_cours.map(t => {
+    const l = el("tr"), attente = t.statut === "attente", b = el("button", attente ? "Annuler" : "Fermer", "bouton sobre"), f = el("td"); f.append(b);
+    b.onclick = async () => { b.disabled = true; try { await agir({action: "fermer", id: t.id}); } catch (e) { signaler(e); b.disabled = false; } };
+    l.append(quoi(t), cellule(prix(t.entree ?? t.entree_reference), attente ? "attendue" : date(t.ouvert_le, true)), cellule(t.prix == null ? "–" : prix(t.prix)), t.liquide_avant_stop ? cellule(prix(t.liquidation), "liquidation") : cellule(prix(t.stop), `perte prévue ${argent(t.perte_au_stop)}`),
+      cellule(t.prochaine ? prix(t.prochaine) : "–", `${t.atteintes} sur ${t.objectifs.length} atteinte${t.atteintes > 1 ? "s" : ""}`),
+      attente ? cellule("En attente", "jusqu'au " + date(t.expire, true)) : cellule(t.prix == null ? "–" : argent(t.gain, true), t.mode === "futures" ? `mise ${argent(t.marge)} · x${t.levier}` : `position ${argent(t.taille)}`, teinte(t.gain)), f);
+    return l;
+  }), "Aucun trade en cours. Démarrez la stratégie, ou ouvrez une crypto et cliquez sur « Acheter en démo ».");
+  const s = c.strategie, bilan = [];
+  if (!s.trades) bilan.push(el("p", "Aucun trade validé n'est encore terminé.", "gris"));
+  else {
+    bilan.push(el("p", phrase(s)));
+    for (const h in HORIZON) if (c.horizons[h].trades) bilan.push(el("p", `${HORIZON[h]} : ${phrase(c.horizons[h])}`, "gris"));
+    bilan.push(el("p", !s.ic95 ? `Trop tôt pour juger : ${s.trades} trade${s.trades > 1 ? "s" : ""} sur 100 au minimum. Avec si peu de trades, un gain ou une perte peut venir du hasard.`
+      : `Marge d'incertitude : de ${signe(s.ic95[0], 2)} à ${signe(s.ic95[1], 2)} fois le risque. ` + (s.ic95[0] > 0 ? "Le résultat est positif sur cette période, sans garantie pour la suite." : s.ic95[1] < 0 ? "La stratégie perd de l'argent sur cette période." : "Le hasard peut suffire à expliquer ce résultat."), "note"));
+  }
+  if (c.essais.trades) bilan.push(el("p", "Essais hors stratégie, comptés à part : " + phrase(c.essais), "gris"));
+  $("demoBilan").replaceChildren(...bilan);
+  tableauDemo($("demoFermes"), ["Trade", "Entrée", "Fin", "Gain ou perte", "Fois le risque"], c.fermes.map(t => {
+    const l = el("tr"); l.append(quoi(t), cellule(prix(t.entree), date(t.ouvert_le, true)), cellule(t.motif.replace(/^./, x => x.toUpperCase()), date(t.fin, true)), cellule(argent(t.gain, true), "", teinte(t.gain)), cellule(signe(t.r, 2))); return l;
+  }), "Aucun trade terminé." + (c.annules ? ` ${c.annules} ordre${c.annules > 1 ? "s" : ""} annulé${c.annules > 1 ? "s" : ""} sans être ouvert${c.annules > 1 ? "s" : ""}.` : ""));
+}
+function ouvrirDemo() { if (!$("scan").hidden) fermerScan(); $("demo").hidden = false; $("centre").hidden = true; $("ouvrirDemo").setAttribute("aria-expanded", true); if (compte) afficherDemo(); suivreDemo(); }
+function fermerDemo() { if ($("demo").hidden) return; $("demo").hidden = true; $("centre").hidden = false; $("ouvrirDemo").setAttribute("aria-expanded", false); annulerRemise(); dessiner(); }
+$("ouvrirDemo").onclick = () => $("demo").hidden ? ouvrirDemo() : fermerDemo(); $("fermerDemo").onclick = fermerDemo;
+$("autoBouton").onclick = async () => {
+  const b = $("autoBouton"), a = compte && compte.auto; if (!a) return; b.disabled = true;
+  try { await agir({action: "auto", actif: !a.actif, mode: a.actif ? a.mode : etat.mode, symboles: symboles().slice(0, 30), risque: etat.risque}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
+  b.disabled = false;
+};
+$("essayer").onclick = async () => {
+  const b = $("essayer"), m = $("essaiEtat"), sc = courant && scenario(courant.analyse); if (!courant) return; b.disabled = true;
+  try {
+    await agir({action: "ordre", symbole: courant.symbole, mode: courant.analyse.mode, horizon: courant.horizon, sens: sc ? sc.sens : 1, risque: etat.risque, levier: etat.levier, mise: etat.mise, marche: etat.ordre === "marche"});
+    const t = compte.en_cours.at(-1); m.textContent = etat.ordre === "marche" && t && t.entree ? `Trade démo ouvert à ${prix(t.entree)} $.` : "Ajouté au compte démo. Le trade s'ouvrira si le prix atteint l'entrée.";
+  } catch (e) { m.textContent = e instanceof TypeError ? "L'application ne répond plus." : e.message; }
+  b.disabled = false; afficherLevier(); m.hidden = false;
+};
+$("levier").value = etat.levier; $("mise").value = etat.mise;
+for (const c of ["levier", "mise"]) $(c).oninput = () => { etat[c] = $(c).value; garder(); afficherLevier(); $("essaiEtat").hidden = true; };
+for (const r of document.getElementsByName("ordre")) r.onchange = () => { etat.ordre = r.value; garder(); afficherLevier(); $("essaiEtat").hidden = true; };
+/* Tout effacer demande deux clics. */
+let confirme = false;
+function annulerRemise() { confirme = false; $("remettre").textContent = "Recommencer à zéro"; $("remiseTexte").textContent = ""; }
+$("remettre").onclick = async () => {
+  if (!confirme) { confirme = true; $("remettre").textContent = "Oui, tout effacer"; $("remiseTexte").textContent = "Tous les trades démo seront effacés."; return; }
+  annulerRemise(); try { await agir({action: "reinitialiser", capital: $("demoCapital").value}); } catch (e) { signaler(e); }
+};
+suivreDemo();
+/* ---- téléphone ---- */
+function afficherTel(t) {
+  $("telArret").hidden = t.actif; $("telMarche").hidden = !t.actif; $("telCode").hidden = !t.actif; $("telBascule").textContent = t.actif ? "Désactiver" : "Activer"; $("telBascule").classList.toggle("sobre", t.actif); $("telBascule").dataset.actif = t.actif;
+  $("telErreur").hidden = !(t.actif && !t.lien); $("telErreur").textContent = "Aucun réseau trouvé. Reliez cet ordinateur au Wi-Fi, puis rouvrez cette fenêtre.";
+  $("telQr").replaceChildren(); $("telLien").textContent = t.lien || "";
+  if (t.qr) { const s = f("svg", {viewBox: `0 0 ${t.cote} ${t.cote}`, role: "img", "aria-label": "QR code à scanner avec le téléphone", "shape-rendering": "crispEdges"}); s.append(f("path", {d: t.qr, fill: "#000"})); $("telQr").append(s); }
+}
+async function reglerTel(d) {
+  try {
+    const r = await fetch("/api/telephone", d && {method: "POST", headers: {"X-Analyse-Crypto": "1"}, body: JSON.stringify(d)}), j = await r.json();
+    if (!r.ok) throw new Error(j.erreur); if (j.possible) { $("ouvrirTel").hidden = false; afficherTel(j); }
+  } catch (e) { $("telErreur").textContent = e.message; $("telErreur").hidden = false; }
+}
+$("ouvrirTel").onclick = () => { reglerTel(); $("tel").showModal(); };
+$("telFermer").onclick = () => $("tel").close(); $("telBascule").onclick = () => reglerTel({actif: $("telBascule").dataset.actif !== "true"}); $("telCode").onclick = () => reglerTel({actif: true, nouveau_code: true});
+reglerTel();
+/* ---- mises à jour ---- */
+fetch("/api/identite").then(r => r.json()).then(i => $("version").textContent = "Version " + i.version).catch(() => {});
+let majVue = null;
+async function suivreMaj() {
+  try {
+    const m = await (await fetch("/api/maj")).json();
+    if (m.installee && majVue !== "installee") {
+      const l = el("ul"); l.append(...m.installee.map(t => el("li", t)));
+      $("majTitre").textContent = `Mise à jour ${m.version} installée`; $("majTexte").replaceChildren(l); $("maj").hidden = false;
+      $("majOk").onclick = () => { majVue = "installee"; $("maj").hidden = true; fetch("/api/maj", {method: "POST", headers: {"X-Analyse-Crypto": "1"}}); };
+    } else if (m.disponible && majVue !== m.disponible) {
+      $("majTitre").textContent = `Version ${m.disponible} disponible`; $("majTexte").replaceChildren(el("p", "Fermez l'application, attendez une demi-minute, puis rouvrez-la : la mise à jour se fera toute seule.")); $("maj").hidden = false;
+      $("majOk").onclick = () => { majVue = m.disponible; $("maj").hidden = true; };
+    }
+  } catch {}
+  setTimeout(suivreMaj, 1800000);
+}
+suivreMaj();
+new EventSource("/api/presence");
+new ResizeObserver(dessiner).observe($("cadre"));
+cocher(); construireListe(); majTete(); prudence(); charger(); analyser(); suivre();
+</script>
+</body>
+</html>

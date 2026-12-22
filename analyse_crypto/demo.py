@@ -1,0 +1,421 @@
+"""Compte démo : argent fictif, vrais prix. Aucun ordre n'est jamais envoyé à une plateforme.
+
+Les trades suivent les règles du test sur l'historique (classe `Position`) : ordre limite,
+frais, glissement sur le stop, sorties à parts égales, stop prioritaire en cas de doute.
+Les bougies d'une minute sont relues depuis le dernier passage : un stop ou une sortie
+touchés pendant que l'application était fermée sont donc bien pris en compte.
+"""
+import copy
+import json
+import os
+import threading
+import time
+import traceback
+
+from .backtest import Position, intervalle_confiance
+from .donnees import DUREES, HEURE, MINUTE, ErreurDonnees, normaliser_symbole
+from .indicateurs import Bougie
+from .moteur import HORIZONS, dimensionner
+from .service import analyser_crypto, lire_config
+
+BOUGIES_VALIDITE = 10  # durée de vie d'un ordre manuel, en bougies d'entrée
+TAILLE_MINIMUM = 10  # dollars
+LEVIER_MAXIMUM = 50
+JOUR = 24 * HEURE
+
+
+def debut_bougie(temps, duree):
+    # Les semaines de Binance commencent le lundi ; les unités d'entrée vont jusqu'au jour.
+    return temps // duree * duree
+
+
+def prix_liquidation(entree, sens, levier, config):
+    """Estimation en marge isolée, sans le funding."""
+    return max(0.0, entree * (1 - sens * (1 / levier - config["marge_maintenance_pct"] / 100)))
+
+
+def plan_au_marche(plan, prix, sens, config):
+    """Même stop et mêmes sorties, mais une entrée immédiate, légèrement moins bonne que le prix."""
+    entree = prix * (1 + sens * config["glissement_stop_pct"] / 100)
+    if sens * (entree - plan["stop"]) <= 0:
+        raise ValueError("Le prix a déjà dépassé le stop : ce trade n'a plus de sens.")
+    objectifs = [o for o in plan["objectifs"] if sens * (o["prix"] - entree) > 0]
+    if not objectifs:
+        raise ValueError("Le prix a déjà dépassé toutes les sorties : trop tard pour ce trade.")
+    return {**plan, "entree_reference": entree, "zone_entree": [entree, entree],
+            "objectifs": objectifs}
+
+
+class Demo:
+    def __init__(self, source, fichier, horloge=lambda: int(time.time() * 1000)):
+        self.source, self.fichier, self.horloge = source, fichier, horloge
+        self.verrou = threading.RLock()
+        self.passage = threading.Lock()  # un seul passage à la fois
+        self.erreur = None
+        self.etat = self._neuf(1000)
+        if fichier.exists():
+            try:
+                self.etat = json.loads(fichier.read_text(encoding="utf-8"))
+            except ValueError:  # fichier abîmé : gardé de côté, jamais effacé
+                os.replace(fichier, fichier.with_suffix(".abime.json"))
+
+    def _neuf(self, capital):
+        return {"capital_initial": capital, "debut": self.horloge(), "numero": 0, "trades": [],
+                "auto": {"actif": False, "mode": "spot", "symboles": [], "risque": 1.0,
+                         "scans": {}}}
+
+    def _enregistrer(self):
+        provisoire = self.fichier.with_suffix(".tmp")
+        provisoire.write_text(json.dumps(self.etat, ensure_ascii=False), encoding="utf-8")
+        os.replace(provisoire, self.fichier)
+
+    # ---- compte ----
+    def solde(self):
+        return self.etat["capital_initial"] + sum(
+            t["position"]["gain"] * t["quantite"] for t in self.etat["trades"] if t["position"])
+
+    def _disponible(self):
+        engagee = sum(t["marge"] * (t["position"]["reste"] if t["position"] else 1)
+                      for t in self.etat["trades"] if t["statut"] in ("attente", "ouvert"))
+        return self.solde() - engagee
+
+    def _actif(self, symbole, mode, horizon):
+        return next((t for t in self.etat["trades"] if t["statut"] in ("attente", "ouvert")
+                     and (t["symbole"], t["mode"], t["horizon"]) == (symbole, mode, horizon)), None)
+
+    def _creer(self, symbole, mode, horizon, sens, plan, risque, valide, origine, expire,
+               levier=None, mise=None):
+        """Sans `levier`, le levier prudent du moteur. Sans `mise`, la taille suit le risque."""
+        config = {**lire_config(), "capital": self.solde(), "risque_pct": risque}
+        if config["capital"] <= 0:
+            raise ValueError("Le compte démo est vide. Réinitialisez-le.")
+        mesure = dimensionner(plan["entree_reference"], plan["stop"], mode, config)
+        entree, stop, liquidation = plan["entree_reference"], plan["stop"], None
+        if mode == "futures":
+            mesure["levier_max"] = levier = levier or mesure["levier_max"]
+            unitaire = mesure["perte_au_stop"] / mesure["taille"]  # par dollar de position
+            taille = (mise * levier if mise else
+                      min(config["capital"] * risque / 100 / unitaire, config["capital"] * levier))
+            mesure.update(taille=taille, marge=taille / levier, perte_au_stop=taille * unitaire)
+            liquidation = prix_liquidation(entree, sens, levier, config)
+            if sens * (liquidation - stop) >= 0:  # liquidé avant d'atteindre le stop
+                mesure["perte_au_stop"] = mesure["marge"]
+            if mise and mise > self._disponible() + 1e-9:
+                raise ValueError("Mise trop élevée : il reste "
+                                 f"{max(0, self._disponible()):.2f} $ disponibles.".replace(".", ",", 1))
+        # Comme sur un vrai compte, on ne peut pas engager plus que l'argent disponible.
+        part = min(1, self._disponible() / mesure["marge"])
+        if mesure["taille"] * part < TAILLE_MINIMUM:
+            raise ValueError("Plus assez d'argent disponible sur le compte démo.")
+        maintenant = self.horloge()
+        self.etat["numero"] += 1
+        trade = {
+            "id": self.etat["numero"], "symbole": symbole, "mode": mode, "horizon": horizon,
+            "sens": sens, "valide": valide, "origine": origine, "statut": "attente",
+            "cree": maintenant, "expire": expire,
+            "suivi": debut_bougie(maintenant, MINUTE) + MINUTE,
+            "entree_reference": plan["entree_reference"], "zone_entree": plan["zone_entree"],
+            "stop": plan["stop"], "objectifs": [o["prix"] for o in plan["objectifs"]],
+            "taille": mesure["taille"] * part, "marge": mesure["marge"] * part,
+            "levier": mesure["levier_max"], "perte_au_stop": mesure["perte_au_stop"] * part,
+            "quantite": mesure["taille"] * part / plan["entree_reference"],
+            "reduit": part < 1, "liquidation": liquidation,
+            "liquide_avant_stop": liquidation is not None and sens * (liquidation - stop) >= 0, "position": None, "fin": None, "motif": None, "atteintes": 0,
+        }
+        self.etat["trades"].append(trade)
+        return trade
+
+    # ---- actions de l'utilisateur ----
+    def ordre(self, symbole, mode, horizon, sens, risque, levier=None, mise=None, marche=False):
+        """Ordre manuel. Les niveaux sont recalculés ici, pas repris de l'écran.
+
+        `marche` ouvre la position tout de suite au prix du moment, au lieu d'attendre l'entrée.
+        """
+        symbole = normaliser_symbole(symbole)
+        if mode not in ("spot", "futures") or horizon not in HORIZONS or sens not in (1, -1):
+            raise ValueError("Demande invalide.")
+        if self._actif(symbole, mode, horizon):
+            raise ValueError("Un trade démo est déjà en cours sur cette crypto et cet horizon.")
+        config = lire_config()
+        prix, analyses = analyser_crypto(self.source, symbole, mode, config, (horizon,), True)
+        a = analyses[horizon]
+        if isinstance(a, str):
+            raise ValueError(a)
+        valide = a["plan"] is not None
+        if valide:
+            sens, plan = (1 if "long" in a["decision"] else -1), a["plan"]
+        else:
+            plan = next((x["plan"] for x in a["scenarios"] if x["sens"] == sens), None)
+            if not plan:
+                raise ValueError("Aucun niveau à essayer dans ce sens.")
+        if marche:
+            plan, valide = plan_au_marche(plan, prix, sens, config), False
+        duree = DUREES[HORIZONS[horizon][1]]
+        with self.verrou:
+            if self._actif(symbole, mode, horizon):
+                raise ValueError("Un trade démo est déjà en cours sur cette crypto et cet horizon.")
+            t = self._creer(symbole, mode, horizon, sens, plan, risque, valide, "manuel",
+                            debut_bougie(self.horloge(), duree) + (BOUGIES_VALIDITE + 1) * duree,
+                            levier, mise)
+            t["marche"] = marche
+            if marche:
+                x = plan["entree_reference"]
+                t["position"] = vars(self._ouvrir(t, Bougie(self.horloge(), x, x, x, x, 0), config))
+            self._enregistrer()
+            return t["id"]
+
+    def fermer(self, numero):
+        """Annule un ordre en attente, ou ferme une position au prix du moment."""
+        with self.passage:
+            with self.verrou:
+                t = next((t for t in self.etat["trades"] if t["id"] == numero), None)
+                if not t or t["statut"] not in ("attente", "ouvert"):
+                    raise ValueError("Ce trade n'est plus en cours.")
+            prix = self.source.prix(t["symbole"], t["mode"]) if t["position"] else None
+            with self.verrou:
+                if t["position"]:
+                    p = self._position(t)
+                    p._sortir(prix, p.reste)
+                    t["position"] = vars(p)
+                    self._terminer(t, "ferme", "fermé à la main", self.horloge())
+                else:
+                    self._terminer(t, "annule", "annulé à la main", self.horloge())
+                self._enregistrer()
+
+    def regler_auto(self, actif, mode, symboles, risque):
+        if mode not in ("spot", "futures") or not 0 < len(symboles) <= 30:
+            raise ValueError("Demande invalide.")
+        symboles = [normaliser_symbole(s) for s in symboles]
+        with self.verrou:
+            auto = self.etat["auto"]
+            if actif and (not auto["actif"] or auto["mode"] != mode):
+                auto["scans"] = {}  # premier passage tout de suite
+            auto.update(actif=bool(actif), mode=mode, symboles=symboles, risque=risque)
+            if not actif:
+                for t in self.etat["trades"]:
+                    if t["statut"] == "attente" and t["origine"] == "auto":
+                        self._terminer(t, "annule", "stratégie arrêtée", self.horloge())
+            self._enregistrer()
+
+    def reinitialiser(self, capital):
+        with self.passage, self.verrou:
+            self.etat = self._neuf(capital)
+            self._enregistrer()
+
+    # ---- suivi des prix ----
+    @staticmethod
+    def _position(t):
+        p = Position.__new__(Position)
+        p.__dict__.update(copy.deepcopy(t["position"]))
+        return p
+
+    @staticmethod
+    def _terminer(t, statut, motif, temps):
+        t.update(statut=statut, motif=motif, fin=temps)
+
+    @staticmethod
+    def _ouvrir(t, b, config):
+        s = t["sens"]
+        plan = {**t, "objectifs": [{"prix": x} for x in t["objectifs"]]}
+        p = Position(plan, b, s, config["frais_pct"][t["mode"]] / 100,
+                     config["glissement_stop_pct"] / 100, config["capital"])
+        t["statut"] = "ouvert"
+        if t["mode"] == "futures":
+            t["liquidation"] = prix_liquidation(p.entree, s, t["levier"], config)
+            if s * (t["liquidation"] - p.stop) >= 0:
+                p.stop, p.perte_prevue = t["liquidation"], t["marge"] / t["quantite"]
+        return p
+
+    def _avancer(self, t, b, duree, config):
+        """Applique une bougie terminée à un trade."""
+        s, fin = t["sens"], b.temps + duree
+        extreme = b.bas if s == 1 else b.haut
+        if t["statut"] == "attente":
+            if b.temps >= t["expire"]:
+                return self._terminer(t, "annule", "prix d'entrée jamais atteint", b.temps)
+            t["suivi"] = fin
+            if s * (extreme - t["entree_reference"]) > 0:
+                return None
+            if s * (b.ouverture - t["stop"]) <= 0:
+                return self._terminer(t, "annule", "prix déjà au-delà du stop", fin)
+            p, entree = self._ouvrir(t, b, config), True
+        else:
+            p, entree = self._position(t), False
+            t["suivi"] = fin
+        stop, avant = s * (extreme - p.stop) <= 0, len(p.objectifs)
+        gain, reste = p.gain, p.reste
+        ferme = p.suivre(b, entree=entree)
+        liquide = False
+        if stop and t["mode"] == "futures":
+            # Marge isolée : une liquidation coûte toute la mise encore engagée, jamais plus.
+            mise = reste * t["marge"] / t["quantite"]
+            liquide = p.stop == t.get("liquidation") or gain - p.gain > mise
+            if liquide:
+                p.gain = gain - mise
+        if not stop:
+            t["atteintes"] += avant - len(p.objectifs)
+        t["position"] = vars(p)
+        if ferme:
+            self._terminer(t, "ferme", "liquidé : mise perdue" if liquide else
+                           "stop touché" if stop else "toutes les sorties atteintes", fin)
+        return None
+
+    def _tranche(self, t, maintenant):
+        """Prochaine série de bougies à lire : la minute, ou l'heure après une longue absence."""
+        debut = t["suivi"]
+        if maintenant - debut > 2 * JOUR:
+            if debut % HEURE == 0:
+                return "1h", debut, None
+            return "1m", debut, debut_bougie(debut, HEURE) + HEURE - 1
+        return "1m", debut, None
+
+    def suivre(self):
+        config = lire_config()
+        with self.verrou:
+            actifs = [t for t in self.etat["trades"] if t["statut"] in ("attente", "ouvert")]
+        for t in actifs:
+            while t["statut"] in ("attente", "ouvert"):
+                maintenant = self.horloge()
+                if t["suivi"] + MINUTE > maintenant:
+                    break
+                unite, debut, fin = self._tranche(t, maintenant)
+                bougies = self.source.depuis(t["symbole"], unite, t["mode"], debut, fin)
+                with self.verrou:
+                    for b in bougies:
+                        if t["statut"] not in ("attente", "ouvert"):
+                            break
+                        if b.temps >= t["suivi"]:
+                            self._avancer(t, b, DUREES[unite], config)
+                    # Marché arrêté : l'ordre expire même sans nouvelle bougie.
+                    if not bougies and t["statut"] == "attente" and maintenant >= t["expire"] + HEURE:
+                        self._terminer(t, "annule", "prix d'entrée jamais atteint", t["expire"])
+                    self._enregistrer()
+                if not bougies:
+                    break
+
+    # ---- stratégie automatique ----
+    def strategie(self):
+        """À chaque clôture de bougie, place les trades validés, comme dans le test."""
+        with self.verrou:
+            auto = copy.deepcopy(self.etat["auto"])
+        if not auto["actif"]:
+            return
+        maintenant = self.horloge()
+        a_faire = [h for h in HORIZONS if auto["scans"].get(h, 0)
+                   < debut_bougie(maintenant, DUREES[HORIZONS[h][1]])]
+        if not a_faire:
+            return
+        reussis, derniere = 0, None
+        for symbole in auto["symboles"]:
+            try:
+                _, analyses = analyser_crypto(self.source, symbole, auto["mode"], lire_config(),
+                                              tuple(a_faire))
+            except ErreurDonnees as e:
+                derniere = e
+                continue
+            reussis += 1
+            with self.verrou:
+                if not self.etat["auto"]["actif"] or self.etat["auto"]["mode"] != auto["mode"]:
+                    return
+                for h, a in analyses.items():
+                    if isinstance(a, str) or not a["plan"] or self._actif(symbole, auto["mode"], h):
+                        continue
+                    duree = DUREES[HORIZONS[h][1]]
+                    try:
+                        self._creer(symbole, auto["mode"], h, 1 if "long" in a["decision"] else -1,
+                                    a["plan"], auto["risque"], True, "auto",
+                                    debut_bougie(maintenant, duree) + duree)
+                    except ValueError as e:  # plus d'argent disponible
+                        self.erreur = str(e)
+        if not reussis and derniere:
+            raise derniere
+        with self.verrou:
+            for h in a_faire:
+                self.etat["auto"]["scans"][h] = maintenant
+            self._enregistrer()
+
+    def passer(self):
+        with self.passage:
+            try:
+                self.erreur = None
+                self.suivre()
+                self.strategie()
+            except ErreurDonnees as e:
+                self.erreur = str(e)
+
+    def demarrer(self):
+        def boucle():
+            while True:
+                try:
+                    self.passer()
+                except Exception:  # le compte démo ne doit jamais arrêter l'application
+                    traceback.print_exc()
+                    self.erreur = "Erreur interne du compte démo."
+                time.sleep(15)
+        threading.Thread(target=boucle, daemon=True).start()
+
+    # ---- affichage ----
+    def resume(self):
+        with self.verrou:
+            etat, solde, disponible = copy.deepcopy(self.etat), self.solde(), self._disponible()
+        ouverts = {(t["mode"], t["symbole"]) for t in etat["trades"]
+                   if t["statut"] in ("attente", "ouvert")}
+        prix = {}
+        spot = sorted(s for m, s in ouverts if m == "spot")
+        try:
+            if spot:
+                prix.update({("spot", m["symbole"]): m["prix"] for m in self.source.marches(spot)})
+            for m, s in ouverts:
+                if m == "futures":
+                    prix[m, s] = self.source.prix(s, m)
+        except ErreurDonnees:
+            pass  # les gains en cours s'affichent sans valeur
+        latent = 0
+        for t in etat["trades"]:
+            p = t["position"]
+            t["prix"] = prix.get((t["mode"], t["symbole"]))
+            t["gain"] = p["gain"] * t["quantite"] if p else 0
+            t["r"] = p["gain"] / p["perte_prevue"] if p else None
+            t["entree"] = p["entree"] if p else None
+            t["prochaine"] = (p["objectifs"][0] if p and p["objectifs"] else
+                              t["objectifs"][0] if not p else None)
+            if t["statut"] == "ouvert" and t["prix"] is not None:
+                en_cours = p["reste"] * (t["sens"] * (t["prix"] - p["entree"])
+                                         - p["frais"] * (p["entree"] + t["prix"])) * t["quantite"]
+                latent += en_cours
+                t["gain"] += en_cours
+            t["ouvert_le"] = p["debut"] if p else None
+        fermes = sorted((t for t in etat["trades"] if t["statut"] == "ferme"),
+                        key=lambda t: t["fin"])
+
+        def bilan(trades):
+            rs = [t["r"] for t in trades]
+            if not rs:
+                return {"trades": 0}
+            return {"trades": len(rs), "gagnants": sum(r > 0 for r in rs),
+                    "r_moyen": sum(rs) / len(rs), "gain": sum(t["gain"] for t in trades),
+                    "ic95": intervalle_confiance([{"debut": t["ouvert_le"], "r": t["r"]}
+                                                  for t in trades]) if len(rs) >= 100 else None}
+
+        # Une liquidation avant le stop vient du levier choisi, pas de la stratégie.
+        suivie = lambda t: t["valide"] and not t.get("liquide_avant_stop")
+        strategie = [t for t in fermes if suivie(t)]
+        courbe, total = [[etat["debut"], etat["capital_initial"]]], etat["capital_initial"]
+        for t in fermes:
+            total += t["gain"]
+            courbe.append([t["fin"], total])
+        retirer = ("position", "quantite", "suivi", "cree")
+        nettoyer = lambda ts: [{k: v for k, v in t.items() if k not in retirer} for t in ts]
+        return {
+            "capital_initial": etat["capital_initial"], "debut": etat["debut"],
+            "valeur": solde + latent, "disponible": max(0, disponible),
+            "auto": {k: etat["auto"][k] for k in ("actif", "mode", "risque")}
+                    | {"cryptos": len(etat["auto"]["symboles"])},
+            "erreur": self.erreur, "courbe": courbe,
+            "en_cours": nettoyer(t for t in etat["trades"] if t["statut"] in ("attente", "ouvert")),
+            "fermes": nettoyer(fermes[::-1][:200]),
+            "annules": sum(t["statut"] == "annule" for t in etat["trades"]),
+            "strategie": bilan(strategie),
+            "horizons": {h: bilan([t for t in strategie if t["horizon"] == h]) for h in HORIZONS},
+            "essais": bilan([t for t in fermes if not suivie(t)]),
+        }

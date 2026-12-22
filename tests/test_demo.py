@@ -1,0 +1,261 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from analyse_crypto.backtest import Position
+from analyse_crypto.demo import Demo, plan_au_marche
+from analyse_crypto.donnees import DUREES, HEURE, MINUTE, ErreurDonnees, Simulation
+from analyse_crypto.indicateurs import Bougie
+from analyse_crypto.service import lire_config
+
+DEBUT = 1_800_000_000_000 // HEURE * HEURE
+PLAN = {"entree_reference": 100, "stop": 95, "zone_entree": [98, 100],
+        "objectifs": [{"prix": 110}, {"prix": 120}]}
+
+
+class Marche:
+    """Prix imposés, minute par minute : [(ouverture, haut, bas, clôture), ...]."""
+
+    def __init__(self, minutes):
+        self.minutes = [Bougie(DEBUT + i * MINUTE, *m, 1) for i, m in enumerate(minutes)]
+        self.maintenant, self.lectures = DEBUT, []
+
+    def depuis(self, symbole, unite, mode, debut, fin=None):
+        self.lectures.append(unite)
+        n = DUREES[unite] // MINUTE
+        r = []
+        for i in range(0, len(self.minutes) - n + 1, n):
+            g = self.minutes[i:i + n]
+            if g[0].temps >= debut and (not fin or g[0].temps <= fin) \
+                    and g[-1].temps + MINUTE <= self.maintenant:
+                r.append(Bougie(g[0].temps, g[0].ouverture, max(b.haut for b in g),
+                                min(b.bas for b in g), g[-1].cloture, 1))
+        return r[:1000]
+
+    def prix(self, symbole, mode):
+        return [b for b in self.minutes if b.temps < self.maintenant][-1].cloture
+
+    def marches(self, symboles):
+        return [{"symbole": s, "prix": self.prix(s, "spot")} for s in symboles]
+
+
+class CompteDemo(unittest.TestCase):
+    def setUp(self):
+        self.dossier = tempfile.TemporaryDirectory()
+        self.fichier = Path(self.dossier.name) / "demo.json"
+
+    def tearDown(self):
+        self.dossier.cleanup()
+
+    def compte(self, minutes, sens=1, plan=PLAN, risque=1, mode="spot", expire=DEBUT + 99 * HEURE):
+        m = Marche(minutes)
+        d = Demo(m, self.fichier, horloge=lambda: m.maintenant)
+        t = d._creer("BTCUSDT", mode, "court", sens, plan, risque, True, "manuel", expire)
+        d._enregistrer()
+        return m, d, t
+
+    def aller(self, m, d, minutes):
+        m.maintenant = DEBUT + minutes * MINUTE
+        d.passer()
+        self.assertIsNone(d.erreur)
+
+    def test_achat_gagnant(self):
+        m, d, t = self.compte([(105, 105, 104, 104)] * 3 + [(101, 101, 99, 100), (100, 111, 100, 110),
+                                                             (110, 121, 110, 120)])
+        self.aller(m, d, 3)
+        self.assertEqual(t["statut"], "attente")
+        self.aller(m, d, 4)
+        self.assertEqual((t["statut"], t["position"]["entree"]), ("ouvert", 100))
+        self.aller(m, d, 5)
+        self.assertEqual(t["atteintes"], 1)
+        self.aller(m, d, 6)
+        self.assertEqual((t["statut"], t["atteintes"]), ("ferme", 2))
+        frais = 0.001
+        attendu = t["quantite"] * (0.5 * (10 - frais * 210) + 0.5 * (20 - frais * 220))
+        self.assertAlmostEqual(d.solde(), 1000 + attendu)
+        self.assertAlmostEqual(d.resume()["valeur"], d.solde())
+
+    def test_stop_coute_le_risque_choisi(self):
+        for sens, plan, minutes in (
+                (1, PLAN, [(100, 100, 100, 100)] * 2 + [(100, 100, 94, 95)]),
+                (-1, {**PLAN, "stop": 105, "objectifs": [{"prix": 90}]},
+                 [(100, 100, 100, 100)] * 2 + [(100, 106, 100, 105)])):
+            m, d, t = self.compte(minutes, sens, plan, mode="futures")
+            self.aller(m, d, 3)
+            self.assertEqual((t["statut"], t["motif"]), ("ferme", "stop touché"))
+            self.assertAlmostEqual(d.solde(), 990, delta=0.1)  # 1 %, plus le glissement
+            self.fichier.unlink()
+
+    def levier(self, minutes, levier, mise, sens=1, plan=PLAN):
+        self.fichier.unlink(missing_ok=True)  # chaque cas part d'un compte neuf
+        m = Marche(minutes)
+        d = Demo(m, self.fichier, horloge=lambda: m.maintenant)
+        t = d._creer("BTCUSDT", "futures", "court", sens, plan, 1, True, "manuel",
+                     DEBUT + 99 * HEURE, levier, mise)
+        self.aller(m, d, len(minutes))
+        return d, t
+
+    def test_levier_multiplie_gain_et_perte(self):
+        gain = [(100, 100, 100, 100)] * 2 + [(100, 121, 100, 120)]
+        perte = [(100, 100, 100, 100)] * 2 + [(100, 100, 94, 95)]
+        for minutes in (gain, perte):
+            resultats = []
+            for x in (1, 5):
+                d, t = self.levier(minutes, x, 100)
+                self.assertAlmostEqual(t["marge"], 100)
+                self.assertAlmostEqual(t["taille"], 100 * x)
+                resultats.append(d.solde() - 1000)
+            self.assertAlmostEqual(resultats[1], 5 * resultats[0])
+        self.assertAlmostEqual(resultats[1], -25, delta=0.7)  # 5 % de baisse x 5, plus les frais
+
+    def test_liquidation(self):
+        for sens, plan, creux in ((1, PLAN, (100, 100, 97, 98)),
+                                  (-1, {**PLAN, "stop": 105, "objectifs": [{"prix": 90}]},
+                                   (100, 103, 100, 102))):
+            d, t = self.levier([(100, 100, 100, 100)] * 2 + [creux], 50, 100, sens, plan)
+            self.assertEqual((t["statut"], t["motif"]), ("ferme", "liquidé : mise perdue"))
+            self.assertAlmostEqual(d.solde(), 900)
+            r = d.resume()
+            self.assertEqual((r["strategie"]["trades"], r["essais"]["trades"]), (0, 1))
+
+    def test_perte_limitee_a_la_mise(self):
+        """Chute brutale bien au-delà du stop : jamais plus que la mise."""
+        d, t = self.levier([(100, 100, 100, 100)] * 2 + [(60, 60, 50, 55)], 10, 100)
+        self.assertAlmostEqual(d.solde(), 900)
+
+    def test_levier_sans_mise_garde_le_risque(self):
+        for x in (2, 10):
+            d, t = self.levier([(105, 105, 104, 104)], x, None)
+            self.assertAlmostEqual(t["perte_au_stop"], 10)
+            self.assertAlmostEqual(t["marge"], t["taille"] / x)
+
+    def test_mise_trop_elevee(self):
+        with self.assertRaisesRegex(ValueError, "Mise trop élevée"):
+            self.levier([(105, 105, 104, 104)], 5, 1001)
+
+    def test_plan_au_marche(self):
+        c = lire_config()
+        p = plan_au_marche(PLAN, 112, 1, c)
+        self.assertAlmostEqual(p["entree_reference"], 112 * 1.0002)
+        self.assertEqual([o["prix"] for o in p["objectifs"]], [120])  # 110 est déjà dépassé
+        vente = {**PLAN, "stop": 105, "objectifs": [{"prix": 90}]}
+        self.assertLess(plan_au_marche(vente, 100, -1, c)["entree_reference"], 100)
+        for plan, prix, sens in ((PLAN, 94, 1), (PLAN, 121, 1), (vente, 106, -1), (vente, 89, -1)):
+            with self.assertRaises(ValueError):
+                plan_au_marche(plan, prix, sens, c)
+
+    def test_ordre_au_marche(self):
+        for mode in ("spot", "futures"):
+            self.fichier.unlink(missing_ok=True)
+            src = Simulation()
+            d = Demo(src, self.fichier)
+            sens = 1
+            levier = 5 if mode == "futures" else None
+            d.ordre("BTC", mode, "moyen", sens, 1, levier, None, True)
+            t = d.etat["trades"][0]
+            prix = src.prix("BTCUSDT", mode)
+            self.assertEqual((t["statut"], t["valide"], t["marche"]), ("ouvert", False, True))
+            self.assertAlmostEqual(t["position"]["entree"], prix * (1 + t["sens"] * 0.0002))
+            self.assertLessEqual(t["perte_au_stop"], 10.0001)
+            t2 = Demo(src, self.fichier).etat["trades"][0]  # relu après un redémarrage
+            self.assertEqual(t2["position"], t["position"])
+            perte = 1000 - d.resume()["valeur"]
+            self.assertTrue(0 < perte < 2 * 0.002 * t["taille"])  # seulement les frais
+            d.fermer(t["id"])
+            r = d.resume()
+            self.assertEqual((r["strategie"]["trades"], r["essais"]["trades"]), (0, 1))
+
+    def test_ferme_pendant_l_absence(self):
+        """Application fermée 5 jours : le stop touché entre-temps est retrouvé."""
+        minutes = [(100, 100, 100, 100)] * (5 * 1440)
+        minutes[4000] = (100, 100, 90, 100)
+        m, d, _ = self.compte(minutes)
+        self.aller(m, d, 10)
+        d = Demo(m, self.fichier, horloge=lambda: m.maintenant)  # redémarrage
+        self.aller(m, d, 5 * 1440)
+        t = d.etat["trades"][0]
+        self.assertEqual((t["statut"], t["motif"]), ("ferme", "stop touché"))
+        self.assertLessEqual(abs(t["fin"] - (DEBUT + 4001 * MINUTE)), HEURE)
+        self.assertIn("1h", m.lectures)
+
+    def test_expiration(self):
+        m, d, t = self.compte([(105, 105, 104, 104)] * 70 + [(99, 99, 99, 99)] * 5,
+                              expire=DEBUT + HEURE)
+        self.aller(m, d, 75)
+        self.assertEqual((t["statut"], d.solde()), ("annule", 1000))
+
+    def test_prix_anterieurs_ignores(self):
+        """Une baisse survenue avant l'ordre ne doit pas le déclencher."""
+        m = Marche([(90, 90, 90, 90)] * 5 + [(105, 105, 104, 104)] * 5)
+        m.maintenant = DEBUT + 5 * MINUTE + 1000
+        d = Demo(m, self.fichier, horloge=lambda: m.maintenant)
+        t = d._creer("BTCUSDT", "spot", "court", 1, PLAN, 1, True, "manuel", DEBUT + HEURE)
+        self.aller(m, d, 10)
+        self.assertEqual(t["statut"], "attente")
+
+    def test_fermer(self):
+        m, d, t = self.compte([(100, 100, 100, 100)] * 2 + [(100, 104, 100, 104)])
+        self.aller(m, d, 3)
+        self.assertGreater(d.resume()["valeur"], 1000)
+        d.fermer(t["id"])
+        self.assertEqual(t["statut"], "ferme")
+        self.assertAlmostEqual(d.solde() - 1000, t["quantite"] * (4 - 0.001 * 204))
+        with self.assertRaises(ValueError):
+            d.fermer(t["id"])
+
+    def test_argent_disponible(self):
+        serre = {**PLAN, "stop": 99.9}  # stop très proche : demanderait tout le capital
+        m, d, t = self.compte([(105, 105, 104, 104)], plan=serre)
+        self.assertAlmostEqual(t["marge"], 1000)
+        with self.assertRaises(ValueError):
+            d._creer("ETHUSDT", "spot", "court", 1, PLAN, 1, True, "manuel", DEBUT + HEURE)
+
+    def test_memes_regles_que_le_backtest(self):
+        minutes = [(100, 101, 99, 100), (100, 112, 98, 108), (108, 109, 93, 94)]
+        m, d, t = self.compte([(100, 100, 100, 100)] + minutes)
+        self.aller(m, d, 4)
+        c = lire_config()
+        p = Position({**PLAN, "perte_au_stop": 10}, Bougie(0, *minutes[0], 1), 1,
+                     c["frais_pct"]["spot"] / 100, c["glissement_stop_pct"] / 100, 1000)
+        p.suivre(Bougie(0, *minutes[0], 1), entree=True)
+        for x in minutes[1:]:
+            p.suivre(Bougie(0, *x, 1))
+        self.assertAlmostEqual(d.resume()["fermes"][0]["r"], p.gain / p.perte_prevue)
+
+    def test_strategie_automatique(self):
+        src = Simulation()
+        d = Demo(src, self.fichier)
+        d.regler_auto(True, "futures", ["BTC", "ETH", "SOL", "LINK", "DOGE"], 1)
+        d.passer()
+        trades = d.etat["trades"]
+        self.assertGreater(len(trades), 0)
+        self.assertTrue(all(t["valide"] and t["origine"] == "auto" for t in trades))
+        n = len(trades)
+        d.passer()  # même bougie : rien de nouveau
+        self.assertEqual(len(d.etat["trades"]), n)
+        d.regler_auto(False, "futures", ["BTC"], 1)
+        self.assertTrue(all(t["statut"] == "annule" for t in d.etat["trades"]))
+
+    def test_coupure_reseau(self):
+        class Panne(Simulation):
+            def bougies(self, *a, **k):
+                raise ErreurDonnees("panne")
+        d = Demo(Panne(), self.fichier)
+        d.regler_auto(True, "spot", ["BTC"], 1)
+        d.passer()
+        self.assertEqual((d.erreur, d.etat["auto"]["scans"]), ("panne", {}))  # sera retenté
+
+    def test_fichier_abime_conserve(self):
+        self.fichier.write_text("{abc")
+        self.assertEqual(Demo(None, self.fichier).solde(), 1000)
+        self.assertEqual(self.fichier.with_suffix(".abime.json").read_text(), "{abc")
+
+    def test_reinitialiser(self):
+        _, d, _ = self.compte([(100, 100, 100, 100)])
+        d.reinitialiser(500)
+        self.assertEqual((d.solde(), json.loads(self.fichier.read_text())["trades"]), (500, []))
+
+
+if __name__ == "__main__":
+    unittest.main()

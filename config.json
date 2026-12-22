@@ -1,0 +1,9 @@
+{
+  "capital": 1000,
+  "risque_pct": 1.0,
+  "ratio_minimum": 1.5,
+  "levier_maximum": 10,
+  "frais_pct": { "spot": 0.10, "futures": 0.05 },
+  "marge_maintenance_pct": 0.5,
+  "glissement_stop_pct": 0.02
+}

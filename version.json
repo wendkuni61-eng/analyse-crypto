@@ -1,0 +1,9 @@
+{
+  "version": "1.11.2",
+  "fichier": "analyse-crypto-1.11.2.zip",
+  "sha256": "46d356674ac712f4c433e352ba48b1e901fe44a7847fc901a042e7f4df074b15",
+  "notes": [
+    "Les mises à jour se font maintenant toutes seules.",
+    "Le numéro de version est affiché sous le nom de l'application."
+  ]
+}
