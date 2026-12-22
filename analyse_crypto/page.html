@@ -143,6 +143,11 @@ header{flex-wrap:wrap;gap:4px 18px;padding:10px 12px}.marque{flex:1}#etat{margin
 input[type=text],.champs input{font-size:16px;height:42px}.onglets span{padding:8px 12px}.unites{width:100%;overflow-x:auto}.unites label{flex:1}.unites span{padding:8px 7px}.legende{order:5}#liste .x{opacity:1}}
 @media (max-width:640px){#trait{display:none}#lecture{max-width:62%}}
 #version{display:block;font-size:11px;font-weight:400;color:var(--ink2);line-height:1}#version:empty{display:none}
+/* grand graphique */
+body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
+@media (min-width:901px){body.grand #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"tete" "centre"}body.grand #centre{grid-template-rows:minmax(0,1fr)}}
+@media (max-width:900px){body.grand #zone{height:calc(100dvh - 12px);min-height:300px}body.grand header{display:none}}
+#voirGrand{color:var(--ink);border:1px solid #3a4452;padding:0 9px!important}
 </style>
 </head>
 <body>
@@ -169,17 +174,17 @@ input[type=text],.champs input{font-size:16px;height:42px}.onglets span{padding:
   <section id="zone" class="carte" aria-label="Graphique">
     <div class="outils">
       <div class="onglets unites" role="radiogroup" aria-label="Unité de temps du graphique">
-        <label><input type="radio" name="unite" value="1m"><span>1 min</span></label>
-        <label><input type="radio" name="unite" value="5m"><span>5 min</span></label>
-        <label><input type="radio" name="unite" value="15m"><span>15 min</span></label>
-        <label><input type="radio" name="unite" value="30m"><span>30 min</span></label>
+        <label><input type="radio" name="unite" value="1m"><span>1m</span></label>
+        <label><input type="radio" name="unite" value="5m"><span>5m</span></label>
+        <label><input type="radio" name="unite" value="15m"><span>15m</span></label>
+        <label><input type="radio" name="unite" value="30m"><span>30m</span></label>
         <label><input type="radio" name="unite" value="1h"><span>1 h</span></label>
         <label><input type="radio" name="unite" value="4h"><span>4 h</span></label>
         <label><input type="radio" name="unite" value="1d"><span>1 j</span></label>
         <label><input type="radio" name="unite" value="1w"><span>1 sem</span></label>
         <label><input type="radio" name="unite" value="1M"><span>1 mois</span></label></div>
       <div class="legende"><span><i style="background:var(--ema20)"></i>EMA 20</span><span><i style="background:var(--ema50)"></i>50</span></div>
-      <div class="droite"><button class="outil" id="moins" aria-label="Voir plus de bougies" title="Voir plus de bougies">−</button><button class="outil" id="plus" aria-label="Agrandir" title="Agrandir">+</button><button class="outil" id="voirTendance" aria-pressed="true" title="Afficher ou masquer les lignes de tendance">Tendance</button><button class="outil" id="voirTableau" aria-pressed="false">Tableau</button></div>
+      <div class="droite"><button class="outil" id="moins" aria-label="Voir plus de bougies" title="Voir plus de bougies">−</button><button class="outil" id="plus" aria-label="Voir moins de bougies" title="Voir moins de bougies">+</button><button class="outil" id="voirTendance" aria-pressed="true" title="Afficher ou masquer les lignes de tendance">Tendance</button><button class="outil" id="voirGrand" aria-pressed="false" title="Agrandir ou réduire le graphique (touche G)">Agrandir</button><button class="outil" id="voirTableau" aria-pressed="false">Tableau</button></div>
     </div>
     <div id="cadre"><div id="graphique" tabindex="0" role="img"></div><div id="lecture"></div><div id="trait"></div><div id="hors"></div>
       <div id="tableau" hidden><table><thead><tr><th>Date</th><th>Ouverture</th><th>Haut</th><th>Bas</th><th>Clôture</th></tr></thead><tbody id="bougies"></tbody></table></div></div>
@@ -276,7 +281,7 @@ const date = (t, h) => new Date(t).toLocaleString("fr-FR", h ? {day: "numeric", 
 
 /* ---- choix, gardés d'une fois à l'autre ---- */
 const CLE = "analyse-crypto";
-const etat = {symbole: "BTCUSDT", mode: "spot", horizon: "moyen", unite: "4h", capital: "1000", risque: "1", lignes: "oui", ordre: "limite", levier: "3", mise: "", ajouts: []};
+const etat = {symbole: "BTCUSDT", mode: "spot", horizon: "moyen", unite: "4h", capital: "1000", risque: "1", lignes: "oui", grand: "non", ordre: "limite", levier: "3", mise: "", ajouts: []};
 try { const s = JSON.parse(localStorage.getItem(CLE)); for (const k in etat) if (s && typeof s[k] === typeof etat[k]) etat[k] = s[k]; } catch {}
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch {} };
 const cocher = () => { for (const n of ["mode", "horizon", "unite", "ordre"]) for (const r of document.getElementsByName(n)) r.checked = r.value === etat[n]; };
@@ -671,6 +676,18 @@ gr.onkeydown = e => { const s = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (s && 
 $("ouvrirScan").onclick = $("rescan").onclick = scannerListe; for (const r of document.getElementsByName("ou")) r.onchange = scannerListe; $("fermerScan").onclick = fermerScan;
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("scan").hidden) fermerScan(); fermerDemo(); } });
 $("plus").onclick = () => zoomer(1 / 1.4); $("moins").onclick = () => zoomer(1.4);
+/* Grand graphique : masque la liste, l'analyse et les indicateurs. */
+function agrandir(oui) {
+  document.body.classList.toggle("grand", oui); $("voirGrand").textContent = oui ? "Réduire" : "Agrandir"; $("voirGrand").setAttribute("aria-pressed", oui);
+  etat.grand = oui ? "oui" : "non"; garder(); if (oui && innerWidth <= 900) scrollTo(0, 0);
+}
+$("voirGrand").onclick = () => agrandir(!document.body.classList.contains("grand"));
+document.addEventListener("keydown", e => {
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || $("tel").open) return;
+  const grand = document.body.classList.contains("grand");
+  if (e.key.toLowerCase() === "g") agrandir(!grand); else if (e.key === "Escape" && grand) agrandir(false);
+});
+if (etat.grand === "oui") agrandir(true);
 $("voirTendance").setAttribute("aria-pressed", etat.lignes === "oui");
 $("voirTendance").onclick = () => { etat.lignes = etat.lignes === "oui" ? "non" : "oui"; $("voirTendance").setAttribute("aria-pressed", etat.lignes === "oui"); garder(); dessiner(); };
 $("voirTableau").onclick = () => { const v = $("tableau").hidden; $("tableau").hidden = !v; $("voirTableau").setAttribute("aria-pressed", v); remplirTableau(); };

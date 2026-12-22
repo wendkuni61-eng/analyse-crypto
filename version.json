@@ -1,9 +1,8 @@
 {
-  "version": "1.11.2",
-  "fichier": "analyse-crypto-1.11.2.zip",
-  "sha256": "46d356674ac712f4c433e352ba48b1e901fe44a7847fc901a042e7f4df074b15",
+  "version": "1.12.0",
+  "fichier": "analyse-crypto-1.12.0.zip",
+  "sha256": "58b6a6f7b5f25eb9945cf023822f704450956d7d021f9bcb4af348cdc3772cc1",
   "notes": [
-    "Les mises à jour se font maintenant toutes seules.",
-    "Le numéro de version est affiché sous le nom de l'application."
+    "Bouton « Agrandir » au-dessus du graphique : il prend tout l'écran. « Réduire » revient à l'affichage normal."
   ]
 }
