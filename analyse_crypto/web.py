@@ -19,9 +19,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import VERSION
 from .bourses import source_de
-from .cryptos import NOMS
+from .cryptos import NOMS_AFFICHES
 from .donnees import DUREES, Binance, ErreurDonnees, Simulation, normaliser_symbole
-from .demo import LEVIER_MAXIMUM, Demo
+from .demo import LEVIER_MAXIMUM, Demo, SUIVI_MAXIMUM
 from .moteur import HORIZONS
 from .service import RACINE, analyser_strategies, dossier_donnees, lire_config
 from .strategies import STRATEGIES
@@ -148,14 +148,15 @@ def candidats(source, parametres):
 
 
 def lister_cryptos(source):
-    return {"liste": [{**m, "nom": NOMS.get(m["symbole"][:-4], "")} for m in source.connues("spot")]}
+    return {"liste": [{**m, "nom": NOMS_AFFICHES.get(m["symbole"][:-4], "")}
+                      for m in source.toutes("spot")]}
 
 
 def suivre_marches(source, parametres):
     """Prix en direct : la liste (spot) et la crypto affichée, dans son mode."""
     symboles = [normaliser_symbole(s) for s in parametres.get("symboles", "").split(",") if s]
     mode = parametres.get("mode", "spot")
-    if len(symboles) > 30 or mode not in ("spot", "futures"):
+    if len(symboles) > SUIVI_MAXIMUM or mode not in ("spot", "futures"):
         raise ValueError("Demande invalide.")
     liste = source.marches(symboles) if symboles else []
     actif = None

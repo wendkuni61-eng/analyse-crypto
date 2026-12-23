@@ -11,6 +11,7 @@ import os
 import threading
 import time
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 
 from .backtest import Position, intervalle_confiance
 from .bourses import source_de
@@ -46,6 +47,9 @@ def plan_au_marche(plan, prix, sens, config):
         raise ValueError("Le prix a déjà dépassé toutes les sorties : trop tard pour ce trade.")
     return {**plan, "entree_reference": entree, "zone_entree": [entree, entree],
             "objectifs": objectifs}
+
+
+SUIVI_MAXIMUM = 100  # cryptos dans « Ma liste »
 
 
 class Demo:
@@ -200,7 +204,7 @@ class Demo:
 
     def regler_auto(self, actif, mode, symboles, risque, strategies=("repli",),
                     plateforme="binance"):
-        if mode not in ("spot", "futures") or not 0 < len(symboles) <= 30 \
+        if mode not in ("spot", "futures") or not 0 < len(symboles) <= SUIVI_MAXIMUM \
                 or (actif and not strategies):
             raise ValueError("Demande invalide.")
         source_de(self.source, plateforme)
@@ -335,12 +339,19 @@ class Demo:
         if not a_faire:
             return
         reussis, derniere = 0, None
-        for symbole in auto["symboles"]:
+
+        def lire(symbole):
             try:
-                _, analyses = analyser_strategies(source_de(self.source, auto["plateforme"]), symbole,
-                                                  auto["mode"], lire_config(), tuple(a_faire), tuple(auto["strategies"]))
+                return analyser_strategies(source_de(self.source, auto["plateforme"]), symbole,
+                                           auto["mode"], lire_config(), tuple(a_faire),
+                                           tuple(auto["strategies"]))[1]
             except ErreurDonnees as e:
-                derniere = e
+                return e
+        with ThreadPoolExecutor(4) as pool:
+            lectures = list(pool.map(lire, auto["symboles"]))
+        for symbole, analyses in zip(auto["symboles"], lectures):
+            if isinstance(analyses, ErreurDonnees):
+                derniere = analyses
                 continue
             reussis += 1
             with self.verrou:

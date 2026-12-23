@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from analyse_crypto.bourses import OKX, PLATEFORMES, Bybit, source_de
+from analyse_crypto.cryptos import est_crypto
 from analyse_crypto.demo import Demo
 from analyse_crypto.donnees import HEURE, MINUTE, ErreurDonnees, Simulation
 
@@ -82,11 +83,33 @@ class TestOKX(unittest.TestCase):
         x = {"last": "110", "open24h": "100", "high24h": "120", "low24h": "90", "volCcy24h": "50000"}
         o = avec(OKX, {"market/tickers": lambda p: {"code": "0", "msg": "", "data": [
             {**x, "instId": "BTC-USDT" + ("-SWAP" if p["instType"] == "SWAP" else "")},
-            {**x, "instId": "ETH-USD"}, {**x, "instId": "NEW-USDT", "last": ""}]}})
+            {**x, "instId": "ETH-USD"}, {**x, "instId": "NEW-USDT", "last": ""}]},
+            "public/instruments": {"code": "0", "msg": "", "data": []}})
         self.assertAlmostEqual(o.marche("BTCUSDT", "spot")["variation"], 10)
         self.assertEqual(o.marche("BTCUSDT", "spot")["volume"], 50000)
         self.assertEqual(o.marche("BTCUSDT", "futures")["volume"], 5.5e6)
         self.assertEqual((o.candidats("spot"), o.candidats("futures")), ([], ["BTCUSDT"]))
+
+
+class TestTri(unittest.TestCase):
+    def test_vraies_cryptos(self):
+        for base in ("BTC", "BNB", "SHIB", "BB", "GIGGLE", "币安人生"):
+            self.assertTrue(est_crypto(base, "Binance"), base)
+        for base in ("NVDAB", "TSLAB", "USDC", "WBTC", "EUR"):
+            self.assertFalse(est_crypto(base, "Binance"), base)
+        self.assertTrue(est_crypto("AVAX", "Bybit"))
+        self.assertFalse(est_crypto("NVDAX", "Bybit"))
+
+    def test_categories_okx(self):
+        x = {"last": "1", "open24h": "1", "high24h": "1", "low24h": "1", "volCcy24h": "5"}
+        o = avec(OKX, {
+            "market/tickers": {"code": "0", "msg": "", "data": [
+                {**x, "instId": f"{b}-USDT"} for b in ("BTC", "XTSLA", "NEUVE", "PAXG", "TEST14")]},
+            "public/instruments": {"code": "0", "msg": "", "data": [
+                {"baseCcy": "BTC", "instCategory": "1"}, {"baseCcy": "XTSLA", "instCategory": "3"},
+                {"baseCcy": "PAXG", "instCategory": "4"}]}})
+        self.assertEqual([m["symbole"] for m in o.toutes("spot")], ["BTCUSDT", "NEUVEUSDT", "PAXGUSDT"])
+        self.assertEqual([m["symbole"] for m in o.connues("spot")], ["BTCUSDT"])
 
 
 class TestChoix(unittest.TestCase):

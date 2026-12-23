@@ -8,7 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from analyse_crypto.donnees import DUREES, Binance, Simulation
+from analyse_crypto.donnees import DUREES, Binance, ErreurDonnees, Simulation, normaliser_symbole
 from analyse_crypto.web import creer_serveur
 from analyse_crypto.demo import Demo
 
@@ -133,6 +133,13 @@ class Web(unittest.TestCase):
         self.assertAlmostEqual(t["taille"], 500)
         self.demo(action="fermer", id=t["id"])
 
+    def test_symboles(self):
+        self.assertEqual(normaliser_symbole("btc/usdt"), "BTCUSDT")
+        self.assertEqual(normaliser_symbole("牛来"), "牛来USDT")
+        for mauvais in ("", "A&B", "BTC?x=1", "../x"):
+            with self.assertRaises(ErreurDonnees):
+                normaliser_symbole(mauvais)
+
     def test_candidats(self):
         appels = []
 
@@ -142,15 +149,23 @@ class Web(unittest.TestCase):
                     return {"symbols": [{"symbol": s + "USDT", "status": e} for s, e in (
                         ("BTC", "TRADING"), ("ETH", "TRADING"), ("SOL", "BREAK"),
                         ("NVDAB", "TRADING"), ("USDC", "TRADING"), ("NEO", "TRADING"))]}
-                appels.append(chemin)
+                appels.append(p)
+                if "symbols" in p:
+                    raise ErreurDonnees("Binance a répondu 400. Invalid symbol.")
                 return [{"symbol": s + "USDT", "quoteVolume": v, "lastPrice": "1", "highPrice": "1",
                          "lowPrice": "1", "priceChangePercent": "0"} for s, v in (
                     ("ETH", "5e6"), ("BTC", "9e6"), ("SOL", "8e6"), ("NVDAB", "9e9"),
-                    ("USDC", "9e9"), ("NEO", "10"))]
+                    ("USDC", "9e9"), ("NEO", "10"))
+                    if p.get("symbolStatus") != "TRADING" or s != "SOL"]
         source = Faux()
         self.assertEqual(source.candidats("spot"), ["BTCUSDT", "ETHUSDT"])
         self.assertEqual([m["symbole"] for m in source.connues("spot")], ["BTCUSDT", "ETHUSDT", "NEOUSDT"])
-        self.assertEqual(len(appels), 1)  # la seconde demande vient de la mémoire
+        self.assertEqual([m["symbole"] for m in source.toutes("spot")],
+                         ["BTCUSDT", "ETHUSDT", "NEOUSDT"])  # ni action ni stablecoin
+        self.assertEqual(len(appels), 1)  # les demandes suivantes viennent de la mémoire
+        # Une crypto absente de Binance ne prive pas les autres de leur prix.
+        self.assertEqual([m["symbole"] for m in source.marches(["BTCUSDT", "OKBUSDT"])], ["BTCUSDT"])
+        self.assertEqual(source.marches(["OKBUSDT"]), [])
         d = json.loads(self.lire("/api/cryptos")[1])["liste"]
         self.assertEqual((d[0]["symbole"], d[0]["nom"]), ("BTCUSDT", "Bitcoin"))
         self.assertEqual(self.lire("/api/candidats", mode="x")[0], 400)

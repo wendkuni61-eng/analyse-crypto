@@ -1,5 +1,6 @@
 """Bybit et OKX, lues comme Binance : mêmes symboles, mêmes unités de temps, sans clé."""
 import gzip
+import http.client
 import json
 import threading
 import time
@@ -7,7 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from .cryptos import NOMS
+from .cryptos import NOMS, est_crypto
 from .donnees import CACHE, DUREES, VOLUME_MINIMUM, Binance, ErreurDonnees, Simulation
 from .indicateurs import Bougie
 
@@ -40,7 +41,7 @@ class Bourse:
                                         f"connexion (code {e.code}).") from e
                 else:
                     raise ErreurDonnees(f"{self.nom} a répondu {e.code}.") from e
-            except (OSError, ValueError, EOFError) as e:
+            except (OSError, ValueError, EOFError, http.client.HTTPException) as e:
                 raise ErreurDonnees(f"{self.nom} est inaccessible : {e}") from e
             if resultat is not SATURE:
                 return resultat
@@ -76,9 +77,15 @@ class Bourse:
     def prix(self, symbole, mode):
         return self.marche(symbole, mode)["prix"]
 
-    def connues(self, mode):
-        return sorted((m for s, m in self._marches(mode).items() if s[:-4] in NOMS),
+    def _est_crypto(self, base):
+        return est_crypto(base, self.nom)
+
+    def toutes(self, mode):
+        return sorted((m for s, m in self._marches(mode).items() if self._est_crypto(s[:-4])),
                       key=lambda m: -m["volume"])
+
+    def connues(self, mode):
+        return [m for m in self.toutes(mode) if m["symbole"][:-4] in NOMS]
 
     def candidats(self, mode):
         return [m["symbole"] for m in self.connues(mode) if m["volume"] >= VOLUME_MINIMUM]
@@ -144,9 +151,19 @@ class Bybit(Bourse):
 class OKX(Bourse):
     nom, adresse = "OKX", "https://www.okx.com/api/v5"
     PAGE = 100
+    _verrou_actions, _actions = threading.Lock(), (-1e9, set())
     # « utc » : sans cela, les journées d'OKX commencent à l'heure de Hong Kong.
     UNITES = {"1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "4h": "4H",
               "1d": "1Dutc", "1w": "1Wutc", "1M": "1Mutc"}
+
+    def _est_crypto(self, base):
+        """OKX classe lui-même ses marchés : la catégorie 1 est celle des cryptos."""
+        with self._verrou_actions:
+            if time.monotonic() - self._actions[0] > 3600:
+                self._actions = time.monotonic(), {
+                    x["baseCcy"] for x in self._get("public/instruments", instType="SPOT")
+                    if x.get("instCategory", "1") != "1"} - {"PAXG", "XAUT"}
+        return base not in self._actions[1] and est_crypto(base, self.nom)
 
     @staticmethod
     def _id(symbole, mode):

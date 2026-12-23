@@ -1,9 +1,9 @@
 {
-  "version": "1.19.0",
-  "fichier": "analyse-crypto-1.19.0.zip",
-  "sha256": "58ef076bbd6df22e7bf73b2c253a25a345e845accc128d47c5d7e1158f1db532",
+  "version": "1.20.0",
+  "fichier": "analyse-crypto-1.20.0.zip",
+  "sha256": "7a9b7117491208b42c4bb013c14fda53c2f558a288d9a8adbf779541f80f3d97",
   "notes": [
-    "Bouton « Outils » : EMA 200, Bollinger, VWAP, Fibonacci, RSI, MACD et stochastique.",
-    "Tracez vous-même sur le graphique : lignes, Fibonacci et mesure."
+    "Beaucoup plus de cryptos : près de 400 sur Binance et 280 sur OKX dans « Toutes ».",
+    "« Ma liste » démarre avec 40 cryptos et peut en suivre 100."
   ]
 }

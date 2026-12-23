@@ -361,8 +361,8 @@ const gros = x => x >= 1e9 ? nb(x / 1e9, 2) + " Md$" : x >= 1e6 ? nb(x / 1e6, 1)
 const court = s => s.replace(/USDT$/, "");
 const ENTREE = {court: "1h", moyen: "4h", long: "1d"};
 const UNITES = {"1m": "1 minute", "5m": "5 minutes", "15m": "15 minutes", "30m": "30 minutes", "1h": "1 heure", "4h": "4 heures", "1d": "1 jour", "1w": "1 semaine", "1M": "1 mois"};
-const NOMS = {BTC: "Bitcoin", ETH: "Ethereum", SOL: "Solana", BNB: "BNB", XRP: "XRP", ADA: "Cardano", DOGE: "Dogecoin", TRX: "Tron", LINK: "Chainlink", AVAX: "Avalanche", LTC: "Litecoin", DOT: "Polkadot"};
-const BASE = Object.keys(NOMS).map(s => s + "USDT"), SUIVI_MAX = 30;
+const NOMS = {BTC: "Bitcoin", ETH: "Ethereum", SOL: "Solana", BNB: "BNB", XRP: "XRP", ADA: "Cardano", DOGE: "Dogecoin", TRX: "Tron", LINK: "Chainlink", AVAX: "Avalanche", LTC: "Litecoin", DOT: "Polkadot", BCH: "Bitcoin Cash", XLM: "Stellar", SUI: "Sui", NEAR: "Near", UNI: "Uniswap", AAVE: "Aave", HBAR: "Hedera", ICP: "Internet Computer", ETC: "Ethereum Classic", FIL: "Filecoin", ATOM: "Cosmos", APT: "Aptos", ARB: "Arbitrum", OP: "Optimism", INJ: "Injective", TAO: "Bittensor", RENDER: "Render", FET: "Fetch.ai", ALGO: "Algorand", VET: "VeChain", SEI: "Sei", TIA: "Celestia", POL: "Polygon", ONDO: "Ondo", ENA: "Ethena", WLD: "Worldcoin", STX: "Stacks", IMX: "Immutable"};
+const BASE = Object.keys(NOMS).map(s => s + "USDT"), SUIVI_MAX = 100;
 const date = (t, h) => new Date(t).toLocaleString("fr-FR", h ? {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"} : {day: "numeric", month: "short", year: "numeric"});
 
 /* ---- choix, gardés d'une fois à l'autre ---- */
@@ -414,7 +414,7 @@ function resumer(a, d) {
 
 /* ---- marchés en direct ---- */
 let cours = {}, actif = null;
-const symboles = () => [...BASE.filter(s => !etat.retraits.includes(s)), ...etat.ajouts];
+const symboles = () => [...new Set([...BASE.filter(s => !etat.retraits.includes(s)), ...etat.ajouts])].slice(0, SUIVI_MAX);
 function el(nom, texte, classe) { const e = document.createElement(nom); if (texte !== undefined) e.textContent = texte; if (classe) e.className = classe; return e; }
 const teinte = v => v > 0 ? "up" : v < 0 ? "down" : "";
 const fleche = v => v > 0 ? "▲ " : v < 0 ? "▼ " : "";
@@ -437,13 +437,13 @@ function construireListe() {
     return li;
   }));
   if (!l.length) $("liste").append(el("li", `Appuyez sur Entrée pour chercher ${q} sur ${PLATEFORMES[etat.plateforme]}.`, "gris rien"));
-  $("combien").textContent = q ? `${l.length} résultat${l.length > 1 ? "s" : ""}` : etat.quoi === "toutes" ? `${l.length} cryptos (spot)` : `${l.length} sur ${SUIVI_MAX} (spot)`;
+  $("combien").textContent = q ? `${l.length} résultat${l.length > 1 ? "s" : ""}` : etat.quoi === "toutes" ? `${l.length} cryptos (spot)` : `${l.length} suivies (spot)`;
   majListe();
 }
 function ouvrirCrypto(s) { $("cherche").value = ""; fermerDemo(); if (!$("scan").hidden) fermerScan(); choisir({symbole: s}); construireListe(); montrer("graphique"); }
 function basculerSuivi(s) {
   const l = symboles();
-  if (l.includes(s)) { if (l.length === 1) return; if (BASE.includes(s)) etat.retraits = [...etat.retraits, s]; else etat.ajouts = etat.ajouts.filter(a => a !== s); }
+  if (l.includes(s)) { if (l.length === 1) return; etat.ajouts = etat.ajouts.filter(a => a !== s); if (BASE.includes(s)) etat.retraits = [...etat.retraits, s]; }
   else if (l.length >= SUIVI_MAX) { $("combien").textContent = `Liste pleine : ${SUIVI_MAX} au maximum`; return; }
   else if (BASE.includes(s)) etat.retraits = etat.retraits.filter(a => a !== s); else etat.ajouts = [...etat.ajouts, s];
   garder(); const y = $("liste").scrollTop; construireListe(); $("liste").scrollTop = y; suivre();
@@ -463,7 +463,7 @@ async function suivreToutes() {
 function majListe() {
   for (const b of $("liste").querySelectorAll(".m")) {
     const m = cours[b.dataset.s]; b.setAttribute("aria-current", b.dataset.s === etat.symbole);
-    if (!m) continue;
+    if (!m) { if (toutes.length && !toutes.includes(b.dataset.s)) b.children[3].textContent = "absente ici"; continue; }
     b.children[1].textContent = prix(m.prix);
     b.children[3].textContent = fleche(m.variation) + signe(m.variation, 2) + " %"; b.children[3].className = teinte(m.variation);
   }
@@ -1140,7 +1140,7 @@ function afficherChoixAuto(a) {
       const choix = [...$("autoChoix").querySelectorAll("input:checked")].map(x => x.value), en = compte.auto;
       if (!choix.length) { i.checked = true; signaler(new Error("Gardez au moins une stratégie.")); return; }
       etat.auto = choix; garder();
-      if (en.actif) try { await agir({action: "auto", actif: true, plateforme: en.plateforme, mode: en.mode, symboles: symboles().slice(0, 30), risque: String(en.risque), strategies: choix}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
+      if (en.actif) try { await agir({action: "auto", actif: true, plateforme: en.plateforme, mode: en.mode, symboles: symboles(), risque: String(en.risque), strategies: choix}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
     };
   }
   const choisies = a.actif ? a.strategies : etat.auto; for (const i of $("autoChoix").querySelectorAll("input")) i.checked = choisies.includes(i.value);
@@ -1150,7 +1150,7 @@ function fermerDemo() { if ($("demo").hidden) return; $("demo").hidden = true; $
 $("ouvrirDemo").onclick = () => $("demo").hidden ? ouvrirDemo() : fermerDemo(); $("fermerDemo").onclick = fermerDemo;
 $("autoBouton").onclick = async () => {
   const b = $("autoBouton"), a = compte && compte.auto; if (!a) return; b.disabled = true;
-  try { await agir({action: "auto", actif: !a.actif, plateforme: a.actif ? a.plateforme : etat.plateforme, mode: a.actif ? a.mode : etat.mode, symboles: symboles().slice(0, 30), risque: etat.risque, strategies: a.actif ? a.strategies : etat.auto}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
+  try { await agir({action: "auto", actif: !a.actif, plateforme: a.actif ? a.plateforme : etat.plateforme, mode: a.actif ? a.mode : etat.mode, symboles: symboles(), risque: etat.risque, strategies: a.actif ? a.strategies : etat.auto}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
   b.disabled = false;
 };
 $("essayer").onclick = async () => {

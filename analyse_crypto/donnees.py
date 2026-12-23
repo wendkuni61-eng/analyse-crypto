@@ -1,4 +1,6 @@
 """Sources de prix : Binance (données publiques, sans clé) ou simulation."""
+import gzip
+import http.client
 import json
 import math
 import random
@@ -9,7 +11,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from .cryptos import NOMS
+from .cryptos import NOMS, est_crypto
 from .indicateurs import Bougie
 
 HEURE = 3_600_000
@@ -29,7 +31,7 @@ class ErreurDonnees(Exception):
 
 def normaliser_symbole(texte):
     s = re.sub(r"[/\-_ ]", "", texte).upper()
-    if not re.fullmatch(r"[A-Z0-9]{2,20}", s):
+    if not re.fullmatch(r"[^\W_]{2,20}", s):
         raise ErreurDonnees(f"Symbole invalide : {texte!r}")
     return s if s.endswith("USDT") and s != "USDT" else s + "USDT"
 
@@ -42,24 +44,31 @@ class Binance:
     nom = "Binance"
 
     def __init__(self):
-        self._verrou, self._cache, self._ouvertes = threading.Lock(), {}, {}
+        self._verrou, self._cache, self._ouvertes = threading.Lock(), {}, (-1e9, set())
+        self._absentes = set()
 
     def _get(self, mode, chemin, **parametres):
         url = f"{BASES[mode]}/{chemin}?{urllib.parse.urlencode(parametres)}"
         try:
-            with urllib.request.urlopen(url, timeout=15) as r:
-                return json.load(r)
+            # Compressées, les réponses de Binance sont dix fois plus légères.
+            demande = urllib.request.Request(url, headers={"Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(demande, timeout=15) as r:
+                corps = r.read()
+                return json.loads(gzip.decompress(corps)
+                                  if r.headers.get("Content-Encoding") == "gzip" else corps)
         except urllib.error.HTTPError as e:
             if e.code == 451:
                 raise ErreurDonnees(
                     f"Binance {mode} n'est pas disponible depuis la localisation de cette "
                     "machine (code 451).") from e
             try:
-                detail = json.loads(e.read()).get("msg", "")
-            except (ValueError, AttributeError):
+                corps = e.read()
+                detail = json.loads(gzip.decompress(corps) if corps[:2] == b"\x1f\x8b"
+                                    else corps).get("msg", "")
+            except (OSError, ValueError, AttributeError):
                 detail = ""
             raise ErreurDonnees(f"Binance a répondu {e.code}. {detail}".strip()) from e
-        except (OSError, ValueError) as e:
+        except (OSError, ValueError, EOFError, http.client.HTTPException) as e:
             raise ErreurDonnees(f"Binance est inaccessible : {e}") from e
 
     def bougies(self, symbole, intervalle, mode, limite=300):
@@ -90,28 +99,47 @@ class Binance:
 
     def marches(self, symboles):
         """Prix et variation sur 24 h de plusieurs cryptos (spot)."""
-        liste = json.dumps(symboles, separators=(",", ":"))
-        return [self._marche(x) for x in self._get("spot", "ticker/24hr", symbols=liste)]
+        # Une seule crypto absente de Binance ferait refuser toute la demande.
+        symboles = [s for s in symboles if s not in self._absentes]
+        if not symboles:
+            return []
+        liste = json.dumps(symboles, separators=(",", ":"), ensure_ascii=False)
+        try:
+            return [self._marche(x) for x in self._get("spot", "ticker/24hr", symbols=liste)]
+        except ErreurDonnees as e:
+            if "Invalid symbol" not in str(e):
+                raise
+        existent = {x["symbol"]: x for x in self._get("spot", "ticker/24hr")}
+        self._absentes |= {s for s in symboles if s not in existent}
+        return [self._marche(existent[s]) for s in symboles if s in existent]
 
     def marche(self, symbole, mode):
         return self._marche(self._get(mode, "ticker/24hr", symbol=symbole))
 
-    def connues(self, mode):
-        """Cryptos connues ouvertes à l'échange, avec leur prix, par volume décroissant."""
+    def _ouverts(self, mode):
+        """Marchés ouverts à l'échange, avec leur prix sur 24 h."""
+        if mode == "spot":
+            return self._get(mode, "ticker/24hr", symbolStatus="TRADING")
+        if time.monotonic() - self._ouvertes[0] > 3600:
+            self._ouvertes = time.monotonic(), {
+                x["symbol"] for x in self._get(mode, "exchangeInfo")["symbols"]
+                if x["status"] == "TRADING"}
+        return [x for x in self._get(mode, "ticker/24hr") if x["symbol"] in self._ouvertes[1]]
+
+    def toutes(self, mode):
+        """Toutes les cryptos ouvertes à l'échange, avec leur prix, par volume décroissant."""
         with self._verrou:
             date, liste = self._cache.get(mode, (0, None))
             if liste is None or time.monotonic() - date > CACHE:
-                if time.monotonic() - self._ouvertes.get(mode, (-1e9,))[0] > 3600:
-                    options = ({"permissions": "SPOT", "showPermissionSets": "false"}
-                               if mode == "spot" else {})
-                    self._ouvertes[mode] = time.monotonic(), {
-                        x["symbol"] for x in self._get(mode, "exchangeInfo", **options)["symbols"]
-                        if x["status"] == "TRADING"}
-                voulues = {f"{s}USDT" for s in NOMS} & self._ouvertes[mode][1]
-                liste = sorted((self._marche(x) for x in self._get(mode, "ticker/24hr")
-                                if x["symbol"] in voulues), key=lambda m: -m["volume"])
+                liste = sorted((self._marche(x) for x in self._ouverts(mode)
+                                if x["symbol"].endswith("USDT")
+                                and est_crypto(x["symbol"][:-4], self.nom)),
+                               key=lambda m: -m["volume"])
                 self._cache[mode] = time.monotonic(), liste
             return liste
+
+    def connues(self, mode):
+        return [m for m in self.toutes(mode) if m["symbole"][:-4] in NOMS]
 
     def candidats(self, mode):
         """Cryptos connues et assez échangées, où chercher des opportunités."""
@@ -188,6 +216,9 @@ class Simulation:
 
     def candidats(self, mode):
         return [m["symbole"] for m in self.connues(mode)]
+
+    def toutes(self, mode):
+        return self.connues(mode)
 
     def connues(self, mode):
         return self.marches([f"{s}USDT" for s in list(NOMS)[:20]])
