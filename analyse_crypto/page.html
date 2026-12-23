@@ -101,7 +101,12 @@ header{grid-area:tete;display:flex;align-items:center;gap:26px;padding:8px 16px;
 .outil{min-width:32px;height:30px;padding:0 9px;border-radius:6px;color:var(--ink2)}.outil:hover,.outil[aria-pressed=true]{background:var(--relief);color:var(--ink)}
 #cadre{position:relative;flex:1;min-height:0;overflow:hidden}
 #graphique{position:absolute;inset:0;touch-action:pan-y;cursor:crosshair}
-#graphique.glisse{cursor:grabbing}
+#graphique.glisse{cursor:grabbing}#graphique.trace{touch-action:none;cursor:crosshair}
+#tetes{position:absolute;left:12px;top:8px;max-width:calc(100% - 130px);display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}#tetes>div{position:static;max-width:100%}#tetes>div:empty{display:none}
+#valeurs{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;background:rgba(18,22,28,.82);border-radius:4px;padding:0 5px}
+#consigne{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;z-index:2;display:flex;align-items:center;gap:12px;background:var(--accent);color:#0b0e12;font-weight:600;border-radius:8px;padding:5px 12px;font-size:13px;white-space:nowrap;max-width:calc(100% - 16px)}#consigne[hidden]{display:none}#consigne button{color:inherit;text-decoration:underline;font-weight:600;padding:4px}
+#outilsDlg h3{font-size:13px;margin:16px 0 6px;color:var(--ink)}#outilsDlg h3 small{font-weight:400;color:var(--ink2)}#outilsUnite{margin:2px 0 0}#outilsDlg>.rangee:last-child{position:sticky;bottom:-20px;background:var(--carte);padding:10px 0;margin:0}#tracer{flex-wrap:wrap;margin:0}#mesTraces{list-style:none;margin:0 0 6px;padding:0}#mesTraces li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--trait)}
+.ligneOutil{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--trait);cursor:pointer}.ligneOutil input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}.ligneOutil b{border-left:3px solid;padding-left:7px;font-weight:600}.ligneOutil small,.ligneOutil em{display:block;margin-top:2px;font-size:12px;color:var(--ink2)}.ligneOutil em{color:var(--ink);font-style:normal}.ligneOutil em[hidden]{display:none}
 svg{display:block;font:12px system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 #lecture{position:absolute;left:12px;top:8px;font-size:12px;color:var(--ink2);pointer-events:none;background:rgba(18,22,28,.82);border-radius:4px;padding:1px 5px;max-width:calc(100% - 130px)}
 #lecture b{color:var(--ink);font-weight:500;margin-right:8px}
@@ -140,7 +145,7 @@ ul.alertes{margin:0 0 10px;padding-left:18px;font-size:13px}
 /* grand graphique */
 body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 @media (min-width:901px){body.grand #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"tete" "centre"}body.grand #centre{grid-template-rows:minmax(0,1fr)}}
-#voirGrand{color:var(--ink);border:1px solid #3a4452;padding:0 9px!important}
+#ouvrirOutils,#voirGrand{color:var(--ink);border:1px solid #3a4452;padding:0 9px!important}
 /* supports et résistances */
 #cles td{padding-left:7px}#cles td:first-child{padding-left:0;white-space:nowrap}#cles .ici td{color:var(--ink);font-weight:650;background:var(--relief)}#clesTexte{margin:0 0 6px}
 /* stratégies */
@@ -151,7 +156,7 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 #autoChoix{flex-basis:100%!important;display:flex;flex-wrap:wrap;gap:6px 16px}#autoChoix label{display:flex;gap:6px;align-items:center;cursor:pointer}#autoChoix input{width:16px;height:16px;accent-color:var(--accent)}
 /* alertes */
 #ouvrirAlertes{display:flex;justify-content:space-between;align-items:center;height:36px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;margin:0 10px 10px;padding:0 10px;font-weight:600}#ouvrirAlertes:hover{border-color:var(--accent)}
-#alertesDlg{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(480px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#alertesDlg::backdrop{background:rgba(0,0,0,.65)}#alertesDlg h2{font-size:18px;color:var(--ink);margin:0 0 6px}#alertesDlg h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 6px}#alertesDlg p{margin:6px 0}
+#outilsDlg,#alertesDlg{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(480px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#outilsDlg::backdrop,#alertesDlg::backdrop{background:rgba(0,0,0,.65)}#outilsDlg h2,#alertesDlg h2{font-size:18px;color:var(--ink);margin:0 0 6px}#alertesDlg h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 6px}#alertesDlg p{margin:6px 0}
 .cases{display:flex;flex-wrap:wrap;gap:6px 16px}.cases label{display:flex;gap:6px;align-items:center;cursor:pointer}.cases input{width:16px;height:16px;accent-color:var(--accent)}
 #alHistorique{list-style:none;margin:0 0 14px;padding:0}#alHistorique button{display:block;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid var(--trait)}#alHistorique button:hover b{color:var(--accent)}#alHistorique small{display:block;color:var(--ink2);font-size:12px}
 #bulle{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;width:min(440px,calc(100vw - 28px));background:var(--relief);border:1px solid var(--accent);border-radius:8px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}#bulle p{margin:4px 0 10px;font-size:13px}
@@ -176,7 +181,7 @@ body:not([data-vue=marches]) #marches,body:not([data-vue=analyse]) #panneau,body
 /* graphique : toute la hauteur disponible */
 body[data-vue=graphique] #app{height:100dvh}#zone{flex:1;min-height:230px}#zone .outils{padding:6px;gap:6px}.unites{width:100%;overflow-x:auto;scrollbar-width:none}.unites label{flex:1}.unites span{padding:9px 5px;font-size:13px}
 #zone .droite{width:100%;margin:0;justify-content:space-between;gap:5px}#zone .outil{flex:1 1 auto;height:36px;font-size:13px;padding:0 3px!important;white-space:nowrap}.legende{display:none}#moins,#plus{flex:0 1 38px!important;font-size:18px!important;background:var(--relief)}
-#lecture{font-size:11px;left:6px;top:5px;max-width:calc(100% - 12px)}#hors{font-size:11px;left:6px}#graphique text{font-size:11px}
+#lecture,#valeurs{font-size:11px}#tetes{left:6px;top:5px;max-width:calc(100% - 12px)}#zone #voirTendance,#zone #voirCles{display:none}#hors{font-size:11px;left:6px}#graphique text{font-size:11px}
 #resume{display:flex;align-items:center;gap:10px;min-height:50px;padding:7px 14px;text-align:left;border-left:3px solid var(--ink2)}#resume.long{border-left-color:var(--hausse)}#resume.short{border-left-color:var(--baisse)}#resume span{flex:1;min-width:0}#resume b,#resume small{display:block}#resume small{font-size:12px;color:var(--ink2)}#resume i{font-style:normal;color:var(--accent);font-weight:600;white-space:nowrap}
 /* analyse */
 #panneau{overflow:visible}#indicateurs{display:grid;grid-template-columns:1fr 1fr;gap:12px 0}#indicateurs{order:3}#indicateurs>div{border:0!important;padding-left:14px}#indicateurs>div:first-child{grid-column:1/-1}
@@ -196,7 +201,7 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
 #scan td,#demo td{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:5px 0!important;border:0;white-space:normal;text-align:right}
 #scan td::before,#demo td::before{content:attr(data-l);color:var(--ink2);font-size:13px;text-align:left;flex:none}
 #scan td:first-child,#demo td:first-child{font-size:16px;font-weight:650}#scan td:first-child::before,#demo td:first-child::before{content:none}#demo td:first-child{flex-direction:column;gap:0;align-items:flex-start;text-align:left}#demoCours td:first-child small{max-width:none;font-weight:400}#demo td:not(:first-child){flex-wrap:wrap;row-gap:0}#demo td:not(:first-child) small{width:100%}#demo td .bouton{height:38px;width:100%}
-#alertesDlg,#tel{padding:16px}}
+#outilsDlg,#alertesDlg,#tel{padding:16px}}
 </style>
 </head>
 <body>
@@ -237,10 +242,9 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
         <label><input type="radio" name="unite" value="1d"><span>1j</span></label>
         <label><input type="radio" name="unite" value="1w"><span>1 sem</span></label>
         <label><input type="radio" name="unite" value="1M"><span>1 mois</span></label></div>
-      <div class="legende"><span><i style="background:var(--ema20)"></i>EMA 20</span><span><i style="background:var(--ema50)"></i>50</span></div>
-      <div class="droite"><button class="outil" id="moins" aria-label="Voir plus de bougies" title="Voir plus de bougies">−</button><button class="outil" id="plus" aria-label="Voir moins de bougies" title="Voir moins de bougies">+</button><button class="outil" id="voirTendance" aria-pressed="true" title="Afficher ou masquer les lignes de tendance">Tendance</button><button class="outil" id="voirCles" aria-pressed="true" aria-label="Supports et résistances" title="Afficher ou masquer les supports (S) et les résistances (R)">S/R</button><button class="outil" id="voirGrand" aria-pressed="false" title="Agrandir ou réduire le graphique (touche G)">Agrandir</button><button class="outil" id="voirTableau" aria-pressed="false">Tableau</button></div>
+      <div class="droite"><button class="outil" id="moins" aria-label="Voir plus de bougies" title="Voir plus de bougies">−</button><button class="outil" id="plus" aria-label="Voir moins de bougies" title="Voir moins de bougies">+</button><button class="outil" id="ouvrirOutils" aria-haspopup="dialog" title="Indicateurs et tracés">Outils</button><button class="outil" id="voirTendance" aria-pressed="true" title="Afficher ou masquer les lignes de tendance">Tendance</button><button class="outil" id="voirCles" aria-pressed="true" aria-label="Supports et résistances" title="Afficher ou masquer les supports (S) et les résistances (R)">S/R</button><button class="outil" id="voirGrand" aria-pressed="false" title="Agrandir ou réduire le graphique (touche G)">Agrandir</button><button class="outil" id="voirTableau" aria-pressed="false">Tableau</button></div>
     </div>
-    <div id="cadre"><div id="graphique" tabindex="0" role="img"></div><div id="lecture"></div><div id="trait"></div><div id="hors"></div>
+    <div id="cadre"><div id="graphique" tabindex="0" role="img"></div><div id="tetes"><div id="lecture"></div><div id="trait"></div><div id="valeurs"></div></div><div id="consigne" role="status" hidden><span id="consigneTexte"></span><button id="consigneAnnuler">Annuler</button></div><div id="hors"></div>
       <div id="tableau" hidden><table><thead><tr><th>Date</th><th>Ouverture</th><th>Haut</th><th>Bas</th><th>Clôture</th></tr></thead><tbody id="bougies"></tbody></table></div></div>
   </section>
   <section id="indicateurs" class="carte" aria-label="Situation du marché">
@@ -324,6 +328,13 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
   <button data-v="scan"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Trouver</button>
   <button data-v="demo"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l11-3v3M15 13h2"/></svg>Démo</button></nav>
 <div id="bulle" role="alert" hidden><strong id="bulleTitre"></strong><p id="bulleTexte"></p><div class="rangee"><button class="bouton" id="bulleVoir">Voir</button><button class="bouton sobre" id="bulleFermer">Fermer</button></div></div>
+<dialog id="outilsDlg" aria-labelledby="outilsTitre"><h2 id="outilsTitre">Outils d'analyse</h2><p class="gris" id="outilsUnite"></p>
+  <h3>Tracer vous-même</h3><div class="rangee" id="tracer"></div>
+  <h3 id="titreTraces" hidden></h3><ul id="mesTraces"></ul><button class="bouton sobre" id="effacerTout" hidden>Tout effacer</button>
+  <h3>Sur le graphique</h3><div id="surGraphique"></div>
+  <h3>Sous le graphique <small>(deux au maximum)</small></h3><div id="sousGraphique"></div>
+  <p class="gris">Ces outils aident à lire le marché. Ils ne changent pas la décision des stratégies et ne prédisent pas le prix.</p>
+  <div class="rangee"><button class="bouton" id="outilsFermer">Fermer</button></div></dialog>
 <dialog id="alertesDlg" aria-labelledby="alTitre"><h2 id="alTitre">Alertes</h2>
   <p>L'application analyse votre liste toutes les 5 minutes. Elle vous prévient quand un trade est validé, puis quand le prix atteint son entrée.</p>
   <p class="note" id="alEtat" role="status"></p>
@@ -357,7 +368,7 @@ const date = (t, h) => new Date(t).toLocaleString("fr-FR", h ? {day: "numeric", 
 /* ---- choix, gardés d'une fois à l'autre ---- */
 const CLE = "analyse-crypto";
 const PLATEFORMES = {binance: "Binance", bybit: "Bybit", okx: "OKX"};
-const etat = {plateforme: "binance", symbole: "BTCUSDT", mode: "spot", horizon: "moyen", strategie: "repli", auto: ["repli"], unite: "4h", capital: "1000", risque: "1", lignes: "oui", cles: "oui", grand: "non", vue: "graphique", ordre: "limite", levier: "3", mise: "", quoi: "liste", ajouts: [], retraits: []};
+const etat = {plateforme: "binance", symbole: "BTCUSDT", mode: "spot", horizon: "moyen", strategie: "repli", auto: ["repli"], unite: "4h", capital: "1000", risque: "1", lignes: "oui", cles: "oui", grand: "non", vue: "graphique", ordre: "limite", levier: "3", mise: "", outils: ["ema"], quoi: "liste", ajouts: [], retraits: []};
 try { const s = JSON.parse(localStorage.getItem(CLE)); for (const k in etat) if (s && typeof s[k] === typeof etat[k]) etat[k] = s[k]; } catch {}
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch {} };
 const cocher = () => { for (const n of ["mode", "horizon", "unite", "ordre", "quoi"]) for (const r of document.getElementsByName(n)) r.checked = r.value === etat[n]; };
@@ -636,7 +647,7 @@ async function analyser(discret) {
   minuteurAnalyse = setTimeout(() => analyser(true), 60000);
 }
 for (const r of document.getElementsByName("sens")) r.onchange = () => { sensChoisi = +r.value; if (courant) { afficherNiveaux(courant.analyse); dessiner(); } };
-function choisir(c) { sensChoisi = null; Object.assign(etat, c); afficherStrategies(); resumer(); actif = etat.mode === "spot" ? cours[etat.symbole] || null : null; cocher(); majListe(); majTete(); prudence(); charger(); analyser(); suivre(); }
+function choisir(c) { if (trace && c.symbole && c.symbole !== etat.symbole) finirTrace(); sensChoisi = null; Object.assign(etat, c); afficherStrategies(); resumer(); actif = etat.mode === "spot" ? cours[etat.symbole] || null : null; cocher(); majListe(); majTete(); prudence(); charger(); analyser(); suivre(); }
 // Au-delà de 2 % par trade, une série de pertes ordinaire entame gravement le capital.
 function prudence() {
   const r = parseFloat(etat.risque.replace(",", ".")), trop = r > 2 && r <= 10; $("prudence").hidden = !trop;
@@ -763,8 +774,8 @@ function dessiner() {
   for (const n of cles) if (/1/.test(n.nom) && n.prix > bo[0] && n.prix < bo[1]) { mi = Math.min(mi, n.prix); ma = Math.max(ma, n.prix); }
   const mg = (ma - mi) * .05 || ma * .01; mi -= mg; ma += mg;
   const milieu = n => n.v2 ? (n.v + n.v2) / 2 : n.v, txt = n => `${n.t} ${prix(milieu(n))}`;
-  const petit = L < 640, G = 14 + (petit ? 6.1 : 6.9) * Math.max(9, ...niv.map(n => txt(n).length)), W = L - G, ph = H - 24, bas = ph * .84;
-  const tete = L < 460 ? 48 : 34, y = v => tete + (ma - v) / (ma - mi) * (bas - tete), futur = p && !decalage ? Math.max(44, W * .17) : 0, pas = (W - futur) / vus, x = i => (i + .5) * pas;
+  const petit = L < 640, G = 14 + (petit ? 6.1 : 6.9) * Math.max(9, ...niv.map(n => txt(n).length)), W = L - G, r = calculer(d), hp = Math.max(58, Math.min(100, (H - 24) * .19)), place = Math.max(0, Math.min(2, Math.floor((H - 24 - 165) / hp))), panneaux = etat.outils.filter(o => OUTILS[o][3]).slice(place ? -place : 99), sous = panneaux.length, base = H - 24 - sous * hp, ph = base, bas = ph * .84;
+  const tete = (L < 460 ? 48 : 34) + (r.ema20 || r.ema200 || r.bollinger || r.vwap ? 17 : 0), y = v => tete + (ma - v) / (ma - mi) * (bas - tete), futur = p && !decalage ? Math.max(44, W * .17) : 0, pas = (W - futur) / vus, x = i => (i + .5) * pas;
   const svg = f("svg", {width: L, height: H, "aria-hidden": "true"}), ajoute = (...q) => svg.append(...q);
   const st = pasRond((ma - mi) / Math.max(4, Math.floor(bas / 60))), dec = Math.max(0, Math.min(10, -Math.floor(Math.log10(st)) + (String(st).replace(/[0.]|e.*/g, "") === "25" ? 1 : 0)));
   const et = niv.map(n => ({...n, yy: y(milieu(n))})).sort((m, n) => m.yy - n.yy), ec = 20;
@@ -772,7 +783,7 @@ function dessiner() {
   for (let i = et.length - 1, li = ph - 10; i >= 0; i--) { et[i].pos = Math.min(et[i].pos, li); li = et[i].pos - ec; }
   for (let v = Math.ceil(mi / st) * st; v < ma; v += st) ajoute(f("line", {x1: 0, x2: W, y1: y(v), y2: y(v), stroke: "var(--trait)"}), f("text", {x: W + 8, y: y(v) + 4, fill: "var(--ink2)"}, et.some(n => Math.abs(n.pos - y(v)) < 17) ? "" : nb(v, dec)));
   const h = d.duree < 864e5, saut = Math.max(1, Math.ceil((d.duree < 36e5 ? 110 : 90) / pas));
-  for (let i = Math.floor(saut / 2); i < vus; i += saut) if (x(i) > 30 && x(i) < W - 30) ajoute(f("line", {x1: x(i), x2: x(i), y1: 0, y2: ph, stroke: "var(--trait)"}), f("text", {x: x(i), y: H - 7, "text-anchor": "middle", fill: "var(--ink2)"}, new Date(b[i][0]).toLocaleString("fr-FR", h && d.duree * saut < 864e5 ? {day: "numeric", month: "short", hour: "2-digit", ...(d.duree < 36e5 && {minute: "2-digit"})} : d.duree > 864e5 ? {month: "short", year: "numeric"} : {day: "numeric", month: "short"})));
+  for (let i = Math.floor(saut / 2); i < vus; i += saut) if (x(i) > 30 && x(i) < W - 30) ajoute(f("line", {x1: x(i), x2: x(i), y1: 0, y2: H - 24, stroke: "var(--trait)"}), f("text", {x: x(i), y: H - 7, "text-anchor": "middle", fill: "var(--ink2)"}, new Date(b[i][0]).toLocaleString("fr-FR", h && d.duree * saut < 864e5 ? {day: "numeric", month: "short", hour: "2-digit", ...(d.duree < 36e5 && {minute: "2-digit"})} : d.duree > 864e5 ? {month: "short", year: "numeric"} : {day: "numeric", month: "short"})));
   for (const n of niv) if (n.v2) ajoute(f("rect", {x: 0, width: W, y: y(n.v2), height: Math.max(2, y(n.v) - y(n.v2)), fill: "var(--accent)", opacity: sc ? .13 : .22}));
   const borne = v => Math.max(0, Math.min(ph, y(v)));
   for (const n of cles) { // zone de support ou de résistance : un niveau n'est jamais au centime près
@@ -791,12 +802,8 @@ function dessiner() {
       f("rect", {x: x(i) - ep / 2, width: ep, y: y(Math.max(o, c)), height: Math.max(1, Math.abs(y(o) - y(c))), fill: q, opacity: enCours ? .65 : 1}));
   });
   const cl = tout.map(k => k[4]), clip = f("clipPath", {id: "cl"}); clip.append(f("rect", {x: 0, y: 0, width: W, height: ph})); ajoute(clip);
-  for (const [n, q] of [[20, "var(--ema20)"], [50, "var(--ema50)"]]) {
-    const pts = ema(cl, n).slice(deb, fin).map((v, i) => v === null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean);
-    ajoute(f("polyline", {points: pts.join(" "), fill: "none", stroke: q, "stroke-width": 1.5, "clip-path": "url(#cl)"}));
-  }
   if (a && a.couloir) for (const v of a.couloir) if (v >= mi && v <= ma) ajoute(f("line", {class: "repere", x1: 0, x2: W, y1: y(v), y2: y(v), stroke: "var(--accent)", "stroke-width": 1.5, "stroke-dasharray": "10 4"}));
-  if (a && a.strategie === "rebond" && d.unite === courant.unites[1]) for (const q of [-2, 0, 2]) {
+  if (a && a.strategie === "rebond" && !r.bollinger && d.unite === courant.unites[1]) for (const q of [-2, 0, 2]) {
     const pts = b.map((_, i) => { const w = cl.slice(deb + i - 19, deb + i + 1); if (deb + i < 19) return null; const m = w.reduce((p, z) => p + z, 0) / 20, e = Math.sqrt(w.reduce((p, z) => p + (z - m) ** 2, 0) / 20); return `${x(i).toFixed(1)},${y(m + q * e).toFixed(1)}`; }).filter(Boolean);
     ajoute(f("polyline", {class: "repere", points: pts.join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": q ? 1.3 : 1, "stroke-dasharray": q ? "none" : "4 4", "clip-path": "url(#cl)"}));
   }
@@ -817,7 +824,7 @@ function dessiner() {
   } else $("trait").replaceChildren();
   let libre = -99; const puces = [];
   for (const n of cles.filter(n => n.prix >= mi && n.prix <= ma)) {
-    const yy = y(n.prix), t = W < 420 ? n.nom : `${n.nom} ${prix(n.prix)}`, l = 12 + 6.6 * t.length, py = Math.max(yy, libre + 17), gx = py < 62 ? W - l - 8 : 6; libre = py; const couleur = n.nom[0] === "S" ? "var(--hausse-txt)" : "var(--baisse-txt)";
+    const yy = y(n.prix), t = W < 420 ? n.nom : `${n.nom} ${prix(n.prix)}`, l = 12 + 6.6 * t.length, py = Math.max(yy, libre + 17), gx = py < tete + 14 ? W - l - 8 : 6; libre = py; const couleur = n.nom[0] === "S" ? "var(--hausse-txt)" : "var(--baisse-txt)";
     ajoute(f("line", {class: "cle", x1: 0, x2: W, y1: yy, y2: yy, stroke: couleur, "stroke-width": {fort: 2, moyen: 1.2, faible: .7}[n.force], opacity: .8}));
     puces.push(f("rect", {x: gx, y: py - 8, width: l, height: 16, rx: 3, fill: "var(--carte)", stroke: couleur, "stroke-width": n.force === "fort" ? 1.6 : .7}), f("text", {x: gx + 6, y: py + 4, fill: "var(--ink)", "font-weight": n.force === "fort" ? 650 : 400}, t));
   }
@@ -835,10 +842,12 @@ function dessiner() {
     }
   }
   ajoute(...puces);
-  const cv = f("line", {y1: 0, y2: ph, stroke: "var(--ink2)", "stroke-dasharray": "3 3", visibility: "hidden"}); ajoute(cv);
+  dessinerOutils({ajoute, d, tout, deb, fin, b, x, y, W, ph, mi, ma, r, base, hp, pas, futur, tete, L, panneaux});
+  $("hors").style.bottom = 30 + sous * hp + "px";
+  const cv = f("line", {y1: 0, y2: H - 24, stroke: "var(--ink2)", "stroke-dasharray": "3 3", visibility: "hidden"}); ajoute(cv);
   boite.replaceChildren(svg);
   boite.setAttribute("aria-label", `Bougies de ${UNITES[d.unite]}, ${court(d.symbole)}. ${niv.map(txt).join(", ")}. Flèches pour lire chaque bougie.`);
-  geo = {W, pas, vus, x, b, cv, h}; lire();
+  geo = {W, pas, vus, x, y, b, cv, h, r, panneaux, deb, ph, inverse: q => ma - (q - tete) * (ma - mi) / (bas - tete)}; lire();
 }
 function lire() {
   if (!geo) return; const {vus, x, b, cv, h} = geo;
@@ -848,20 +857,174 @@ function lire() {
   const v = (k[4] / k[1] - 1) * 100, sortie = [date(k[0], h) + "  "];
   ["O", "H", "B", "C"].forEach((t, i) => sortie.push(t + " ", el("b", prix(k[i + 1])))); sortie.push(el("span", signe(v, 2) + " %", teinte(v)));
   if (graphe.en_cours && k === graphe.bougies.at(-1)) sortie.push("  (en cours)");
-  $("lecture").replaceChildren(...sortie);
+  $("lecture").replaceChildren(...sortie); lireOutils(geo.deb + (pointe ?? vus - 1));
 }
 const zoomer = q => { nombre = Math.max(30, Math.min(499, Math.round(nombre * q))); pointe = null; dessiner(); };
 let prise = null; const gr = $("graphique");
-gr.onpointerdown = e => { if (e.pointerType === "mouse") { prise = {x: e.clientX, d: decalage}; gr.setPointerCapture(e.pointerId); gr.classList.add("glisse"); } else gr.onpointermove(e); };
+gr.onpointerdown = e => { if (trace && geo) return traceur.bas(e); if (e.pointerType === "mouse") { prise = {x: e.clientX, d: decalage}; gr.setPointerCapture(e.pointerId); gr.classList.add("glisse"); } else gr.onpointermove(e); };
 gr.onpointermove = e => {
-  if (!geo) return;
+  if (!geo) return; if (trace) return traceur.bouge(e);
   if (prise && Math.abs(e.clientX - prise.x) > 3) { decalage = Math.round(prise.d + (e.clientX - prise.x) / geo.pas); pointe = null; return dessiner(); }
   const px = e.clientX - gr.getBoundingClientRect().left; pointe = px <= geo.W ? Math.floor(px / geo.pas) : null; lire();
 };
-gr.onpointerup = gr.onpointercancel = () => { prise = null; gr.classList.remove("glisse"); };
+gr.onpointercancel = gr.onpointerup = e => { if (trace && geo) return e.type === "pointerup" ? traceur.haut(e) : finirTrace(); prise = null; gr.classList.remove("glisse"); };
 gr.onpointerleave = gr.onblur = () => { pointe = null; lire(); };
 gr.addEventListener("wheel", e => { e.preventDefault(); zoomer(e.deltaY > 0 ? 1.15 : 1 / 1.15); }, {passive: false});
 gr.onkeydown = e => { const s = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (s && geo) { e.preventDefault(); pointe = (pointe ?? geo.vus) + s; lire(); } if (e.key === "Escape") { pointe = null; lire(); } };
+
+
+/* ---- outils d'analyse : affichage seulement, sans effet sur les stratégies ---- */
+const OUTILS = {
+  ema: ["EMA 20 et 50", "Moyennes du prix. Au-dessus, le marché est plutôt porté à la hausse.", "var(--ema20)"],
+  ema200: ["EMA 200", "La tendance de fond, sur 200 bougies.", "#ee7fb5"],
+  bollinger: ["Bollinger", "Bandes autour du prix. Serrées : marché calme. Prix dehors : mouvement étiré.", "#6aa9f7"],
+  vwap: ["VWAP", "Prix moyen payé depuis minuit (UTC), selon les volumes. De 1m à 1h.", "#46c7dc"],
+  fibo: ["Fibonacci automatique", "Où un repli pourrait s'arrêter, entre le plus haut et le plus bas affichés.", "#d9b44a"],
+  rsi: ["RSI", "Force du mouvement. Plus de 70 : hausse très forte. Moins de 30 : baisse très forte.", "#b59bf5", 1],
+  macd: ["MACD", "Élan du marché. MACD au-dessus de son signal : élan haussier.", "#6aa9f7", 1],
+  stoch: ["Stochastique", "Place du prix entre ses derniers extrêmes. Plus de 80 : haut. Moins de 20 : bas.", "#46c7dc", 1]};
+const TRACES = {h: "Ligne horizontale", l: "Ligne de tendance", f: "Fibonacci", m: "Mesure"}, FIBO = [0, .236, .382, .5, .618, .786, 1], CLE_TR = "analyse-crypto-traces";
+etat.outils = etat.outils.filter(o => OUTILS[o]);
+let traces = {}, trace = null;
+try { const s = JSON.parse(localStorage.getItem(CLE_TR)); if (s && typeof s === "object" && !Array.isArray(s)) traces = s; } catch {}
+const garderTraces = () => { try { localStorage.setItem(CLE_TR, JSON.stringify(traces)); } catch {} };
+const actifO = o => etat.outils.includes(o), mesTraces = () => traces[etat.symbole] || [];
+/* Moyenne simple de n valeurs ; vide tant qu'il en manque une. */
+const moyenne = (v, n) => v.map((_, i) => { if (i < n - 1) return null; const w = v.slice(i - n + 1, i + 1); return w.includes(null) ? null : w.reduce((p, z) => p + z, 0) / n; });
+function calcRsi(v, n = 14) {
+  let g = 0, p = 0; return v.map((x, i) => {
+    if (!i) return null; const d = x - v[i - 1], u = Math.max(d, 0), w = Math.max(-d, 0);
+    if (i <= n) { g += u / n; p += w / n; if (i < n) return null; } else { g = (g * (n - 1) + u) / n; p = (p * (n - 1) + w) / n; }
+    return p ? 100 - 100 / (1 + g / p) : g ? 100 : 50; });
+}
+function calcMacd(v) {
+  const r = ema(v, 12), l = ema(v, 26), m = v.map((_, i) => l[i] === null || l[i] === undefined ? null : r[i] - l[i]), d = m.findIndex(x => x !== null);
+  const s = d < 0 ? m : [...Array(d).fill(null), ...ema(m.slice(d), 9)]; return {macd: m, signal: s, histo: m.map((x, i) => x === null || s[i] === null ? null : x - s[i])};
+}
+function calcStoch(b) {
+  const k = b.map((x, i) => { if (i < 13) return null; const w = b.slice(i - 13, i + 1), h = Math.max(...w.map(q => q[2])), l = Math.min(...w.map(q => q[3])); return h > l ? 100 * (x[4] - l) / (h - l) : 50; }), K = moyenne(k, 3); return {k: K, d: moyenne(K, 3)};
+}
+function calcBollinger(v) { const m = moyenne(v, 20), e = m.map((q, i) => q === null ? null : Math.sqrt(v.slice(i - 19, i + 1).reduce((p, z) => p + (z - q) ** 2, 0) / 20)); return {m, h: m.map((q, i) => q === null ? null : q + 2 * e[i]), b: m.map((q, i) => q === null ? null : q - 2 * e[i])}; }
+function calcVwap(b) { let j = null, pv = 0, vo = 0; return b.map(k => { const q = Math.floor(k[0] / 864e5); if (q !== j) { j = q; pv = vo = 0; } pv += (k[2] + k[3] + k[4]) / 3 * k[5]; vo += k[5]; return vo ? pv / vo : null; }).map((v, i) => b[i][0] < Math.ceil(b[0][0] / 864e5) * 864e5 ? null : v); }
+function calculer(d) {
+  const v = d.bougies.map(k => k[4]), r = {};
+  if (actifO("ema")) { r.ema20 = ema(v, 20); r.ema50 = ema(v, 50); }
+  if (actifO("ema200")) r.ema200 = ema(v, 200);
+  if (actifO("bollinger")) r.bollinger = calcBollinger(v);
+  if (actifO("vwap") && d.duree <= 36e5) r.vwap = calcVwap(d.bougies);
+  if (actifO("rsi")) r.rsi = calcRsi(v); if (actifO("macd")) r.macd = calcMacd(v); if (actifO("stoch")) r.stoch = calcStoch(d.bougies);
+  return r;
+}
+/* Position d'une date sur l'axe, même hors des bougies chargées. */
+function rangDe(t, b, duree) {
+  const n = b.length - 1; if (t >= b[n][0]) return n + Math.floor((t - b[n][0]) / duree); if (t < b[0][0]) return (t - b[0][0]) / duree;
+  let g = 0, h = n; while (g < h) { const m = (g + h + 1) >> 1; if (b[m][0] <= t) g = m; else h = m - 1; } return g;
+}
+const niveauxFibo = (de, a) => FIBO.map(q => [q, a + (de - a) * q]);
+function dessinerOutils(c) {
+  const {ajoute, d, tout, deb, fin, b, x, y, W, ph, mi, ma, r, base, hp, pas, panneaux: sous} = c, clip = {"clip-path": "url(#cl)"};
+  const ligne = (s, q, yy, plus = {}) => { const p = s.slice(deb, fin).map((v, i) => v === null || v === undefined ? null : `${x(i).toFixed(1)},${yy(v).toFixed(1)}`).filter(Boolean); if (p.length) ajoute(f("polyline", {class: "outilLigne", points: p.join(" "), fill: "none", stroke: q, "stroke-width": 1.5, ...plus})); };
+  const mot = (px, py, t, q, ancre = "start") => ajoute(f("text", {x: px, y: py, fill: q, "text-anchor": ancre, stroke: "var(--carte)", "stroke-width": 3, "paint-order": "stroke"}, t));
+  if (r.ema20) { ligne(r.ema20, "var(--ema20)", y, clip); ligne(r.ema50, "var(--ema50)", y, clip); }
+  if (r.ema200) ligne(r.ema200, OUTILS.ema200[2], y, clip);
+  if (r.bollinger) { const q = OUTILS.bollinger[2]; ligne(r.bollinger.h, q, y, clip); ligne(r.bollinger.b, q, y, clip); ligne(r.bollinger.m, q, y, {...clip, "stroke-width": 1, "stroke-dasharray": "4 4"}); }
+  if (r.vwap) ligne(r.vwap, OUTILS.vwap[2], y, clip);
+  const fibo = (de, a, x1, x2) => { let der = -99; for (const [q, v] of niveauxFibo(de, a).sort((m, n) => n[1] - m[1])) { if (v < mi || v > ma) continue; ajoute(f("line", {class: "fibo", x1, x2, y1: y(v), y2: y(v), stroke: OUTILS.fibo[2], "stroke-width": q === .5 || q === .618 ? 1.4 : .8, ...clip})); if (y(v) - der > 13) { der = y(v); mot(Math.min(x2, W) - 6, y(v) + (y(v) < c.tete + 12 ? 12 : -3), `${nb(q * 100, q % .5 ? 1 : 0)} %` + (W > 420 ? ` ${prix(v)}` : ""), OUTILS.fibo[2], "end"); } } };
+  if (actifO("fibo") && b.length > 1) { const [de, a] = bornesFibo(b); fibo(de, a, 0, W - c.futur); }
+  for (const t of [...mesTraces(), ...(trace && (trace.b || trace.t === "h" && trace.p) ? [trace] : [])]) {
+    const q = "#f0f3f7", w = t === trace ? .65 : 1;
+    if (t.t === "h") { if (t.p < mi || t.p > ma) continue; ajoute(f("line", {class: "monTrace", x1: 0, x2: W, y1: y(t.p), y2: y(t.p), stroke: q, "stroke-width": 1.5, opacity: w})); mot(W / 2, y(t.p) - 5, prix(t.p), q, "middle"); continue; }
+    const i1 = rangDe(t.a[0], tout, d.duree) - deb, i2 = rangDe(t.b[0], tout, d.duree) - deb, x1 = x(i1), x2 = x(i2), y1 = y(t.a[1]), y2 = y(t.b[1]);
+    if (t.t === "l") {
+      ajoute(f("line", {class: "monTrace", x1, x2, y1, y2, stroke: q, "stroke-width": 2, opacity: w, ...clip}));
+      const [gx, gy, dx, dy] = x1 < x2 ? [x1, y1, x2, y2] : [x2, y2, x1, y1]; if (dx > gx) ajoute(f("line", {x1: dx, y1: dy, x2: W, y2: dy + (dy - gy) / (dx - gx) * (W - dx), stroke: q, "stroke-width": 1.3, "stroke-dasharray": "6 5", opacity: w * .8, ...clip}));
+    } else if (t.t === "f") { ajoute(f("line", {class: "monTrace", x1, x2, y1, y2, stroke: q, "stroke-dasharray": "3 4", opacity: .7, ...clip})); fibo(t.a[1], t.b[1], Math.max(0, Math.min(x1, x2)), Math.max(x1, x2) < 0 ? 0 : W - c.futur); }
+    else {
+      const v = t.b[1] / t.a[1] - 1, qq = v >= 0 ? "var(--hausse-txt)" : "var(--baisse-txt)", n = Math.abs(i2 - i1), cx = (x1 + x2) / 2;
+      ajoute(f("rect", {class: "monTrace", x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.max(2, Math.abs(x2 - x1)), height: Math.max(1, Math.abs(y2 - y1)), fill: qq, "fill-opacity": .16, stroke: qq, ...clip}));
+      if (cx > 0 && cx < W) mot(Math.max(70, Math.min(W - 70, cx)), Math.max(c.tete, Math.min(ph - 6, v >= 0 ? Math.min(y1, y2) - 6 : Math.max(y1, y2) + 15)), `${signe(v * 100, 2)} % · ${n} bougie${n > 1 ? "s" : ""}`, qq, "middle");
+    }
+  }
+  sous.forEach((o, k) => {
+    const h0 = base + k * hp, g = h0 + 18, z = h0 + hp - 6; ajoute(f("line", {x1: 0, x2: c.L, y1: h0, y2: h0, stroke: "#3a4553"}));
+    if (o === "macd") {
+      const v = [...r.macd.macd, ...r.macd.signal, ...r.macd.histo].filter((q, i) => q !== null && q !== undefined && i % tout.length >= deb && i % tout.length < fin), m = Math.max(...v.map(Math.abs), 1e-12), yy = q => (g + z) / 2 - q / m * (z - g) / 2, ep = Math.max(1, Math.min(pas - 1, 10));
+      ajoute(f("line", {x1: 0, x2: W, y1: yy(0), y2: yy(0), stroke: "var(--trait)"}), f("text", {x: W + 8, y: yy(0) + 4, fill: "var(--ink2)"}, "0"));
+      r.macd.histo.slice(deb, fin).forEach((q, i) => { if (q !== null && q !== undefined) ajoute(f("rect", {x: x(i) - ep / 2, width: ep, y: Math.min(yy(0), yy(q)), height: Math.max(.5, Math.abs(yy(q) - yy(0))), fill: q >= 0 ? "var(--hausse)" : "var(--baisse)", opacity: .5})); });
+      ligne(r.macd.macd, OUTILS.macd[2], yy); ligne(r.macd.signal, "var(--ema20)", yy);
+    } else {
+      const yy = q => z - q / 100 * (z - g), [lo, hi] = o === "rsi" ? [30, 70] : [20, 80];
+      ajoute(f("rect", {x: 0, width: W, y: yy(hi), height: yy(lo) - yy(hi), fill: OUTILS[o][2], opacity: .07}));
+      for (const q of [lo, hi]) ajoute(f("line", {x1: 0, x2: W, y1: yy(q), y2: yy(q), stroke: "var(--ink2)", "stroke-dasharray": "3 4", opacity: .6}), f("text", {x: W + 8, y: yy(q) + 4, fill: "var(--ink2)"}, q));
+      if (o === "rsi") ligne(r.rsi, OUTILS.rsi[2], yy); else { ligne(r.stoch.k, OUTILS.stoch[2], yy); ligne(r.stoch.d, "var(--ema20)", yy); }
+    }
+    ajoute(f("text", {x: 8, y: h0 + 13, fill: "var(--ink)", "font-weight": 600, "data-sous": o}, ""));
+  });
+}
+const bornesFibo = b => { let h = 0, l = 0; b.forEach((k, i) => { if (k[2] > b[h][2]) h = i; if (k[3] < b[l][3]) l = i; }); return h >= l ? [b[l][3], b[h][2]] : [b[h][2], b[l][3]]; };
+/* Valeurs des indicateurs sur la bougie lue (la dernière par défaut). */
+function lireOutils(i) {
+  const r = geo.r, v = [], n = (t, x, q) => { const s = el("span", t + (x === null || x === undefined ? " –" : geo.W > 420 ? " " + prix(x) : "")); s.style.color = q; v.push(s); };
+  if (r.ema20) { n("EMA 20", r.ema20[i], "var(--ema20)"); n("EMA 50", r.ema50[i], "var(--ema50)"); }
+  if (r.ema200) n("EMA 200", r.ema200[i], OUTILS.ema200[2]);
+  if (r.bollinger) { n("Bollinger", r.bollinger.b[i], OUTILS.bollinger[2]); if (geo.W > 420 && r.bollinger.h[i] !== null) v.at(-1).append(" à " + prix(r.bollinger.h[i])); }
+  if (r.vwap) n("VWAP", r.vwap[i], OUTILS.vwap[2]);
+  $("valeurs").replaceChildren(...v);
+  const q = x => x === null || x === undefined ? "–" : nb(x, 0), m = x => x === null || x === undefined ? "–" : signe(x, Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 1 ? 2 : 5);
+  for (const t of $("graphique").querySelectorAll("[data-sous]")) t.textContent = {rsi: () => `RSI 14 : ${q(r.rsi[i])}`, macd: () => `MACD : ${m(r.macd.macd[i])} · signal ${m(r.macd.signal[i])}`, stoch: () => `Stochastique : ${q(r.stoch.k[i])} · moyenne ${q(r.stoch.d[i])}`}[t.dataset.sous]();
+}
+/* Une phrase par outil actif, sur l'unité affichée. */
+function phraseOutil(o) {
+  if (!graphe || !geo || !actifO(o)) return ""; const r = geo.r, i = graphe.bougies.length - 1, c = graphe.bougies[i][4], cache = OUTILS[o][3] && !geo.panneaux.includes(o), court_ = "Pas assez d'historique sur cette unité de temps.";
+  if (cache) return "Graphique trop petit pour l'afficher : touchez « Agrandir »" + (etroit.matches ? " ou tournez le téléphone." : ".");
+  if (o === "ema") return r.ema50[i] == null ? court_ : c > r.ema20[i] && r.ema20[i] > r.ema50[i] ? "Prix au-dessus des deux moyennes : plutôt haussier." : c < r.ema20[i] && r.ema20[i] < r.ema50[i] ? "Prix sous les deux moyennes : plutôt baissier." : "Moyennes et prix mélangés : pas de direction nette.";
+  if (o === "ema200") return r.ema200[i] == null ? court_ : c > r.ema200[i] ? "Prix au-dessus : tendance de fond plutôt haussière." : "Prix en dessous : tendance de fond plutôt baissière.";
+  if (o === "bollinger") return r.bollinger.m[i] == null ? court_ : c > r.bollinger.h[i] ? "Prix au-dessus des bandes : hausse étirée." : c < r.bollinger.b[i] ? "Prix sous les bandes : baisse étirée." : c > r.bollinger.m[i] ? "Prix dans la moitié haute des bandes." : "Prix dans la moitié basse des bandes.";
+  if (o === "vwap") return !r.vwap ? "Choisissez une unité de 1m à 1h pour le voir." : r.vwap[i] == null ? court_ : c > r.vwap[i] ? "Prix au-dessus du prix moyen du jour." : "Prix sous le prix moyen du jour.";
+  if (o === "fibo") { const [de, a] = bornesFibo(geo.b), [q, v] = niveauxFibo(de, a).sort((m, n) => Math.abs(m[1] - c) - Math.abs(n[1] - c))[0]; return `Niveau le plus proche du prix : ${nb(q * 100, q % .5 ? 1 : 0)} % (${prix(v)}).`; }
+  if (o === "rsi") return r.rsi[i] == null ? court_ : `RSI à ${nb(r.rsi[i], 0)} : ` + (r.rsi[i] >= 70 ? "hausse très forte, elle peut s'essouffler." : r.rsi[i] <= 30 ? "baisse très forte, elle peut s'essouffler." : "zone normale.");
+  if (o === "macd") return r.macd.histo[i] == null ? court_ : r.macd.histo[i] >= 0 ? "Au-dessus de son signal : élan plutôt haussier." : "Sous son signal : élan plutôt baissier.";
+  return r.stoch.d[i] == null ? court_ : `À ${nb(r.stoch.k[i], 0)} : ` + (r.stoch.k[i] >= 80 ? "prix proche de ses derniers plus hauts." : r.stoch.k[i] <= 20 ? "prix proche de ses derniers plus bas." : "zone normale.");
+}
+function afficherOutils() {
+  for (const l of $("outilsDlg").querySelectorAll("[data-o]")) { const o = l.dataset.o; l.querySelector("input").checked = o === "tendance" ? etat.lignes === "oui" : o === "cles" ? etat.cles === "oui" : actifO(o); if (OUTILS[o]) { const p = phraseOutil(o); l.querySelector("em").textContent = p; l.querySelector("em").hidden = !p; } }
+  $("outilsUnite").textContent = `${court(etat.symbole)}, bougies de ${UNITES[etat.unite]}`;
+  const m = mesTraces(); $("mesTraces").replaceChildren(...m.map((t, i) => {
+    const l = el("li"), x = el("button", "×", "outil"); x.setAttribute("aria-label", "Effacer " + TRACES[t.t]); x.onclick = () => { m.splice(i, 1); if (!m.length) delete traces[etat.symbole]; garderTraces(); dessiner(); afficherOutils(); };
+    l.append(el("span", `${TRACES[t.t]} ${t.t === "h" ? prix(t.p) : `${prix(t.a[1])} → ${prix(t.b[1])}`}`), x); return l; }));
+  $("effacerTout").hidden = m.length < 2; $("titreTraces").hidden = !m.length; $("titreTraces").textContent = `Vos tracés sur ${court(etat.symbole)}`;
+}
+function ligneOutil(o, nom, texte, couleur, change) {
+  const l = el("label", undefined, "ligneOutil"), i = el("input"), d = el("span"), e = el("em"); l.dataset.o = o; i.type = "checkbox"; e.hidden = true; const n = el("b", nom); n.style.borderColor = couleur; d.append(n, el("small", texte), e); l.append(i, d);
+  i.onchange = () => { change(i.checked); dessiner(); afficherOutils(); }; return l;
+}
+$("surGraphique").append(ligneOutil("tendance", "Lignes de tendance", "Relient les derniers sommets et les derniers creux.", "var(--hausse)", () => $("voirTendance").click()), ligneOutil("cles", "Supports et résistances", "Prix où le marché s'est déjà retourné.", "var(--baisse)", () => $("voirCles").click()));
+for (const o in OUTILS) $(OUTILS[o][3] ? "sousGraphique" : "surGraphique").append(ligneOutil(o, ...OUTILS[o].slice(0, 3), oui => {
+  etat.outils = etat.outils.filter(q => q !== o); if (oui) { const s = etat.outils.filter(q => OUTILS[q][3]); if (OUTILS[o][3] && s.length > 1) etat.outils = etat.outils.filter(q => q !== s[0]); etat.outils.push(o); } garder(); }));
+for (const t in TRACES) { const b = el("button", TRACES[t], "bouton sobre"); b.onclick = () => commencer(t); $("tracer").append(b); }
+$("ouvrirOutils").onclick = () => { finirTrace(); afficherOutils(); $("outilsDlg").showModal(); };
+$("outilsFermer").onclick = () => $("outilsDlg").close(); $("outilsDlg").onclick = e => { if (e.target === $("outilsDlg")) $("outilsDlg").close(); };
+$("effacerTout").onclick = () => { delete traces[etat.symbole]; garderTraces(); dessiner(); afficherOutils(); };
+function commencer(t) { $("outilsDlg").close(); trace = {t, s: etat.symbole, n: 0}; $("graphique").classList.add("trace"); consigner(); }
+function finirTrace() { if (!trace) return; trace = null; $("graphique").classList.remove("trace"); $("consigne").hidden = true; dessiner(); }
+function consigner() { $("consigne").hidden = false; $("consigneTexte").textContent = trace.t === "h" ? "Touchez le prix où placer la ligne." : trace.n ? "Touchez le deuxième point." : {l: "Touchez le premier point de la ligne.", f: "Touchez le début du mouvement.", m: "Touchez le point de départ."}[trace.t]; }
+$("consigneAnnuler").onclick = finirTrace;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && trace) { e.stopImmediatePropagation(); finirTrace(); } }, true);
+/* Point visé, aimanté au plus haut ou au plus bas de la bougie s'il est tout près. */
+function viser(e) {
+  const c = $("graphique").getBoundingClientRect(), b = graphe.bougies, i = geo.deb + Math.floor(Math.max(0, Math.min(geo.W, e.clientX - c.left)) / geo.pas), py = Math.max(0, Math.min(geo.ph, e.clientY - c.top)), k = b[i];
+  let v = geo.inverse(py); if (k) for (const q of [k[2], k[3]]) if (Math.abs(geo.y(q) - py) < 9) v = q;
+  return [k ? k[0] : b.at(-1)[0] + (i - b.length + 1) * graphe.duree, v];
+}
+const traceur = {
+  bas(e) { $("graphique").setPointerCapture(e.pointerId); trace.x = e.clientX; trace.y = e.clientY; trace.tenu = true; const p = viser(e); if (trace.t === "h") trace.p = p[1]; else if (!trace.n) { trace.a = trace.b = p; } else trace.b = p; trace.n++; dessiner(); },
+  bouge(e) { if (trace.t === "h") { if (trace.tenu || e.pointerType === "mouse") trace.p = viser(e)[1]; } else if (trace.a) trace.b = viser(e); else return; dessiner(); },
+  haut(e) {
+    if (!trace.tenu) return; trace.tenu = false;
+    if (trace.t !== "h" && trace.n < 2 && Math.hypot(e.clientX - trace.x, e.clientY - trace.y) < 8) return consigner();
+    if (trace.t !== "h" && (trace.a[0] === trace.b[0] && trace.t === "l" || trace.a[1] === trace.b[1] && trace.t === "f")) { trace.n = 1; return consigner(); }
+    const t = trace.t === "h" ? {t: "h", p: trace.p} : {t: trace.t, a: trace.a, b: trace.b}; (traces[etat.symbole] ||= []).push(t); if (traces[etat.symbole].length > 30) traces[etat.symbole].shift(); garderTraces(); finirTrace();
+  }};
 
 /* ---- actions ---- */
 $("ouvrirScan").onclick = $("rescan").onclick = scannerListe; for (const r of document.querySelectorAll("[name=ou],[name=avec]")) r.onchange = scannerListe; $("fermerScan").onclick = fermerScan;

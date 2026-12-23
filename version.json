@@ -1,9 +1,9 @@
 {
-  "version": "1.18.0",
-  "fichier": "analyse-crypto-1.18.0.zip",
-  "sha256": "877b211db9d8ede61787c4de823ed9887e5cec400405c8fed7ce6d644e44c510",
+  "version": "1.19.0",
+  "fichier": "analyse-crypto-1.19.0.zip",
+  "sha256": "58ef076bbd6df22e7bf73b2c253a25a345e845accc128d47c5d7e1158f1db532",
   "notes": [
-    "Choix de la plateforme : Binance, OKX ou Bybit.",
-    "Le compte démo suit chaque trade avec les prix de sa plateforme."
+    "Bouton « Outils » : EMA 200, Bollinger, VWAP, Fibonacci, RSI, MACD et stochastique.",
+    "Tracez vous-même sur le graphique : lignes, Fibonacci et mesure."
   ]
 }
