@@ -1,9 +1,8 @@
 {
-  "version": "1.20.0",
-  "fichier": "analyse-crypto-1.20.0.zip",
-  "sha256": "7a9b7117491208b42c4bb013c14fda53c2f558a288d9a8adbf779541f80f3d97",
+  "version": "1.20.1",
+  "fichier": "analyse-crypto-1.20.1.zip",
+  "sha256": "5907890391cdb37db112781b2e246d1f07c8e36205b05f193c4a7591eacf3ecc",
   "notes": [
-    "Beaucoup plus de cryptos : près de 400 sur Binance et 280 sur OKX dans « Toutes ».",
-    "« Ma liste » démarre avec 40 cryptos et peut en suivre 100."
+    "Les outils d'analyse sont plus faciles à trouver : un bouton « Outils d'analyse » à gauche, et le bouton « Outils » en bleu au-dessus du graphique."
   ]
 }

@@ -155,7 +155,7 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 #criteres{list-style:none;margin:0;padding:0}#criteres li{display:flex;gap:8px;padding:3px 0}#criteres b{width:14px;flex:none}
 #autoChoix{flex-basis:100%!important;display:flex;flex-wrap:wrap;gap:6px 16px}#autoChoix label{display:flex;gap:6px;align-items:center;cursor:pointer}#autoChoix input{width:16px;height:16px;accent-color:var(--accent)}
 /* alertes */
-#ouvrirAlertes{display:flex;justify-content:space-between;align-items:center;height:36px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;margin:0 10px 10px;padding:0 10px;font-weight:600}#ouvrirAlertes:hover{border-color:var(--accent)}
+#ouvrirAlertes,#ouvrirOutils2{display:flex;justify-content:space-between;align-items:center;height:36px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;margin:0 10px 10px;padding:0 10px;font-weight:600}#ouvrirAlertes:hover,#ouvrirOutils2:hover{border-color:var(--accent)}#zone #ouvrirOutils{background:var(--accent);border-color:var(--accent);color:#07121f;font-weight:650}#zone #ouvrirOutils:hover{filter:brightness(1.1)}
 #outilsDlg,#alertesDlg{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(480px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#outilsDlg::backdrop,#alertesDlg::backdrop{background:rgba(0,0,0,.65)}#outilsDlg h2,#alertesDlg h2{font-size:18px;color:var(--ink);margin:0 0 6px}#alertesDlg h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 6px}#alertesDlg p{margin:6px 0}
 .cases{display:flex;flex-wrap:wrap;gap:6px 16px}.cases label{display:flex;gap:6px;align-items:center;cursor:pointer}.cases input{width:16px;height:16px;accent-color:var(--accent)}
 #alHistorique{list-style:none;margin:0 0 14px;padding:0}#alHistorique button{display:block;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid var(--trait)}#alHistorique button:hover b{color:var(--accent)}#alHistorique small{display:block;color:var(--ink2);font-size:12px}
@@ -177,7 +177,7 @@ header{position:sticky;top:0;z-index:4;margin:0 -6px;border-radius:0;border-bott
 #centre{display:contents}#centre[hidden]>*{display:none!important}
 body:not([data-vue=marches]) #marches,body:not([data-vue=analyse]) #panneau,body:not([data-vue=analyse]) #indicateurs,body:not([data-vue=graphique]) #zone,body:not([data-vue=graphique]) #resume{display:none}
 /* marchés */
-#ouvrirScan,#ouvrirDemo,#ouvrirAlertes{display:none}#marches form{padding:10px}#liste{overflow:visible}#liste .m{padding:11px 14px;font-size:15px}#liste .x{margin-top:-20px;right:4px;width:40px;height:40px;font-size:20px}#liste .m{padding-right:48px!important}.titres{padding-right:48px}#quoiOnglets span{padding:10px 4px}.plateforme{font-size:14px}.plateforme select{padding:10px 8px;font-size:16px}
+#ouvrirScan,#ouvrirDemo,#ouvrirAlertes,#ouvrirOutils2{display:none}#marches form{padding:10px}#liste{overflow:visible}#liste .m{padding:11px 14px;font-size:15px}#liste .x{margin-top:-20px;right:4px;width:40px;height:40px;font-size:20px}#liste .m{padding-right:48px!important}.titres{padding-right:48px}#quoiOnglets span{padding:10px 4px}.plateforme{font-size:14px}.plateforme select{padding:10px 8px;font-size:16px}
 /* graphique : toute la hauteur disponible */
 body[data-vue=graphique] #app{height:100dvh}#zone{flex:1;min-height:230px}#zone .outils{padding:6px;gap:6px}.unites{width:100%;overflow-x:auto;scrollbar-width:none}.unites label{flex:1}.unites span{padding:9px 5px;font-size:13px}
 #zone .droite{width:100%;margin:0;justify-content:space-between;gap:5px}#zone .outil{flex:1 1 auto;height:36px;font-size:13px;padding:0 3px!important;white-space:nowrap}.legende{display:none}#moins,#plus{flex:0 1 38px!important;font-size:18px!important;background:var(--relief)}
@@ -223,6 +223,7 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
   <form id="recherche"><input type="text" id="cherche" placeholder="Chercher, ex. Solana" aria-label="Chercher une crypto, puis Entrée" maxlength="20" autocomplete="off" spellcheck="false"></form>
   <button id="ouvrirScan">Trouver des opportunités</button>
   <button id="ouvrirDemo" aria-expanded="false"><span>Compte démo</span><span id="demoCourt" class="gris"></span></button>
+  <button id="ouvrirOutils2" aria-haspopup="dialog"><span>Outils d'analyse</span><span class="gris" aria-hidden="true">›</span></button>
   <button id="ouvrirAlertes"><span>Alertes</span><span id="alCourt" class="gris"></span></button>
   <label class="plateforme">Plateforme <select id="plateforme"></select></label>
   <div class="onglets" id="quoiOnglets" role="radiogroup" aria-label="Cryptos affichées"><label><input type="radio" name="quoi" value="liste"><span>★ Ma liste</span></label><label><input type="radio" name="quoi" value="toutes"><span>Toutes</span></label></div>
@@ -1003,6 +1004,7 @@ for (const o in OUTILS) $(OUTILS[o][3] ? "sousGraphique" : "surGraphique").appen
   etat.outils = etat.outils.filter(q => q !== o); if (oui) { const s = etat.outils.filter(q => OUTILS[q][3]); if (OUTILS[o][3] && s.length > 1) etat.outils = etat.outils.filter(q => q !== s[0]); etat.outils.push(o); } garder(); }));
 for (const t in TRACES) { const b = el("button", TRACES[t], "bouton sobre"); b.onclick = () => commencer(t); $("tracer").append(b); }
 $("ouvrirOutils").onclick = () => { finirTrace(); afficherOutils(); $("outilsDlg").showModal(); };
+$("ouvrirOutils2").onclick = () => { if (!$("scan").hidden) fermerScan(); fermerDemo(); montrer("graphique"); $("ouvrirOutils").click(); };
 $("outilsFermer").onclick = () => $("outilsDlg").close(); $("outilsDlg").onclick = e => { if (e.target === $("outilsDlg")) $("outilsDlg").close(); };
 $("effacerTout").onclick = () => { delete traces[etat.symbole]; garderTraces(); dessiner(); afficherOutils(); };
 function commencer(t) { $("outilsDlg").close(); trace = {t, s: etat.symbole, n: 0}; $("graphique").classList.add("trace"); consigner(); }
