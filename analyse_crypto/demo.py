@@ -57,7 +57,7 @@ class Demo:
         self.source, self.fichier, self.horloge = source, fichier, horloge
         self.verrou = threading.RLock()
         self.passage = threading.Lock()  # un seul passage à la fois
-        self.erreur = None
+        self.erreur, self.arrete = None, False
         self.etat = self._neuf(1000)
         if fichier.exists():
             try:
@@ -76,7 +76,14 @@ class Demo:
                 "auto": {"actif": False, "mode": "spot", "symboles": [], "risque": 1.0, "strategies": ["repli"],
                          "plateforme": "binance", "scans": {}}}
 
+    def arreter(self):
+        """Une nouvelle version prend le relais : ce programme n'écrit plus dans le fichier."""
+        with self.verrou:
+            self.arrete = True
+
     def _enregistrer(self):
+        if self.arrete:
+            return
         provisoire = self.fichier.with_suffix(".tmp")
         provisoire.write_text(json.dumps(self.etat, ensure_ascii=False), encoding="utf-8")
         os.replace(provisoire, self.fichier)

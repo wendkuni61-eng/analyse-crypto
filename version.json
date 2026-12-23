@@ -1,8 +1,10 @@
 {
-  "version": "1.20.1",
-  "fichier": "analyse-crypto-1.20.1.zip",
-  "sha256": "5907890391cdb37db112781b2e246d1f07c8e36205b05f193c4a7591eacf3ecc",
+  "version": "1.20.2",
+  "fichier": "analyse-crypto-1.20.2.zip",
+  "sha256": "0ff2255cbc4054d0e3302cd56343d1c436f40ce8ba0b4835f476585f70904aed",
   "notes": [
-    "Les outils d'analyse sont plus faciles à trouver : un bouton « Outils d'analyse » à gauche, et le bouton « Outils » en bleu au-dessus du graphique."
+    "Nouveau bouton « Mettre à jour », en haut à gauche : plus besoin de fermer l'application.",
+    "En cas de problème, l'application explique maintenant pourquoi la mise à jour n'a pas pu se faire.",
+    "Les outils d'analyse ont leur bouton à gauche, et « Outils » est en bleu au-dessus du graphique."
   ]
 }

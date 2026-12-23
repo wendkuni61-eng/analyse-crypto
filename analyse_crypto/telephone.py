@@ -71,6 +71,15 @@ class Telephone:
             self.voulu = actif
             self._enregistrer()
 
+    def arreter(self):
+        """Libère le port sans oublier que l'utilisateur veut cet accès."""
+        with self.verrou:
+            if self.serveur:
+                self.serveur.arret = True
+                self.serveur.shutdown()
+                self.serveur.server_close()
+                self.serveur = None
+
     def resume(self):
         ip = adresse_locale() if self.serveur else None
         lien = f"http://{ip}:{self.port}/?c={self.code}" if ip else None

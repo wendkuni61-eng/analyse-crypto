@@ -1,4 +1,4 @@
-"""Mises à jour automatiques, à l'ouverture de l'application installée.
+"""Mises à jour de l'application installée : à l'ouverture, ou par le bouton « Mettre à jour ».
 
 Le dépôt (adresse dans `depot.txt`) contient `version.json` et une archive du programme.
 L'archive n'est acceptée que si elle vient de cette adresse en HTTPS et si son empreinte
@@ -26,9 +26,21 @@ from .service import RACINE
 TAILLE_MAXIMUM = 20_000_000
 DELAI_VERIFICATION = 5  # secondes : l'ouverture ne doit pas attendre un réseau lent
 DELAI_DEMARRAGE = 45
-INTERVALLE = 6 * 3600
+INTERVALLE = 1800
 PERMIS = re.compile(r"analyse_crypto/[\w.-]+|resultats_\w+\.json")
 VARIABLE = "ANALYSE_CRYPTO_MAJ"  # présente dans le programme lancé par une mise à jour
+SUR_PLACE = "ANALYSE_CRYPTO_PORT"  # port à reprendre quand la fenêtre est déjà ouverte
+
+
+def deplacer(source, cible):
+    """Sous Windows, un antivirus peut bloquer un fichier un court instant : on insiste."""
+    for essai in range(12):
+        try:
+            return os.replace(source, cible)
+        except PermissionError:
+            if essai == 11:
+                raise
+            time.sleep(0.5)
 
 
 def numero(version):
@@ -41,7 +53,9 @@ class MiseAJour:
     def __init__(self, dossier, racine=RACINE, version=VERSION):
         self.dossier, self.racine, self.version = dossier, racine, version
         self.fichier = dossier / "maj.json"
-        self.disponible = None
+        self.disponible, self.notes, self.erreur = None, [], None
+        self.a_lancer = None  # version installée par le bouton, à lancer après l'arrêt du serveur
+        self._verrou, self._reveil, self._cherche = threading.Lock(), threading.Event(), -1e9
         try:
             self.adresse = (racine / "analyse_crypto" / "depot.txt").read_text("utf-8").strip()
         except OSError:
@@ -69,12 +83,15 @@ class MiseAJour:
             raise ValueError("Fichier de mise à jour trop gros.")
         return donnees
 
-    def verifier(self):
-        """Renvoie la description de la nouvelle version, ou None."""
+    def verifier(self, tout=False):
+        """Renvoie la description de la nouvelle version, ou None.
+
+        `tout` : propose aussi une version qui n'avait pas réussi à démarrer."""
         if not self.adresse:
             return None
         v = json.loads(self._lire("version.json", 100_000, DELAI_VERIFICATION))
-        if numero(v["version"]) <= numero(self.version) or v["version"] == self.memoire().get("refusee"):
+        if numero(v["version"]) <= numero(self.version) \
+                or not tout and v["version"] == self.memoire().get("refusee"):
             return None
         if not re.fullmatch(r"[\w.-]+\.zip", v["fichier"]) or not re.fullmatch(r"[0-9a-f]{64}", v["sha256"]):
             raise ValueError("Description de mise à jour invalide.")
@@ -99,8 +116,8 @@ class MiseAJour:
         try:
             for f in list(neuf.iterdir()):
                 if (self.racine / f.name).exists():
-                    os.replace(self.racine / f.name, ancien / f.name)
-                os.replace(f, self.racine / f.name)
+                    deplacer(self.racine / f.name, ancien / f.name)
+                deplacer(f, self.racine / f.name)
         except OSError:
             self.restaurer()
             raise
@@ -112,7 +129,7 @@ class MiseAJour:
             cible = self.racine / f.name
             if cible.is_dir():
                 shutil.rmtree(cible)
-            os.replace(f, cible)
+            deplacer(f, cible)
         shutil.rmtree(ancien, ignore_errors=True)
 
     def au_demarrage(self, repond):
@@ -128,14 +145,19 @@ class MiseAJour:
                 return False
             print(f"Mise à jour {self.version} -> {v['version']}")
             self.installer(v)
-        except Exception:  # sans réseau ou en cas d'erreur, l'application s'ouvre normalement
+        except Exception as e:  # sans réseau ou en cas d'erreur, l'application s'ouvre normalement
             traceback.print_exc()
+            self.erreur = str(e)
             return False
-        processus = None
+        return self._basculer(v, repond)
+
+    def _basculer(self, v, repond, port=None):
+        """Lance la version installée ; remet l'ancienne si elle ne répond pas."""
+        processus, sur_place = None, {SUR_PLACE: str(port)} if port else {}
         try:
-            self.noter(installee=v["version"], notes=[str(n)[:300] for n in v.get("notes", [])][:10], vue=False)
+            self.noter(installee=v["version"], notes=self._notes(v), vue=False, echec=None)
             processus = subprocess.Popen([sys.executable, "-m", "analyse_crypto.bureau"],
-                                         cwd=self.racine, env={**os.environ, VARIABLE: "1"})
+                                         cwd=self.racine, env={**os.environ, VARIABLE: "1", **sur_place})
             limite = time.monotonic() + DELAI_DEMARRAGE
             while time.monotonic() < limite and processus.poll() is None:
                 if repond(v["version"]):
@@ -149,24 +171,69 @@ class MiseAJour:
             processus.kill()
             processus.wait()
         self.restaurer()
-        self.noter(refusee=v["version"], installee=None)
+        self.noter(refusee=v["version"], installee=None, echec=v["version"])
+        if port:  # l'ancienne version s'est arrêtée : elle reprend sa place
+            subprocess.Popen([sys.executable, "-m", "analyse_crypto.bureau"],
+                             cwd=self.racine, env={**os.environ, VARIABLE: "1", **sur_place})
         return False
 
+    @staticmethod
+    def _notes(v):
+        return [str(n)[:300] for n in v.get("notes", [])][:10]
+
+    # ---- depuis l'application ouverte ----
+    def chercher(self, tout=False):
+        """Cherche une nouvelle version et note le résultat, sans jamais échouer."""
+        with self._verrou:
+            self._cherche = time.monotonic()
+            try:
+                v = self.verifier(tout)
+                self.disponible, self.notes = (v["version"], self._notes(v)) if v else (None, [])
+                self.erreur = None
+                return v
+            except Exception as e:
+                print("Vérification des mises à jour :", e)
+                self.erreur = str(e)
+                return None
+
+    def agir(self, action):
+        """Bouton de la page. Après « installer », `a_lancer` demande l'arrêt du serveur."""
+        if action == "chercher":
+            self.chercher(tout=True)
+        elif action == "installer":
+            v = self.chercher(tout=True)
+            if v and not self.a_lancer:
+                with self._verrou:
+                    try:
+                        self.installer(v)
+                        self.a_lancer = v
+                    except Exception as e:
+                        traceback.print_exc()
+                        self.erreur = str(e)
+        else:
+            raise ValueError("Action inconnue.")
+        return self.resume()
+
+    def relancer(self, repond, port):
+        return self._basculer(self.a_lancer, repond, port)
+
     def surveiller(self):
-        """Pendant une longue utilisation, signale une nouvelle version sans rien interrompre."""
+        """Pendant l'utilisation, signale une nouvelle version sans rien interrompre."""
         def boucle():
+            time.sleep(5)
             while True:
-                time.sleep(INTERVALLE)
-                try:
-                    v = self.verifier()
-                    self.disponible = v and v["version"]
-                except Exception as e:
-                    print("Vérification des mises à jour :", e)
+                self._reveil.clear()
+                self.chercher()
+                self._reveil.wait(INTERVALLE)
         if self.adresse:
             threading.Thread(target=boucle, daemon=True).start()
 
     def resume(self):
+        if time.monotonic() - self._cherche > 300:
+            self._reveil.set()  # une fenêtre s'ouvre ou se recharge : vérifie bientôt
         m = self.memoire()
         nouvelle = m.get("installee") == self.version and not m.get("vue")
         return {"version": self.version, "active": bool(self.adresse), "disponible": self.disponible,
+                "notes": self.notes, "erreur": self.erreur, "echec": m.get("echec"),
+                "relance": self.a_lancer["version"] if self.a_lancer else None,
                 "installee": m.get("notes", []) if nouvelle else None}

@@ -18,7 +18,7 @@ from pathlib import Path
 from . import VERSION
 from .demo import Demo
 from .donnees import Binance
-from .maj import VARIABLE, MiseAJour
+from .maj import SUR_PLACE, VARIABLE, MiseAJour
 from .service import dossier_donnees
 from .telephone import Telephone
 from .web import creer_serveur
@@ -79,6 +79,25 @@ def deja_ouverte(version=VERSION):
     return None
 
 
+def ouvrir_serveur(creer, repris=None):
+    """Le port de la fenêtre déjà ouverte d'abord : il peut mettre un instant à se libérer."""
+    limite = time.monotonic() + 15
+    while repris:
+        try:
+            return creer(repris)
+        except OSError as e:
+            print(f"Port {repris} : {e}")
+            if time.monotonic() > limite:
+                break
+            time.sleep(0.5)
+    for port in PORTS:
+        try:
+            return creer(port)
+        except OSError as e:
+            print(f"Port {port} : {e}")
+    raise RuntimeError("Aucun port local disponible.")
+
+
 def surveiller(serveur):
     """Arrête le serveur quand plus aucune fenêtre n'est ouverte."""
     limite = time.monotonic() + DELAI_DEMARRAGE
@@ -102,21 +121,22 @@ def lancer():
     demo = Demo(Binance(), dossier / "demo.json")
     telephone = Telephone(dossier / "telephone.json", lambda port, code: creer_serveur(
         Binance(), "0.0.0.0", port, demo, code=code))
-    for port in PORTS:
-        try:
-            serveur = creer_serveur(Binance(), port=port, demo=demo, maj=maj, telephone=telephone)
-            break
-        except OSError as e:
-            print(f"Port {port} : {e}")
-    else:
-        raise RuntimeError("Aucun port local disponible.")
+    repris = int(os.environ.pop(SUR_PLACE, 0))
+    serveur = ouvrir_serveur(lambda p: creer_serveur(
+        Binance(), port=p, demo=demo, maj=maj, telephone=telephone), repris)
+    port = serveur.server_port
     demo.demarrer()
     maj.surveiller()
     telephone.reprendre()
     threading.Thread(target=surveiller, args=(serveur,), daemon=True).start()
-    ouvrir_fenetre(f"http://127.0.0.1:{port}", dossier)
+    if port != repris:  # sinon la fenêtre ouverte se recharge toute seule
+        ouvrir_fenetre(f"http://127.0.0.1:{port}", dossier)
     serveur.serve_forever()
     serveur.server_close()
+    if maj.a_lancer:
+        demo.arreter()
+        telephone.arreter()
+        maj.relancer(deja_ouverte, port)
 
 
 def main():

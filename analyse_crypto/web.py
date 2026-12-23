@@ -286,8 +286,18 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
                 return None
             # Cet en-tête empêche un autre site ouvert dans le navigateur d'agir à notre place.
             if self.path == "/api/maj" and maj and self.headers.get("X-Analyse-Crypto"):
-                maj.noter(vue=True)
-                return self._json(200, {})
+                taille = int(self.headers.get("Content-Length") or 0)
+                if not taille:
+                    maj.noter(vue=True, echec=None)
+                    return self._json(200, {})
+                if taille > 1000:
+                    return self._json(400, {"erreur": "Demande invalide."})
+                corps = self.rfile.read(taille)
+                self._traiter(lambda: maj.agir(json.loads(corps)["action"]))
+                if maj.a_lancer:
+                    self.server.arret = True
+                    threading.Thread(target=self.server.shutdown, daemon=True).start()
+                return None
             if self.path not in ("/api/demo", "/api/telephone") or not demo or not self.headers.get("X-Analyse-Crypto"):
                 return self._json(403, {"erreur": "Demande refusée."})
 
@@ -327,7 +337,7 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
                 self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
-                while True:
+                while not self.server.arret:
                     self.wfile.write(b": ok\n\n")
                     self.wfile.flush()
                     time.sleep(2)
@@ -343,7 +353,7 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
     class Serveur(ThreadingHTTPServer):
         # Sous Windows, cette option laisserait deux applications partager le même port.
         allow_reuse_address = os.name != "nt"
-        fenetres = 0
+        fenetres, arret = 0, False
         verrou = threading.Lock()
 
     return Serveur((hote, port), Requete)

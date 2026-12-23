@@ -91,6 +91,52 @@ class MisesAJour(unittest.TestCase):
             self.assertFalse(self.maj().au_demarrage(lambda v: False))
         self.assertEqual(self.version(), "1.0.0")
 
+    def test_bouton(self):
+        m = self.maj()
+        self.assertIsNone(m.agir("chercher")["disponible"])
+        self.assertIsNone(m.agir("installer")["relance"])
+        self.publier("1.1.0")
+        r = m.agir("chercher")
+        self.assertEqual((r["disponible"], r["notes"], r["relance"]), ("1.1.0", ["Nouveauté"], None))
+        self.assertEqual(m.agir("installer")["relance"], "1.1.0")
+        self.assertEqual(self.version(), "1.1.0")
+        with mock.patch.object(maj.subprocess, "Popen") as p:
+            p.return_value.poll.return_value = None
+            self.assertTrue(m.relancer(lambda v: v == "1.1.0", 47620))
+        self.assertEqual(p.call_args.kwargs["env"][maj.SUR_PLACE], "47620")
+        with self.assertRaises(ValueError):
+            m.agir("autre")
+
+    def test_bouton_apres_un_echec(self):
+        self.publier("1.1.0", bureau="raise SystemExit(1)")
+        m = self.maj()
+        m.agir("installer")
+        self.assertFalse(m.relancer(lambda v: False, 47620))
+        self.assertEqual(self.version(), "1.0.0")
+        m = self.maj()
+        self.assertEqual(m.resume()["echec"], "1.1.0")
+        self.assertIsNone(m.verifier())
+        self.assertEqual(m.agir("chercher")["disponible"], "1.1.0")  # l'utilisateur peut réessayer
+
+    def test_bouton_sans_reseau(self):
+        (self.racine / "analyse_crypto/depot.txt").write_text("http://127.0.0.1:9")
+        r = self.maj().agir("installer")
+        self.assertTrue(r["erreur"])
+        self.assertIsNone(r["relance"])
+
+    def test_fichier_bloque_un_instant(self):
+        vrai, pannes = maj.os.replace, [PermissionError(), PermissionError()]
+
+        def capricieux(a, b):
+            if pannes:
+                raise pannes.pop()
+            return vrai(a, b)
+        self.publier("1.1.0")
+        m = self.maj()
+        with mock.patch.object(maj.os, "replace", capricieux), mock.patch.object(maj.time, "sleep"):
+            m.installer(m.verifier())
+        self.assertEqual(self.version(), "1.1.0")
+
     def test_archives_refusees(self):
         self.publier("1.1.0")
         d = json.loads((self.depot / "version.json").read_text())

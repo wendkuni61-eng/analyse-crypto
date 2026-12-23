@@ -141,7 +141,7 @@ ul.alertes{margin:0 0 10px;padding-left:18px;font-size:13px}
 .pied{font-size:12px;color:var(--ink2);border-top:1px solid var(--trait);margin:14px 0 0;padding-top:10px}
 .attente{opacity:.5}
 @media (max-width:1180px){#app{grid-template-columns:188px minmax(0,1fr) 290px}header{gap:18px}.stat.sup{display:none}}
-#version{display:block;font-size:11px;font-weight:400;color:var(--ink2);line-height:1}#version:empty{display:none}
+#version{display:block;font-size:11px;font-weight:400;color:var(--ink2);line-height:1}#majBouton{color:var(--accent);font-size:11px;font-weight:600;margin-left:6px;padding:3px 0;text-decoration:underline}#majBouton.neuf{background:var(--accent);color:#07121f;text-decoration:none;border-radius:4px;padding:3px 6px}#majPlusTard{margin-left:8px}
 /* grand graphique */
 body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 @media (min-width:901px){body.grand #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"tete" "centre"}body.grand #centre{grid-template-rows:minmax(0,1fr)}}
@@ -207,7 +207,7 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
 <body>
 <div id="app">
 <header class="carte">
-  <h1 class="marque"><img src="/icone.svg" alt="" width="30" height="30"><span>Analyse Crypto<small id="version"></small></span></h1>
+  <h1 class="marque"><img src="/icone.svg" alt="" width="30" height="30"><span>Analyse Crypto<small id="version"> <button id="majBouton" hidden>Mettre à jour</button></small></span></h1>
   <div class="paire"><span id="paire">–</span><small id="modeTitre"></small></div>
   <div id="prix">–</div>
   <div class="stat"><span>Variation 24 h</span><b id="variation">–</b></div>
@@ -350,7 +350,7 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
   <div id="telArret"><p>Votre téléphone affichera l'application par le Wi-Fi de la maison, avec le même compte démo. L'ordinateur doit rester allumé et l'application ouverte.</p><p class="note">À activer seulement sur votre Wi-Fi, jamais sur un Wi-Fi public. Si Windows demande une autorisation, cochez « Réseaux privés », puis « Autoriser l'accès ».</p></div>
   <div id="telMarche"><ol><li>Reliez le téléphone au <b>même Wi-Fi</b> que cet ordinateur.</li><li>Ouvrez son appareil photo et visez ce carré.</li><li>Touchez le lien qui apparaît.</li></ol><div id="telQr"></div><p id="telLien"></p><p class="gris">Ne partagez pas ce carré : il donne accès à votre compte démo.</p></div>
   <div class="rangee"><button class="bouton" id="telBascule"></button><button class="bouton sobre" id="telCode">Changer le code</button><button class="bouton sobre" id="telFermer">Fermer</button></div></dialog>
-<div id="maj" role="status" hidden><strong id="majTitre"></strong><div id="majTexte"></div><button class="bouton" id="majOk">D'accord</button></div>
+<div id="maj" role="status" hidden><strong id="majTitre"></strong><div id="majTexte"></div><button class="bouton" id="majOk">D'accord</button><button class="bouton sobre" id="majPlusTard" hidden>Plus tard</button></div>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -1271,24 +1271,46 @@ $("alFermer").onclick = () => $("alertesDlg").close(); $("bulleFermer").onclick 
 setInterval(() => { if (al.actif) veiller(++minute % RYTHME === 0); }, 60000);
 afficherAl(); if (al.actif) reglerAl({});
 /* ---- mises à jour ---- */
-fetch("/api/identite").then(r => r.json()).then(i => $("version").textContent = "Version " + i.version).catch(() => {});
-let majVue = null;
-async function suivreMaj() {
+fetch("/api/identite").then(r => r.json()).then(i => $("version").firstChild.data = "Version " + i.version).catch(() => {});
+const presence = new EventSource("/api/presence"), attendre = ms => new Promise(r => setTimeout(r, ms));
+let majVue = null, majOccupee = false;
+const posterMaj = d => fetch("/api/maj", {method: "POST", headers: {"X-Analyse-Crypto": "1"}, body: d ? JSON.stringify(d) : undefined});
+function annoncerMaj(titre, contenu, bouton, clic) {
+  $("majTitre").textContent = titre; $("majTexte").replaceChildren(contenu); $("majOk").hidden = !bouton; $("majOk").textContent = bouton || ""; $("majOk").onclick = clic; $("maj").hidden = false;
+  $("majPlusTard").hidden = bouton !== "Mettre à jour maintenant";
+}
+const fermerMaj = () => $("maj").hidden = true, listeMaj = n => { const l = el("ul"); l.append(...n.map(t => el("li", t))); return l; };
+function proposerMaj(m) { annoncerMaj(`Version ${m.disponible} disponible`, listeMaj(m.notes), "Mettre à jour maintenant", installerMaj); $("majPlusTard").onclick = () => { majVue = m.disponible; fermerMaj(); }; }
+const panneMaj = e => annoncerMaj("La mise à jour n'a pas pu se faire", el("p", `Vérifiez votre connexion internet, puis réessayez. Détail : ${e}`), "Fermer", fermerMaj);
+async function chercherMaj() {
+  if (majOccupee) return; majOccupee = true; annoncerMaj("Recherche d'une mise à jour…", "");
+  try { const m = await (await posterMaj({action: "chercher"})).json(); if (m.disponible) proposerMaj(m); else if (m.erreur) panneMaj(m.erreur); else annoncerMaj("Vous êtes à jour", el("p", `La version ${m.version} est la dernière.`), "Fermer", fermerMaj); } catch (e) { panneMaj(e.message); }
+  majOccupee = false;
+}
+async function installerMaj() {
+  if (majOccupee) return; majOccupee = true;
+  annoncerMaj("Mise à jour en cours…", el("p", "Ne fermez pas l'application. Elle va se recharger toute seule, en moins d'une minute."));
+  let m; try { m = await (await posterMaj({action: "installer"})).json(); } catch (e) { majOccupee = false; return panneMaj(e.message); }
+  if (!m.relance) { majOccupee = false; return panneMaj(m.erreur || "aucune nouvelle version trouvée"); }
+  presence.close();
+  for (const fin = Date.now() + 120000; Date.now() < fin;) {
+    await attendre(1000);
+    try { const v = (await (await fetch("/api/identite")).json()).version, n = await (await fetch("/api/maj")).json(); if (v === m.relance || n.echec) return location.reload(); } catch {}
+  }
+  majOccupee = false; annoncerMaj("Dernière étape", el("p", "Fermez cette fenêtre, puis rouvrez Analyse Crypto depuis votre bureau."));
+}
+async function suivreMaj(delai) {
   try {
-    const m = await (await fetch("/api/maj")).json();
-    if (m.installee && majVue !== "installee") {
-      const l = el("ul"); l.append(...m.installee.map(t => el("li", t)));
-      $("majTitre").textContent = `Mise à jour ${m.version} installée`; $("majTexte").replaceChildren(l); $("maj").hidden = false;
-      $("majOk").onclick = () => { majVue = "installee"; $("maj").hidden = true; fetch("/api/maj", {method: "POST", headers: {"X-Analyse-Crypto": "1"}}); };
-    } else if (m.disponible && majVue !== m.disponible) {
-      $("majTitre").textContent = `Version ${m.disponible} disponible`; $("majTexte").replaceChildren(el("p", "Fermez l'application, attendez une demi-minute, puis rouvrez-la : la mise à jour se fera toute seule.")); $("maj").hidden = false;
-      $("majOk").onclick = () => { majVue = m.disponible; $("maj").hidden = true; };
+    const m = await (await fetch("/api/maj")).json(); $("majBouton").hidden = !m.active; $("majBouton").classList.toggle("neuf", !!m.disponible);
+    if (!majOccupee && $("maj").hidden) {
+      if (m.echec && majVue !== "echec") annoncerMaj(`La version ${m.echec} n'a pas pu démarrer`, el("p", `Votre version ${m.version} a été remise, avec vos réglages. Vous pouvez réessayer avec « Mettre à jour », en haut à gauche.`), "Fermer", () => { majVue = "echec"; fermerMaj(); posterMaj(); });
+      else if (m.installee && majVue !== "installee") annoncerMaj(`Mise à jour ${m.version} installée`, listeMaj(m.installee), "D'accord", () => { majVue = "installee"; fermerMaj(); posterMaj(); });
+      else if (m.disponible && majVue !== m.disponible) proposerMaj(m);
     }
   } catch {}
-  setTimeout(suivreMaj, 1800000);
+  setTimeout(suivreMaj, delai || 600000);
 }
-suivreMaj();
-new EventSource("/api/presence");
+$("majBouton").onclick = chercherMaj; suivreMaj(15000);
 new ResizeObserver(dessiner).observe($("cadre"));
 cocher(); construireListe(); majTete(); prudence(); charger(); analyser(); suivre(); suivreToutes();
 </script>
