@@ -1,9 +1,9 @@
 {
-  "version": "1.17.0",
-  "fichier": "analyse-crypto-1.17.0.zip",
-  "sha256": "7b440987d426a3132ed104dce94d2d3c8b370f4c6f2201bd628e3784dff74aea",
+  "version": "1.18.0",
+  "fichier": "analyse-crypto-1.18.0.zip",
+  "sha256": "877b211db9d8ede61787c4de823ed9887e5cec400405c8fed7ce6d644e44c510",
   "notes": [
-    "Environ 170 cryptos dans l'onglet « Toutes », avec leur prix en direct.",
-    "Recherche par nom ou par symbole, et étoile pour composer votre liste."
+    "Choix de la plateforme : Binance, OKX ou Bybit.",
+    "Le compte démo suit chaque trade avec les prix de sa plateforme."
   ]
 }

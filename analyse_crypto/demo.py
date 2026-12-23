@@ -13,6 +13,7 @@ import time
 import traceback
 
 from .backtest import Position, intervalle_confiance
+from .bourses import source_de
 from .donnees import DUREES, HEURE, MINUTE, ErreurDonnees, normaliser_symbole
 from .indicateurs import Bougie
 from .moteur import HORIZONS, dimensionner
@@ -59,15 +60,17 @@ class Demo:
                 self.etat = json.loads(fichier.read_text(encoding="utf-8"))
                 # Avant la version 1.14, il n'y avait qu'une stratégie.
                 self.etat["auto"].setdefault("strategies", ["repli"])
+                self.etat["auto"].setdefault("plateforme", "binance")  # seule avant la 1.18
                 for t in self.etat["trades"]:
                     t.setdefault("strategie", "repli")
+                    t.setdefault("plateforme", "binance")
             except ValueError:  # fichier abîmé : gardé de côté, jamais effacé
                 os.replace(fichier, fichier.with_suffix(".abime.json"))
 
     def _neuf(self, capital):
         return {"capital_initial": capital, "debut": self.horloge(), "numero": 0, "trades": [],
                 "auto": {"actif": False, "mode": "spot", "symboles": [], "risque": 1.0, "strategies": ["repli"],
-                         "scans": {}}}
+                         "plateforme": "binance", "scans": {}}}
 
     def _enregistrer(self):
         provisoire = self.fichier.with_suffix(".tmp")
@@ -90,7 +93,7 @@ class Demo:
                      == (symbole, mode, horizon, strategie)), None)
 
     def _creer(self, symbole, mode, horizon, sens, plan, risque, valide, origine, expire,
-               levier=None, mise=None, strategie="repli"):
+               levier=None, mise=None, strategie="repli", plateforme="binance"):
         """Sans `levier`, le levier prudent du moteur. Sans `mise`, la taille suit le risque."""
         config = {**lire_config(), "capital": self.solde(), "risque_pct": risque}
         if config["capital"] <= 0:
@@ -117,7 +120,7 @@ class Demo:
         self.etat["numero"] += 1
         trade = {
             "id": self.etat["numero"], "symbole": symbole, "mode": mode, "horizon": horizon,
-            "strategie": strategie, "sens": sens, "valide": valide, "origine": origine, "statut": "attente",
+            "plateforme": plateforme, "strategie": strategie, "sens": sens, "valide": valide, "origine": origine, "statut": "attente",
             "cree": maintenant, "expire": expire,
             "suivi": debut_bougie(maintenant, MINUTE) + MINUTE,
             "entree_reference": plan["entree_reference"], "zone_entree": plan["zone_entree"],
@@ -133,7 +136,7 @@ class Demo:
 
     # ---- actions de l'utilisateur ----
     def ordre(self, symbole, mode, horizon, sens, risque, levier=None, mise=None, marche=False,
-              strategie="repli"):
+              strategie="repli", plateforme="binance"):
         """Ordre manuel. Les niveaux sont recalculés ici, pas repris de l'écran.
 
         `marche` ouvre la position tout de suite au prix du moment, au lieu d'attendre l'entrée.
@@ -142,11 +145,12 @@ class Demo:
         if mode not in ("spot", "futures") or horizon not in HORIZONS or sens not in (1, -1) \
                 or strategie not in STRATEGIES:
             raise ValueError("Demande invalide.")
+        source = source_de(self.source, plateforme)
         deja = "Un trade démo est déjà en cours sur cette crypto, avec cet horizon et cette stratégie."
         if self._actif(symbole, mode, horizon, strategie):
             raise ValueError(deja)
         config = lire_config()
-        prix, analyses = analyser_strategies(self.source, symbole, mode, config, (horizon,),
+        prix, analyses = analyser_strategies(source, symbole, mode, config, (horizon,),
                                              (strategie,), True)
         a = analyses[strategie, horizon]
         if isinstance(a, str):
@@ -168,7 +172,7 @@ class Demo:
                 raise ValueError(deja)
             t = self._creer(symbole, mode, horizon, sens, plan, risque, valide, "manuel",
                             debut_bougie(self.horloge(), duree) + (BOUGIES_VALIDITE + 1) * duree,
-                            levier, mise, strategie)
+                            levier, mise, strategie, plateforme)
             t["marche"] = marche
             if marche:
                 x = plan["entree_reference"]
@@ -183,7 +187,7 @@ class Demo:
                 t = next((t for t in self.etat["trades"] if t["id"] == numero), None)
                 if not t or t["statut"] not in ("attente", "ouvert"):
                     raise ValueError("Ce trade n'est plus en cours.")
-            prix = self.source.prix(t["symbole"], t["mode"]) if t["position"] else None
+            prix = source_de(self.source, t["plateforme"]).prix(t["symbole"], t["mode"]) if t["position"] else None
             with self.verrou:
                 if t["position"]:
                     p = self._position(t)
@@ -194,17 +198,19 @@ class Demo:
                     self._terminer(t, "annule", "annulé à la main", self.horloge())
                 self._enregistrer()
 
-    def regler_auto(self, actif, mode, symboles, risque, strategies=("repli",)):
+    def regler_auto(self, actif, mode, symboles, risque, strategies=("repli",),
+                    plateforme="binance"):
         if mode not in ("spot", "futures") or not 0 < len(symboles) <= 30 \
                 or (actif and not strategies):
             raise ValueError("Demande invalide.")
+        source_de(self.source, plateforme)
         symboles = [normaliser_symbole(s) for s in symboles]
         with self.verrou:
             auto = self.etat["auto"]
-            if actif and (not auto["actif"] or auto["mode"] != mode
+            if actif and (not auto["actif"] or auto["mode"] != mode or auto["plateforme"] != plateforme
                           or set(strategies) - set(auto["strategies"])):
                 auto["scans"] = {}  # premier passage tout de suite
-            auto.update(actif=bool(actif), mode=mode, symboles=symboles, risque=risque,
+            auto.update(actif=bool(actif), mode=mode, plateforme=plateforme, symboles=symboles, risque=risque,
                         strategies=[s for s in STRATEGIES if s in strategies])
             for t in self.etat["trades"]:
                 if not actif or t["strategie"] not in strategies:
@@ -288,13 +294,19 @@ class Demo:
         config = lire_config()
         with self.verrou:
             actifs = [t for t in self.etat["trades"] if t["statut"] in ("attente", "ouvert")]
+        panne = None
         for t in actifs:
             while t["statut"] in ("attente", "ouvert"):
                 maintenant = self.horloge()
                 if t["suivi"] + MINUTE > maintenant:
                     break
                 unite, debut, fin = self._tranche(t, maintenant)
-                bougies = self.source.depuis(t["symbole"], unite, t["mode"], debut, fin)
+                try:
+                    bougies = source_de(self.source, t["plateforme"]).depuis(
+                        t["symbole"], unite, t["mode"], debut, fin)
+                except ErreurDonnees as e:  # les trades des autres plateformes restent suivis
+                    panne = e
+                    break
                 with self.verrou:
                     for b in bougies:
                         if t["statut"] not in ("attente", "ouvert"):
@@ -307,6 +319,8 @@ class Demo:
                     self._enregistrer()
                 if not bougies:
                     break
+        if panne:
+            raise panne
 
     # ---- stratégie automatique ----
     def strategie(self):
@@ -323,15 +337,15 @@ class Demo:
         reussis, derniere = 0, None
         for symbole in auto["symboles"]:
             try:
-                _, analyses = analyser_strategies(self.source, symbole, auto["mode"], lire_config(),
-                                                  tuple(a_faire), tuple(auto["strategies"]))
+                _, analyses = analyser_strategies(source_de(self.source, auto["plateforme"]), symbole,
+                                                  auto["mode"], lire_config(), tuple(a_faire), tuple(auto["strategies"]))
             except ErreurDonnees as e:
                 derniere = e
                 continue
             reussis += 1
             with self.verrou:
                 if not self.etat["auto"]["actif"] or any(
-                        self.etat["auto"][k] != auto[k] for k in ("mode", "strategies")):
+                        self.etat["auto"][k] != auto[k] for k in ("mode", "strategies", "plateforme")):
                     return
                 for (st, h), a in analyses.items():
                     if isinstance(a, str) or not a["plan"] or self._actif(symbole, auto["mode"], h, st):
@@ -340,7 +354,7 @@ class Demo:
                     try:
                         self._creer(symbole, auto["mode"], h, 1 if "long" in a["decision"] else -1,
                                     a["plan"], auto["risque"], True, "auto",
-                                    debut_bougie(maintenant, duree) + duree, strategie=st)
+                                    debut_bougie(maintenant, duree) + duree, strategie=st, plateforme=auto["plateforme"])
                     except ValueError as e:  # plus d'argent disponible
                         self.erreur = str(e)
         if not reussis and derniere:
@@ -374,22 +388,24 @@ class Demo:
     def resume(self):
         with self.verrou:
             etat, solde, disponible = copy.deepcopy(self.etat), self.solde(), self._disponible()
-        ouverts = {(t["mode"], t["symbole"]) for t in etat["trades"]
+        ouverts = {(t["plateforme"], t["mode"], t["symbole"]) for t in etat["trades"]
                    if t["statut"] in ("attente", "ouvert")}
         prix = {}
-        spot = sorted(s for m, s in ouverts if m == "spot")
-        try:
-            if spot:
-                prix.update({("spot", m["symbole"]): m["prix"] for m in self.source.marches(spot)})
-            for m, s in ouverts:
-                if m == "futures":
-                    prix[m, s] = self.source.prix(s, m)
-        except ErreurDonnees:
-            pass  # les gains en cours s'affichent sans valeur
+        for pf in {o[0] for o in ouverts}:
+            source = source_de(self.source, pf)
+            spot = sorted(s for q, m, s in ouverts if (q, m) == (pf, "spot"))
+            try:
+                if spot:
+                    prix.update({(pf, "spot", m["symbole"]): m["prix"] for m in source.marches(spot)})
+                for q, m, s in ouverts:
+                    if (q, m) == (pf, "futures"):
+                        prix[q, m, s] = source.prix(s, m)
+            except ErreurDonnees:
+                pass  # les gains en cours s'affichent sans valeur
         latent = 0
         for t in etat["trades"]:
             p = t["position"]
-            t["prix"] = prix.get((t["mode"], t["symbole"]))
+            t["prix"] = prix.get((t["plateforme"], t["mode"], t["symbole"]))
             t["gain"] = p["gain"] * t["quantite"] if p else 0
             t["r"] = p["gain"] / p["perte_prevue"] if p else None
             t["entree"] = p["entree"] if p else None

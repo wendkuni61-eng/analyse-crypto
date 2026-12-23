@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import VERSION
+from .bourses import source_de
 from .cryptos import NOMS
 from .donnees import DUREES, Binance, ErreurDonnees, Simulation, normaliser_symbole
 from .demo import LEVIER_MAXIMUM, Demo
@@ -185,7 +186,7 @@ def agir_demo(demo, d):
                     mise = lire_nombre(str(d["mise"]), "Mise ($)", 1, 1e9)
             demo.ordre(str(d.get("symbole", "")), d.get("mode"), d.get("horizon"),
                        d.get("sens"), risque, levier, mise, d.get("marche") is True,
-                       lire_strategies(d)[0])
+                       lire_strategies(d)[0], d.get("plateforme") or "binance")
         else:
             symboles = d.get("symboles")
             if not isinstance(symboles, list):
@@ -194,7 +195,8 @@ def agir_demo(demo, d):
             if not isinstance(strategies, list) or not all(s in STRATEGIES for s in map(str, strategies)):
                 raise ValueError("Stratégie inconnue.")
             demo.regler_auto(d.get("actif") is True, d.get("mode"), [str(s) for s in symboles],
-                             risque, [str(s) for s in strategies])
+                             risque, [str(s) for s in strategies],
+                             d.get("plateforme") or "binance")
             threading.Thread(target=demo.passer, daemon=True).start()
     else:
         raise ValueError("Action inconnue.")
@@ -265,13 +267,16 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
                                 "/api/bougies", "/api/candidats", "/api/cryptos"):
                 return self._json(404, {"erreur": "Page introuvable."})
             parametres = {k: v[0] for k, v in parse_qs(url.query).items()}
+
+            def ici():
+                return source_de(source, parametres.get("plateforme"))
             routes = {
-                "/api/marches": lambda: suivre_marches(source, parametres),
-                "/api/bougies": lambda: graphique(source, parametres),
-                "/api/cryptos": lambda: lister_cryptos(source),
-                "/api/candidats": lambda: candidats(source, parametres),
-                "/api/scanner": lambda: scanner(source, preuves, parametres),
-                "/api/analyse": lambda: etudier(source, preuves, parametres),
+                "/api/marches": lambda: suivre_marches(ici(), parametres),
+                "/api/bougies": lambda: graphique(ici(), parametres),
+                "/api/cryptos": lambda: lister_cryptos(ici()),
+                "/api/candidats": lambda: candidats(ici(), parametres),
+                "/api/scanner": lambda: scanner(ici(), preuves, parametres),
+                "/api/analyse": lambda: etudier(ici(), preuves, parametres),
             }
             self._traiter(routes[url.path])
 

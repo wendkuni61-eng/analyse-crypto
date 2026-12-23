@@ -26,6 +26,7 @@ téléphone du même Wi-Fi, à l'adresse IP de l'ordinateur (à éviter sur un r
 
 - `config.json` : capital, risque par trade, ratio minimum, levier maximum, frais
 - `analyse_crypto/donnees.py` : prix Binance (publics, sans clé) et simulation
+- `analyse_crypto/bourses.py` : prix Bybit et OKX (publics, sans clé), et choix de la plateforme
 - `analyse_crypto/indicateurs.py` : EMA, RSI, ATR, sommets et creux, niveaux
 - `analyse_crypto/moteur.py` : tendance, plan de trade, taille de position
 - `analyse_crypto/strategies.py` : stratégies au choix (Cassure, Croisement, Rebond ; Repli est dans `moteur.py`)
@@ -60,7 +61,8 @@ téléphone du même Wi-Fi, à l'adresse IP de l'ordinateur (à éviter sur un r
 
 - **Aucune stratégie n'a d'avantage démontré** (voir plus bas) : ne pas suivre les signaux à l'aveugle.
 - Le prix de liquidation est une estimation ; seul celui de la plateforme fait foi.
-- Binance refuse les données futures depuis certaines localisations (code 451).
+- Binance refuse les données futures depuis certaines localisations (code 451), Bybit toutes ses données (code 403).
+- Les tests sur l'historique ont été faits avec les prix Binance.
 
 ## Stratégies au choix
 
