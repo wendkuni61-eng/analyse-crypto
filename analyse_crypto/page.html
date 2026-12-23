@@ -100,7 +100,7 @@ header{grid-area:tete;display:flex;align-items:center;gap:26px;padding:8px 16px;
 .droite{margin-left:auto;display:flex;gap:4px}
 .outil{min-width:32px;height:30px;padding:0 9px;border-radius:6px;color:var(--ink2)}.outil:hover,.outil[aria-pressed=true]{background:var(--relief);color:var(--ink)}
 #cadre{position:relative;flex:1;min-height:0;overflow:hidden}
-#graphique{position:absolute;inset:0;touch-action:pan-y;cursor:crosshair}
+#graphique{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}#maintenant{position:absolute;right:8px;bottom:30px;z-index:1;height:34px;padding:0 12px;border-radius:17px;background:var(--relief);border:1px solid var(--accent);color:var(--ink);font-size:13px;font-weight:600}#aideGestes{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:1;pointer-events:none;background:rgba(18,22,28,.94);border:1px solid var(--accent);border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.7;white-space:nowrap}
 #graphique.glisse{cursor:grabbing}#graphique.trace{touch-action:none;cursor:crosshair}#graphique.edite{touch-action:none}#graphique.surTrace{cursor:move}
 #tetes{position:absolute;left:12px;top:8px;max-width:calc(100% - 130px);display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}#tetes>div{position:static;max-width:100%}#tetes>div:empty{display:none}
 #valeurs{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;background:rgba(18,22,28,.82);border-radius:4px;padding:0 5px}
@@ -245,7 +245,7 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
         <label><input type="radio" name="unite" value="1M"><span>1 mois</span></label></div>
       <div class="droite"><button class="outil" id="moins" aria-label="Voir plus de bougies" title="Voir plus de bougies">−</button><button class="outil" id="plus" aria-label="Voir moins de bougies" title="Voir moins de bougies">+</button><button class="outil" id="ouvrirOutils" aria-haspopup="dialog" title="Indicateurs et tracés">Outils</button><button class="outil" id="voirTendance" aria-pressed="true" title="Afficher ou masquer les lignes de tendance">Tendance</button><button class="outil" id="voirCles" aria-pressed="true" aria-label="Supports et résistances" title="Afficher ou masquer les supports (S) et les résistances (R)">S/R</button><button class="outil" id="voirGrand" aria-pressed="false" title="Agrandir ou réduire le graphique (touche G)">Agrandir</button><button class="outil" id="voirTableau" aria-pressed="false">Tableau</button></div>
     </div>
-    <div id="cadre"><div id="graphique" tabindex="0" role="img"></div><div id="tetes"><div id="lecture"></div><div id="trait"></div><div id="valeurs"></div></div><div id="consigne" role="status" hidden><span id="consigneTexte"></span><button id="consigneAnnuler">Annuler</button></div><div id="barreTrace" role="status" hidden><span id="traceNom"></span><button id="traceSuppr">Supprimer</button><button id="traceFin">Terminé</button></div><div id="hors"></div>
+    <div id="cadre"><div id="graphique" tabindex="0" role="img"></div><div id="tetes"><div id="lecture"></div><div id="trait"></div><div id="valeurs"></div></div><div id="consigne" role="status" hidden><span id="consigneTexte"></span><button id="consigneAnnuler">Annuler</button></div><button id="maintenant" hidden>Dernier prix ›</button><div id="aideGestes" hidden><b>1 doigt</b> : glisser dans le temps<br><b>2 doigts</b> : zoomer<br><b>Toucher</b> : lire une bougie</div><div id="barreTrace" role="status" hidden><span id="traceNom"></span><button id="traceSuppr">Supprimer</button><button id="traceFin">Terminé</button></div><div id="hors"></div>
       <div id="tableau" hidden><table><thead><tr><th>Date</th><th>Ouverture</th><th>Haut</th><th>Bas</th><th>Clôture</th></tr></thead><tbody id="bougies"></tbody></table></div></div>
   </section>
   <section id="indicateurs" class="carte" aria-label="Situation du marché">
@@ -848,7 +848,7 @@ function dessiner() {
   dessinerOutils({ajoute, d, tout, deb, fin, b, x, y, W, ph, mi, ma, r, base, hp, pas, futur, tete, L, panneaux});
   $("hors").style.bottom = 30 + sous * hp + "px";
   const cv = f("line", {y1: 0, y2: H - 24, stroke: "var(--ink2)", "stroke-dasharray": "3 3", visibility: "hidden"}); ajoute(cv);
-  boite.replaceChildren(svg);
+  boite.replaceChildren(svg); $("maintenant").hidden = !decalage; $("maintenant").style.bottom = 30 + sous * hp + ($("barreTrace").hidden ? 0 : 28) + "px";
   boite.setAttribute("aria-label", `Bougies de ${UNITES[d.unite]}, ${court(d.symbole)}. ${niv.map(txt).join(", ")}. Flèches pour lire chaque bougie.`);
   geo = {W, pas, vus, x, y, b, cv, h, r, panneaux, deb, ph, inverse: q => ma - (q - tete) * (ma - mi) / (bas - tete)}; lire();
 }
@@ -864,15 +864,56 @@ function lire() {
 }
 const zoomer = q => { nombre = Math.max(30, Math.min(499, Math.round(nombre * q))); pointe = null; dessiner(); };
 let prise = null; const gr = $("graphique");
-gr.onpointerdown = e => { if (trace && geo) return traceur.bas(e); if (e.isPrimary && !e.button && editeur.bas(e)) return; if (e.pointerType === "mouse") { prise = {x: e.clientX, d: decalage}; gr.setPointerCapture(e.pointerId); gr.classList.add("glisse"); } else gr.onpointermove(e); };
+/* ---- gestes au doigt : un doigt pour glisser ou lire, deux pour zoomer ---- */
+let doigts = new Map(), pince = null, lecture = 0, lit = false, image = 0;
+const redessiner = () => image ||= requestAnimationFrame(() => { image = 0; dessiner(); });
+const bougieSous = e => { const px = e.clientX - gr.getBoundingClientRect().left; return px <= geo.W ? Math.floor(px / geo.pas) : null; };
+const gestes = {
+  poser(e) {
+    gr.setPointerCapture(e.pointerId); doigts.set(e.pointerId, e); clearTimeout(lecture); cacherAide();
+    if (doigts.size === 2) {
+      if (edition) editeur.haut(true); appui = prise = null; lit = false; pointe = null;
+      const [p, q] = [...doigts.values()], cx = (p.clientX + q.clientX) / 2 - gr.getBoundingClientRect().left;
+      pince = {d: Math.max(30, Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY)), n: geo.vus, i: geo.deb + cx / geo.pas, l: geo.pas * geo.vus}; return;
+    }
+    if (doigts.size > 2 || editeur.bas(e)) return;
+    prise = {x: e.clientX, y: e.clientY, d: decalage}; lit = false;
+    lecture = setTimeout(() => { if (!prise || prise.bouge || !geo) return; lit = true; appui = null; pointe = bougieSous(e); lire(); }, 350); // appui long : suivre le doigt
+  },
+  bouger(e) {
+    if (!doigts.has(e.pointerId)) return; doigts.set(e.pointerId, e);
+    if (pince) {
+      if (doigts.size < 2) return; const [p, q] = [...doigts.values()], cx = (p.clientX + q.clientX) / 2 - gr.getBoundingClientRect().left, n = graphe.bougies.length;
+      nombre = Math.max(20, Math.min(499, Math.round(pince.n * pince.d / Math.max(30, Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY)))));
+      decalage = Math.max(0, Math.min(n - Math.min(n, nombre), Math.round(n - pince.i - (1 - cx / pince.l) * nombre))); return redessiner();
+    }
+    if (edition) return editeur.bouge(e);
+    if (lit) { pointe = bougieSous(e); return lire(); }
+    if (!prise || !prise.bouge && Math.hypot(e.clientX - prise.x, e.clientY - prise.y) < 7) return;
+    if (!prise.bouge) { clearTimeout(lecture); prise.bouge = true; pointe = null; }
+    decalage = Math.max(0, Math.round(prise.d + (e.clientX - prise.x) / geo.pas)); redessiner();
+  },
+  lever(e) {
+    clearTimeout(lecture); if (!doigts.delete(e.pointerId)) return;
+    if (pince) { if (doigts.size) { const r = [...doigts.values()][0]; prise = {x: r.clientX, y: r.clientY, d: decalage, bouge: true}; } if (doigts.size < 2) pince = null; return; }
+    if (edition) { editeur.haut(e.type !== "pointerup"); return; }
+    const simple = e.type === "pointerup" && prise && !prise.bouge && !lit, avant = choix, lue = pointe; prise = null;
+    if (!simple) return; const a = appui; editeur.clic(e);
+    if (!(a && a.s) && !avant) { pointe = lue === null ? bougieSous(e) : null; lire(); }
+  }
+};
+const cacherAide = () => { if ($("aideGestes").hidden) return; $("aideGestes").hidden = true; try { localStorage.setItem("analyse-crypto-gestes", "vus"); } catch {} };
+gr.oncontextmenu = e => { if (tactile.matches) e.preventDefault(); };
+$("maintenant").onclick = () => { decalage = 0; pointe = null; dessiner(); };
+gr.onpointerdown = e => { if (trace && geo) return e.isPrimary && traceur.bas(e); if (e.pointerType !== "mouse") return geo && gestes.poser(e); if (e.isPrimary && !e.button && editeur.bas(e)) return; if (e.pointerType === "mouse") { prise = {x: e.clientX, d: decalage}; gr.setPointerCapture(e.pointerId); gr.classList.add("glisse"); } };
 gr.onpointermove = e => {
-  if (!geo) return; if (trace) return traceur.bouge(e); if (edition) return editeur.bouge(e);
+  if (!geo) return; if (trace) return e.isPrimary && traceur.bouge(e); if (e.pointerType !== "mouse") return gestes.bouger(e); if (edition) return editeur.bouge(e);
   if (e.pointerType === "mouse" && !prise) gr.classList.toggle("surTrace", !!toucher(e));
   if (prise && Math.abs(e.clientX - prise.x) > 3) { decalage = Math.round(prise.d + (e.clientX - prise.x) / geo.pas); pointe = null; return dessiner(); }
   const px = e.clientX - gr.getBoundingClientRect().left; pointe = px <= geo.W ? Math.floor(px / geo.pas) : null; lire();
 };
-gr.onpointercancel = gr.onpointerup = e => { if (trace && geo) return e.type === "pointerup" ? traceur.haut(e) : finirTrace(); if (edition) return editeur.haut(e.type !== "pointerup"); if (e.type === "pointerup") editeur.clic(e); prise = null; gr.classList.remove("glisse"); };
-gr.onpointerleave = gr.onblur = () => { pointe = null; lire(); };
+gr.onpointercancel = gr.onpointerup = e => { if (e.pointerType !== "mouse" && doigts.has(e.pointerId)) return gestes.lever(e); if (trace && geo) return !e.isPrimary ? undefined : e.type === "pointerup" ? traceur.haut(e) : finirTrace(); if (edition) return editeur.haut(e.type !== "pointerup"); if (e.type === "pointerup") editeur.clic(e); prise = null; gr.classList.remove("glisse"); };
+gr.onpointerleave = e => { if (e.pointerType === "mouse") { pointe = null; lire(); } }; gr.onblur = () => { if (!tactile.matches) { pointe = null; lire(); } };
 gr.addEventListener("wheel", e => { e.preventDefault(); zoomer(e.deltaY > 0 ? 1.15 : 1 / 1.15); }, {passive: false});
 gr.onkeydown = e => { const s = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (s && geo) { e.preventDefault(); pointe = (pointe ?? geo.vus) + s; lire(); } if (e.key === "Escape") { pointe = null; lire(); } };
 
@@ -1125,6 +1166,7 @@ $("resume").onclick = () => allerA("analyse");
 $("modeTel").onclick = () => { choisir({mode: etat.mode === "spot" ? "futures" : "spot"}); if (!$("scan").hidden) scannerListe(); };
 $("fermerScan").addEventListener("click", () => montrer("graphique")); $("fermerDemo").addEventListener("click", () => montrer("graphique"));
 if (etroit.matches) nombre = 60;
+try { $("aideGestes").hidden = !tactile.matches || localStorage.getItem("analyse-crypto-gestes") === "vus"; } catch {}
 $("voirGrand").onclick = () => agrandir(!document.body.classList.contains("grand"));
 document.addEventListener("keydown", e => {
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || $("tel").open) return;

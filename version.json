@@ -1,10 +1,10 @@
 {
-  "version": "1.21.0",
-  "fichier": "analyse-crypto-1.21.0.zip",
-  "sha256": "8e1c36a8ea39571b1cf3a4927f9fb413e9d951a304a2f39856a641f7ec981dcb",
+  "version": "1.22.0",
+  "fichier": "analyse-crypto-1.22.0.zip",
+  "sha256": "7c0a8ce6f8c2d8c48b2c0aa58b8f11d904385a8f073f4a36bf1c7dac75f65894",
   "notes": [
-    "Vos tracés se modifient : touchez-en un sur le graphique, puis glissez ses points ou le tracé entier.",
-    "Un bouton « Supprimer » apparaît sur le tracé choisi, avec « Annuler » en cas d'erreur.",
-    "Dans « Outils d'analyse » : bouton « Modifier » pour chaque tracé, et « Retirer tous les indicateurs »."
+    "Sur téléphone, le graphique se manipule au doigt : un doigt pour glisser dans le temps, deux doigts pour zoomer.",
+    "Touchez une bougie pour lire ses prix ; laissez le doigt appuyé pour suivre les bougies.",
+    "Bouton « Dernier prix » pour revenir au présent."
   ]
 }
