@@ -106,6 +106,34 @@ def gain_insuffisant(plan, config):
     return f"Premier objectif trop proche : gain de {ratio} fois le risque, minimum {minimum}."
 
 
+def niveaux_cles(niveaux, proches, majeurs, prix, ecart, nombre=3):
+    """Supports et résistances les plus proches, avec leur solidité. Affichage seulement.
+
+    Un niveau voisin d'un niveau déjà retenu (moins de `ecart`) renforce celui-ci.
+    """
+    contacts, grands = dict(proches), {n for n, _ in majeurs}
+    resultat = {}
+    for nom, s in (("supports", -1), ("resistances", 1)):
+        retenus = []
+        for n in sorted((n for n in niveaux if s * (n - prix) > 0), key=lambda n: abs(n - prix)):
+            c, g = contacts.get(n, 0), n in grands
+            if retenus and abs(n - retenus[-1]["prix"]) <= ecart:
+                r = retenus[-1]
+                # Un sommet de la grande unité est souvent aussi compté dans la petite : pas d'addition.
+                r["contacts"], r["majeur"] = max(r["contacts"], c), r["majeur"] or g
+            elif len(retenus) == nombre:
+                break
+            else:
+                retenus.append({"prix": n, "contacts": max(c, 1), "majeur": g})
+        for r in retenus:
+            points = min(r["contacts"], 3) + (1 if r["majeur"] else 0)
+            r["force"] = "fort" if points >= 3 else "moyen" if points == 2 else "faible"
+            r["distance_pct"] = (r["prix"] / prix - 1) * 100
+            r["tout_pres"] = abs(r["prix"] - prix) <= ecart
+        resultat[nom] = retenus
+    return resultat
+
+
 def analyser(bougies_tendance, bougies_entree, prix, mode, config, contexte=None,
              avec_scenarios=False):
     for b in (bougies_tendance, bougies_entree):
@@ -132,6 +160,7 @@ def analyser(bougies_tendance, bougies_entree, prix, mode, config, contexte=None
         "rsi": force, "atr": volatilite, "contexte": contexte,
         "supports": [n for n in niveaux if n < prix][-3:][::-1],
         "resistances": [n for n in niveaux if n > prix][:3],
+        "niveaux_cles": niveaux_cles(niveaux, proches, majeurs, prix, volatilite / 2),
         "decision": "pas de trade", "motif": None, "plan": None, "avertissements": [],
         "scenarios": [],
     }

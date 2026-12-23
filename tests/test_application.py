@@ -4,7 +4,7 @@ from pathlib import Path
 
 from analyse_crypto.donnees import ErreurDonnees, Simulation, agreger, normaliser_symbole
 from analyse_crypto.indicateurs import Bougie, atr, ema, pivots, regrouper_niveaux, rsi
-from analyse_crypto.moteur import HORIZONS, analyser, dimensionner
+from analyse_crypto.moteur import HORIZONS, analyser, dimensionner, niveaux_cles
 
 CONFIG = json.loads((Path(__file__).parent.parent / "config.json").read_text())
 
@@ -28,6 +28,18 @@ class Indicateurs(unittest.TestCase):
     def test_pivots(self):
         b = [plate(i, h - 1, h) for i, h in enumerate([1, 2, 3, 9, 3, 2, 1])]
         self.assertEqual(pivots(b), ([9], []))
+
+    def test_niveaux_cles(self):
+        r = niveaux_cles([90, 95, 99.7, 101, 101.4, 110, 120, 130], [(90, 1), (95, 3), (99.7, 2), (101, 1), (110, 1)],
+                         [(101.4, 1), (120, 1), (130, 2)], 100, 0.5)
+        self.assertEqual([(n["prix"], n["force"]) for n in r["supports"]],
+                         [(99.7, "moyen"), (95, "fort"), (90, "faible")])
+        # 101.4 est trop proche de 101 : il le renforce au lieu de faire un niveau de plus.
+        self.assertEqual([(n["prix"], n["force"]) for n in r["resistances"]],
+                         [(101, "moyen"), (110, "faible"), (120, "moyen")])
+        self.assertTrue(r["supports"][0]["tout_pres"])
+        self.assertFalse(r["resistances"][0]["tout_pres"])
+        self.assertAlmostEqual(r["resistances"][1]["distance_pct"], 10)
 
     def test_niveaux(self):
         self.assertEqual(regrouper_niveaux([100, 101, 110], 2), [(100.5, 2), (110, 1)])

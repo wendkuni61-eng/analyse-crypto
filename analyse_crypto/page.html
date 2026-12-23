@@ -90,7 +90,7 @@ header{grid-area:tete;display:flex;align-items:center;gap:26px;padding:8px 16px;
 .onglets span{display:block;padding:5px 12px;border-radius:5px;color:var(--ink2);text-align:center;white-space:nowrap}
 .onglets input:checked+span{background:#333d4a;color:var(--ink);font-weight:600}
 .onglets input:focus-visible+span{outline:2px solid var(--accent)}
-.unites span{padding:5px 5px}.outils{column-gap:9px}#zone .outil{padding:0 6px;min-width:26px}
+.unites span{padding:5px 4px}.outils{column-gap:7px}#zone .outil{padding:0 5px;min-width:22px}#zone .droite{gap:2px}
 #trait{position:absolute;left:12px;top:30px;font-size:12px;font-weight:600;pointer-events:none;background:rgba(18,22,28,.82);border-radius:4px;padding:1px 5px;max-width:calc(100% - 130px)}#trait:empty{display:none}#trait small{font-size:12px;font-weight:400;color:var(--ink2)}
 #hors:empty{display:none}
 #hors{position:absolute;left:12px;bottom:28px;font-size:12px;color:var(--ink2);pointer-events:none;background:rgba(18,22,28,.82);border-radius:4px;padding:1px 5px;max-width:calc(100% - 130px)}
@@ -148,6 +148,8 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 @media (min-width:901px){body.grand #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"tete" "centre"}body.grand #centre{grid-template-rows:minmax(0,1fr)}}
 @media (max-width:900px){body.grand #zone{height:calc(100dvh - 12px);min-height:300px}body.grand header{display:none}}
 #voirGrand{color:var(--ink);border:1px solid #3a4452;padding:0 9px!important}
+/* supports et résistances */
+#cles td{padding-left:7px}#cles td:first-child{padding-left:0;white-space:nowrap}#cles .ici td{color:var(--ink);font-weight:650;background:var(--relief)}#clesTexte{margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -178,13 +180,13 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
         <label><input type="radio" name="unite" value="5m"><span>5m</span></label>
         <label><input type="radio" name="unite" value="15m"><span>15m</span></label>
         <label><input type="radio" name="unite" value="30m"><span>30m</span></label>
-        <label><input type="radio" name="unite" value="1h"><span>1 h</span></label>
-        <label><input type="radio" name="unite" value="4h"><span>4 h</span></label>
-        <label><input type="radio" name="unite" value="1d"><span>1 j</span></label>
+        <label><input type="radio" name="unite" value="1h"><span>1h</span></label>
+        <label><input type="radio" name="unite" value="4h"><span>4h</span></label>
+        <label><input type="radio" name="unite" value="1d"><span>1j</span></label>
         <label><input type="radio" name="unite" value="1w"><span>1 sem</span></label>
         <label><input type="radio" name="unite" value="1M"><span>1 mois</span></label></div>
       <div class="legende"><span><i style="background:var(--ema20)"></i>EMA 20</span><span><i style="background:var(--ema50)"></i>50</span></div>
-      <div class="droite"><button class="outil" id="moins" aria-label="Voir plus de bougies" title="Voir plus de bougies">−</button><button class="outil" id="plus" aria-label="Voir moins de bougies" title="Voir moins de bougies">+</button><button class="outil" id="voirTendance" aria-pressed="true" title="Afficher ou masquer les lignes de tendance">Tendance</button><button class="outil" id="voirGrand" aria-pressed="false" title="Agrandir ou réduire le graphique (touche G)">Agrandir</button><button class="outil" id="voirTableau" aria-pressed="false">Tableau</button></div>
+      <div class="droite"><button class="outil" id="moins" aria-label="Voir plus de bougies" title="Voir plus de bougies">−</button><button class="outil" id="plus" aria-label="Voir moins de bougies" title="Voir moins de bougies">+</button><button class="outil" id="voirTendance" aria-pressed="true" title="Afficher ou masquer les lignes de tendance">Tendance</button><button class="outil" id="voirCles" aria-pressed="true" aria-label="Supports et résistances" title="Afficher ou masquer les supports (S) et les résistances (R)">S/R</button><button class="outil" id="voirGrand" aria-pressed="false" title="Agrandir ou réduire le graphique (touche G)">Agrandir</button><button class="outil" id="voirTableau" aria-pressed="false">Tableau</button></div>
     </div>
     <div id="cadre"><div id="graphique" tabindex="0" role="img"></div><div id="lecture"></div><div id="trait"></div><div id="hors"></div>
       <div id="tableau" hidden><table><thead><tr><th>Date</th><th>Ouverture</th><th>Haut</th><th>Bas</th><th>Clôture</th></tr></thead><tbody id="bougies"></tbody></table></div></div>
@@ -238,6 +240,7 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
         <label><input type="radio" name="sens" value="-1"><span>▼ Vente</span></label></div>
       <p class="note" id="nonValide" hidden></p>
       <table><tbody id="niveaux"></tbody></table>
+      <h2>Supports et résistances</h2><p id="clesTexte"></p><table><tbody id="cles"></tbody></table>
       <div id="blocOrdre"><h2>Ouverture du trade démo</h2>
         <div class="onglets" role="radiogroup" aria-label="Ouverture du trade démo">
           <label><input type="radio" name="ordre" value="limite"><span>Attendre l'entrée</span></label>
@@ -281,7 +284,7 @@ const date = (t, h) => new Date(t).toLocaleString("fr-FR", h ? {day: "numeric", 
 
 /* ---- choix, gardés d'une fois à l'autre ---- */
 const CLE = "analyse-crypto";
-const etat = {symbole: "BTCUSDT", mode: "spot", horizon: "moyen", unite: "4h", capital: "1000", risque: "1", lignes: "oui", grand: "non", ordre: "limite", levier: "3", mise: "", ajouts: []};
+const etat = {symbole: "BTCUSDT", mode: "spot", horizon: "moyen", unite: "4h", capital: "1000", risque: "1", lignes: "oui", cles: "oui", grand: "non", ordre: "limite", levier: "3", mise: "", ajouts: []};
 try { const s = JSON.parse(localStorage.getItem(CLE)); for (const k in etat) if (s && typeof s[k] === typeof etat[k]) etat[k] = s[k]; } catch {}
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch {} };
 const cocher = () => { for (const n of ["mode", "horizon", "unite", "ordre"]) for (const r of document.getElementsByName(n)) r.checked = r.value === etat[n]; };
@@ -433,7 +436,8 @@ function afficher(d) {
   $("rsiTexte").textContent = a.rsi >= 70 ? "hausse très forte" : a.rsi <= 30 ? "baisse très forte" : "zone normale";
   $("vol").textContent = nb(a.atr / a.prix * 100, 1) + " %";
   $("funding").textContent = a.contexte ? `Funding ${nb(a.contexte.funding_pct, 4)} %` : "";
-  for (const k of ["resistances", "supports"]) $(k).replaceChildren(...(a[k].length ? a[k].map(prix) : ["–"]).map(t => el("span", t)));
+  afficherCles(a);
+  for (const k of ["resistances", "supports"]) $(k).replaceChildren(...(a.niveaux_cles[k].length ? a.niveaux_cles[k].map(n => prix(n.prix)) : ["–"]).map(t => el("span", t)));
   const e = d.preuve; $("blocPreuve").hidden = !e; $("fiable").textContent = "";
   if (e) {
     const v = e.ic95[0] > 0 ? "Positif sur cet échantillon, sans garantie." : e.ic95[1] < 0 ? "La méthode a perdu de l'argent." : "Aucun avantage démontré.";
@@ -570,6 +574,19 @@ function f(nom, at, texte) { const e = document.createElementNS(NS, nom); for (c
 let nombre = 110, decalage = 0, pointe = null, geo = null;
 function ema(v, n) { const k = 2 / (n + 1), r = []; let m = 0; v.forEach((x, i) => { if (i < n) { m += x / n; r.push(i === n - 1 ? m : null); } else { m += k * (x - m); r.push(m); } }); return r; }
 function pasRond(e) { const p = 10 ** Math.floor(Math.log10(e)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= e); }
+/* Supports (S) et résistances (R), du plus proche au plus loin. */
+const lesCles = a => [...a.niveaux_cles.resistances.map((n, i) => ({...n, nom: "R" + (i + 1)})).reverse(), ...a.niveaux_cles.supports.map((n, i) => ({...n, nom: "S" + (i + 1)}))];
+function afficherCles(a) {
+  const {supports: [s], resistances: [r]} = a.niveaux_cles, l = lesCles(a), i = a.niveaux_cles.resistances.length;
+  $("clesTexte").textContent = s && r && s.tout_pres && r.tout_pres ? "Le prix est coincé entre un support et une résistance très proches : mieux vaut attendre qu'il en sorte."
+    : r && r.tout_pres ? "Le prix est juste sous une résistance : la hausse peut être freinée ici."
+    : s && s.tout_pres ? "Le prix est juste au-dessus d'un support : la baisse peut être freinée ici."
+    : s && r ? "Le prix est entre le support S1 et la résistance R1, à distance des deux."
+    : r ? "Aucun support connu sous le prix." : s ? "Aucune résistance connue au-dessus du prix." : "Aucun niveau trouvé.";
+  const rang = (...c) => { const t = el("tr"); t.append(...c.map(x => el("td", x))); return t; };
+  const t = l.map(n => { const q = rang(n.nom, prix(n.prix), `${Math.abs(n.distance_pct) < .05 ? "" : n.distance_pct < 0 ? "−" : "+"}${nb(Math.abs(n.distance_pct), 1)} %`, n.force); q.title = `${n.contacts} contact${n.contacts > 1 ? "s" : ""}${n.majeur ? ", visible aussi sur la grande unité de temps" : ""}`; return q; });
+  const ici = rang("Prix", prix(a.prix), "", ""); ici.className = "ici"; t.splice(i, 0, ici); $("cles").replaceChildren(...t);
+}
 /* Lignes de tendance : les deux derniers sommets et creux utilisés par la décision, prolongés jusqu'à maintenant. */
 function lignesTendance(a, tout, duree) {
   if (!a || etat.lignes !== "oui" || !courant.duree_tendance) return [];
@@ -594,12 +611,13 @@ function dessiner() {
   const fin = tout.length - decalage, deb = fin - vus, b = tout.slice(deb, fin), direct = d.direct ?? tout.at(-1)[4];
   let niv = [{v: direct, t: "Prix", c: "var(--ink)", plein: 1}];
   if (p) niv.push({v: p.zone_entree[0], v2: p.zone_entree[1], t: "Entrée", c: "var(--accent)"}, {v: p.stop, t: "Stop", c: "var(--baisse)", tiret: sc ? "2 4" : "6 4"}, ...p.objectifs.map((o, i) => ({v: o.prix, t: "Sortie " + (i + 1), c: "var(--hausse)", tiret: sc ? "2 4" : "6 4"})));
-  else if (a) niv.push(...a.resistances.slice(0, 2).map(v => ({v, t: "Rés.", c: "var(--ink2)", tiret: "2 4"})), ...a.supports.slice(0, 2).map(v => ({v, t: "Sup.", c: "var(--ink2)", tiret: "2 4"})));
   let mi = Math.min(...b.map(x => x[3])), ma = Math.max(...b.map(x => x[2])); const e0 = ma - mi, bo = [mi - e0 * .6, ma + e0 * .6];
   const dehors = niv.filter(n => n.v < bo[0] || n.v > bo[1]);
   niv = niv.filter(n => !dehors.includes(n));
   $("hors").textContent = (sc ? "Scénario non validé. " : "") + (dehors.length ? "Hors écran : " + dehors.map(n => `${n.v > ma ? "↑" : "↓"} ${n.t} ${prix(n.v)}`).join(" · ") : "");
   for (const n of niv) { mi = Math.min(mi, n.v); ma = Math.max(ma, n.v2 || n.v); }
+  const cles = a && etat.cles === "oui" ? lesCles(a) : [];
+  for (const n of cles) if (/1/.test(n.nom) && n.prix > bo[0] && n.prix < bo[1]) { mi = Math.min(mi, n.prix); ma = Math.max(ma, n.prix); }
   const mg = (ma - mi) * .05 || ma * .01; mi -= mg; ma += mg;
   const milieu = n => n.v2 ? (n.v + n.v2) / 2 : n.v, txt = n => `${n.t} ${prix(milieu(n))}`;
   const G = 14 + 6.9 * Math.max(9, ...niv.map(n => txt(n).length)), W = L - G, ph = H - 24, bas = ph * .84;
@@ -639,11 +657,18 @@ function dessiner() {
     $("trait").className = {haussière: "up", baissière: "down"}[a.tendance] || "";
     $("trait").replaceChildren(`${{haussière: "▲ Tendance haussière", baissière: "▼ Tendance baissière", neutre: "Tendance neutre"}[a.tendance]} (${UNITES[courant.unites[0]]}) `, el("small", mots + (tr.length && !tr.some(visible) ? ". Lignes hors écran : choisissez une unité plus grande." : "")));
   } else $("trait").replaceChildren();
+  let libre = -99; const puces = [];
+  for (const n of cles.filter(n => n.prix >= mi && n.prix <= ma)) {
+    const yy = y(n.prix), t = W < 420 ? n.nom : `${n.nom} ${prix(n.prix)}`, l = 12 + 6.6 * t.length, py = Math.max(yy, libre + 17), gx = py < 62 ? W - l - 8 : 6; libre = py;
+    ajoute(f("line", {class: "cle", x1: 0, x2: W, y1: yy, y2: yy, stroke: "var(--ink2)", "stroke-width": {fort: 2, moyen: 1.2, faible: .7}[n.force], opacity: .75}));
+    puces.push(f("rect", {x: gx, y: py - 8, width: l, height: 16, rx: 3, fill: "var(--carte)", stroke: "var(--ink2)", "stroke-width": n.force === "fort" ? 1.6 : .7}), f("text", {x: gx + 6, y: py + 4, fill: "var(--ink)", "font-weight": n.force === "fort" ? 650 : 400}, t));
+  }
   for (const n of et) {
     if (!n.v2) ajoute(f("line", {x1: 0, x2: W, y1: n.yy, y2: n.yy, stroke: n.c, "stroke-dasharray": n.tiret || "1 3", "stroke-width": 1.2}));
     ajoute(f("path", {d: `M${W - 4} ${n.yy}L${W + 3} ${n.pos}`, stroke: n.c}), f("rect", {x: W + 3, y: n.pos - 9, width: G - 5, height: 18, rx: 3, fill: n.plein ? "var(--ink)" : "var(--relief)", stroke: n.c}),
       f("text", {x: W + 8, y: n.pos + 4, fill: n.plein ? "var(--fond)" : "var(--ink)", "font-weight": n.plein ? 650 : 400}, txt(n)));
   }
+  ajoute(...puces);
   const cv = f("line", {y1: 0, y2: ph, stroke: "var(--ink2)", "stroke-dasharray": "3 3", visibility: "hidden"}); ajoute(cv);
   boite.replaceChildren(svg);
   boite.setAttribute("aria-label", `Bougies de ${UNITES[d.unite]}, ${court(d.symbole)}. ${niv.map(txt).join(", ")}. Flèches pour lire chaque bougie.`);
@@ -689,6 +714,8 @@ document.addEventListener("keydown", e => {
 });
 if (etat.grand === "oui") agrandir(true);
 $("voirTendance").setAttribute("aria-pressed", etat.lignes === "oui");
+$("voirCles").setAttribute("aria-pressed", etat.cles === "oui");
+$("voirCles").onclick = () => { etat.cles = etat.cles === "oui" ? "non" : "oui"; $("voirCles").setAttribute("aria-pressed", etat.cles === "oui"); garder(); dessiner(); };
 $("voirTendance").onclick = () => { etat.lignes = etat.lignes === "oui" ? "non" : "oui"; $("voirTendance").setAttribute("aria-pressed", etat.lignes === "oui"); garder(); dessiner(); };
 $("voirTableau").onclick = () => { const v = $("tableau").hidden; $("tableau").hidden = !v; $("voirTableau").setAttribute("aria-pressed", v); remplirTableau(); };
 $("recherche").onsubmit = e => { e.preventDefault(); let s = $("cherche").value.toUpperCase().replace(/[\/\-_\s]/g, ""); if (!s) return; if (!s.endsWith("USDT")) s += "USDT"; $("cherche").value = ""; fermerDemo(); if (!$("scan").hidden) fermerScan(); choisir({symbole: s}); };
