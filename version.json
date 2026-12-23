@@ -1,9 +1,10 @@
 {
-  "version": "1.13.0",
-  "fichier": "analyse-crypto-1.13.0.zip",
-  "sha256": "43d50b39b8709c29e9837e688147ccfbca346cad40cce268c058bceb3dd1d543",
+  "version": "1.14.0",
+  "fichier": "analyse-crypto-1.14.0.zip",
+  "sha256": "f07391c5d1ac83768c46560333c8436c5f09ca0b3e37ee14febb1b353b3653c0",
   "notes": [
-    "Supports (S) et résistances (R) tracés sur le graphique et détaillés dans l'analyse : prix, distance et solidité.",
-    "Nouveau bouton « S/R » pour les afficher ou les masquer."
+    "Quatre stratégies au choix : Repli, Cassure, Croisement et Rebond, chacune avec sa propre analyse.",
+    "Recherche d'opportunités et compte démo avec les stratégies de votre choix.",
+    "Résultats passés mesurés et affichés pour chaque stratégie."
   ]
 }

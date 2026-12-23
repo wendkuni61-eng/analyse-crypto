@@ -4,6 +4,7 @@
 utiliser exactement le même calcul que l'application.
 """
 from .indicateurs import atr, ema, pivots, pivots_dates, regrouper_niveaux, rsi
+from .strategies import CONTRAIRE, REGLES, reperes
 
 # horizon -> (unité de temps de la tendance, unité de temps de l'entrée)
 HORIZONS = {"court": ("4h", "1h"), "moyen": ("1d", "4h"), "long": ("1w", "1d")}
@@ -134,45 +135,85 @@ def niveaux_cles(niveaux, proches, majeurs, prix, ecart, nombre=3):
     return resultat
 
 
-def analyser(bougies_tendance, bougies_entree, prix, mode, config, contexte=None,
-             avec_scenarios=False):
+def preparer(bougies_tendance, bougies_entree):
+    """Tout ce qui ne dépend ni du prix actuel, ni du mode, ni de la stratégie."""
     for b in (bougies_tendance, bougies_entree):
         if len(b) < MIN_BOUGIES:
             raise ValueError(f"Historique trop court : {len(b)} bougies, minimum {MIN_BOUGIES}")
-
     sens, raisons = tendance(bougies_tendance)
     volatilite = atr(bougies_entree)
-    force = rsi([b.cloture for b in bougies_entree])
-
+    clotures = [b.cloture for b in bougies_entree]
     s1, c1 = pivots(bougies_entree)
     # Les deux derniers sommets et creux : ceux que compare `tendance`, tracés sur le graphique.
     sommets, creux = pivots_dates(bougies_tendance)
     s2, c2 = [p for _, p in sommets], [p for _, p in creux]
     proches = regrouper_niveaux(s1 + c1, volatilite / 2)
     majeurs = regrouper_niveaux(s2 + c2, volatilite / 2)
-    niveaux = sorted({n for n, _ in proches + majeurs})
-    # Objectifs : niveaux de la grande unité de temps, ou touchés plusieurs fois.
-    solides = sorted({n for n, _ in majeurs} | {n for n, c in proches if c >= 2})
-
-    resultat = {
-        "mode": mode, "prix": prix, "tendance": sens, "raisons": raisons,
+    return {
+        "sens": sens, "raisons": raisons, "volatilite": volatilite, "rsi": rsi(clotures),
         "lignes": {"sommets": sommets[-2:], "creux": creux[-2:]},
+        "proches": proches, "majeurs": majeurs,
+        "niveaux": sorted({n for n, _ in proches + majeurs}),
+        # Objectifs : niveaux de la grande unité de temps, ou touchés plusieurs fois.
+        "solides": sorted({n for n, _ in majeurs} | {n for n, c in proches if c >= 2}),
+        "derniere": bougies_entree[-1], "reperes": reperes(bougies_entree, clotures),
+    }
+
+
+def analyser(bougies_tendance, bougies_entree, prix, mode, config, contexte=None,
+             avec_scenarios=False, strategie="repli", base=None):
+    """`base` : résultat de `preparer`, pour comparer plusieurs stratégies sans tout recalculer."""
+    base = base or preparer(bougies_tendance, bougies_entree)
+    sens, volatilite, force = base["sens"], base["volatilite"], base["rsi"]
+    niveaux, solides = base["niveaux"], base["solides"]
+    resultat = {
+        "strategie": strategie, "mode": mode, "prix": prix, "tendance": sens,
+        "raisons": base["raisons"], "lignes": base["lignes"],
         "rsi": force, "atr": volatilite, "contexte": contexte,
         "supports": [n for n in niveaux if n < prix][-3:][::-1],
         "resistances": [n for n in niveaux if n > prix][:3],
-        "niveaux_cles": niveaux_cles(niveaux, proches, majeurs, prix, volatilite / 2),
+        "niveaux_cles": niveaux_cles(niveaux, base["proches"], base["majeurs"], prix, volatilite / 2),
         "decision": "pas de trade", "motif": None, "plan": None, "avertissements": [],
-        "scenarios": [],
+        "scenarios": [], "criteres": [],
+        "couloir": [base["reperes"]["bas"], base["reperes"]["haut"]] if strategie == "cassure" else None,
     }
-
-    if abs(prix - bougies_entree[-1].cloture) > 1.5 * volatilite:
+    if abs(prix - base["derniere"].cloture) > 1.5 * volatilite:
         resultat["avertissements"].append(
             "Mouvement brusque en cours : la tendance et le RSI n'en tiennent pas encore compte. "
             "Attendre la clôture de la bougie.")
+    suite = _repli if strategie == "repli" else _signal
+    s, plan, motif = suite(resultat, base, prix, mode, config, avec_scenarios, strategie)
+    if motif:
+        resultat["motif"] = motif
+        return resultat
 
-    def scenarios():
-        """Niveaux à surveiller quand les règles ne sont pas remplies. Ce ne sont pas des signaux."""
-        liste = []
+    resultat["scenarios"] = []
+    entree = plan["entree_reference"]
+    resultat["decision"] = "achat (long)" if s == 1 else "vente (short)"
+    resultat["plan"] = {**plan, **dimensionner(entree, plan["stop"], mode, config)}
+    alertes = resultat["avertissements"]
+    if s * (prix - entree) > 0:
+        alertes.append("Le prix n'est pas encore dans la zone : attendre, ne pas courir après.")
+    if strategie != "rebond" and ((s == 1 and force > 70) or (s == -1 and force < 30)):
+        alertes.append("RSI extrême : le mouvement est peut-être déjà bien avancé.")
+    if contexte and s * contexte["funding_pct"] > 0.05:
+        alertes.append("Funding élevé : garder cette position coûte cher.")
+    return resultat
+
+
+def _critere(texte, ok):
+    return {"texte": texte, "ok": ok}
+
+
+def _minimum(config):
+    return f"Premier gain d'au moins {config['ratio_minimum']:g} fois le risque".replace(".", ",")
+
+
+def _repli(resultat, base, prix, mode, config, avec_scenarios, _):
+    """Entrée sur un repli vers un niveau, dans le sens de la grande tendance."""
+    sens, volatilite = base["sens"], base["volatilite"]
+    niveaux, solides = base["niveaux"], base["solides"]
+    if avec_scenarios:  # niveaux à surveiller si les règles ne sont pas remplies, pas des signaux
         for s in (1, -1) if mode == "futures" else (1,):
             plan, _ = construire_plan(s, prix, niveaux, solides, volatilite, mode, config)
             if not plan:
@@ -186,35 +227,52 @@ def analyser(bougies_tendance, bougies_entree, prix, mode, config, contexte=None
                 reserves.append("le gain visé est trop faible pour le risque")
             if s * (prix - plan["entree_reference"]) > (DISTANCE_MAX_ATR - 0.5) * volatilite:
                 reserves.append("le prix est encore loin de l'entrée")
-            liste.append({"sens": s, "plan": plan, "reserves": reserves})
-        return liste
+            resultat["scenarios"].append({"sens": s, "plan": plan, "reserves": reserves})
 
-    def refuser(motif):
-        resultat["motif"] = motif
-        if avec_scenarios:
-            resultat["scenarios"] = scenarios()
-        return resultat
+    s = {"haussière": 1, "baissière": -1, "neutre": 0}[sens]
+    possible = s == 1 or (s == -1 and mode == "futures")
+    plan = motif = faible = None
+    if possible:
+        plan, motif = construire_plan(s, prix, niveaux, solides, volatilite, mode, config,
+                                      DISTANCE_MAX_ATR * volatilite)
+        faible = plan and gain_insuffisant(plan, config)
+    resultat["criteres"] = [
+        _critere("Grande tendance haussière" if mode == "spot" else "Grande tendance nette", possible),
+        _critere("Niveau d'appui proche du prix", plan is not None if possible else None),
+        _critere(_minimum(config), not faible if plan else None)]
+    if not s:
+        return s, None, "La tendance n'est pas assez nette."
+    if not possible:
+        return s, None, "Tendance baissière : en spot, on ne peut pas profiter de la baisse."
+    return s, plan, motif or faible
 
-    if sens == "neutre":
-        return refuser("La tendance n'est pas assez nette.")
-    if sens == "baissière" and mode == "spot":
-        return refuser("Tendance baissière : en spot, on ne peut pas profiter de la baisse.")
 
-    s = 1 if sens == "haussière" else -1  # 1 = achat, -1 = vente
-    plan, motif = construire_plan(s, prix, niveaux, solides, volatilite, mode, config,
-                                  DISTANCE_MAX_ATR * volatilite)
-    motif = motif or gain_insuffisant(plan, config)
-    if motif:
-        return refuser(motif)
-
-    entree = plan["entree_reference"]
-    resultat["decision"] = "achat (long)" if s == 1 else "vente (short)"
-    resultat["plan"] = {**plan, **dimensionner(entree, plan["stop"], mode, config)}
-    alertes = resultat["avertissements"]
-    if s * (prix - entree) > 0:
-        alertes.append("Le prix n'est pas encore dans la zone : attendre, ne pas courir après.")
-    if (s == 1 and force > 70) or (s == -1 and force < 30):
-        alertes.append("RSI extrême : le mouvement est peut-être déjà bien avancé.")
-    if contexte and s * contexte["funding_pct"] > 0.05:
-        alertes.append("Funding élevé : garder cette position coûte cher.")
-    return resultat
+def _signal(resultat, base, prix, mode, config, avec_scenarios, strategie):
+    """Stratégies à signal : l'entrée est la clôture qui a donné le signal."""
+    v, sens = base["volatilite"], base["sens"]
+    s, motif, criteres, plan, attente = REGLES[strategie](
+        base["reperes"], base["derniere"], base["rsi"], v, mode, config)
+    opposee = s and sens == CONTRAIRE[s]
+    faible = plan and gain_insuffisant(plan, config)
+    resultat["criteres"] = [_critere(*c) for c in criteres] + [
+        _critere("Grande tendance non opposée", not opposee if s else None),
+        _critere(_minimum(config), not faible if plan else None)]
+    if avec_scenarios:
+        for d, (p, texte) in attente.items():
+            if p and (d == 1 or mode == "futures"):
+                reserves = [texte] + (["c'est contre la grande tendance"] if sens == CONTRAIRE[d] else [])
+                # L'entrée dépend d'une clôture à venir : ce plan ne peut pas devenir un ordre.
+                resultat["scenarios"].append(
+                    {"sens": d, "plan": p, "reserves": reserves, "a_attendre": True})
+    if not motif and s == -1 and mode == "spot":
+        motif = "Signal de vente : en spot, on ne peut pas profiter de la baisse."
+    if not motif and opposee:
+        motif = "Signal contre la grande tendance."
+    if not motif and not plan:
+        motif = "Aucun objectif réaliste."
+    motif = motif or faible
+    if not motif and s * (prix - plan["stop"]) <= 0:
+        motif = "Signal annulé : le prix a déjà dépassé le stop."
+    if not motif and s * (prix - plan["entree_reference"]) > v:
+        motif = "Trop tard : le prix s'est déjà éloigné du signal."
+    return s, plan, motif

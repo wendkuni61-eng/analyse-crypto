@@ -16,7 +16,8 @@ from .backtest import Position, intervalle_confiance
 from .donnees import DUREES, HEURE, MINUTE, ErreurDonnees, normaliser_symbole
 from .indicateurs import Bougie
 from .moteur import HORIZONS, dimensionner
-from .service import analyser_crypto, lire_config
+from .service import analyser_strategies, lire_config
+from .strategies import STRATEGIES
 
 BOUGIES_VALIDITE = 10  # durée de vie d'un ordre manuel, en bougies d'entrée
 TAILLE_MINIMUM = 10  # dollars
@@ -56,12 +57,16 @@ class Demo:
         if fichier.exists():
             try:
                 self.etat = json.loads(fichier.read_text(encoding="utf-8"))
+                # Avant la version 1.14, il n'y avait qu'une stratégie.
+                self.etat["auto"].setdefault("strategies", ["repli"])
+                for t in self.etat["trades"]:
+                    t.setdefault("strategie", "repli")
             except ValueError:  # fichier abîmé : gardé de côté, jamais effacé
                 os.replace(fichier, fichier.with_suffix(".abime.json"))
 
     def _neuf(self, capital):
         return {"capital_initial": capital, "debut": self.horloge(), "numero": 0, "trades": [],
-                "auto": {"actif": False, "mode": "spot", "symboles": [], "risque": 1.0,
+                "auto": {"actif": False, "mode": "spot", "symboles": [], "risque": 1.0, "strategies": ["repli"],
                          "scans": {}}}
 
     def _enregistrer(self):
@@ -79,12 +84,13 @@ class Demo:
                       for t in self.etat["trades"] if t["statut"] in ("attente", "ouvert"))
         return self.solde() - engagee
 
-    def _actif(self, symbole, mode, horizon):
+    def _actif(self, symbole, mode, horizon, strategie):
         return next((t for t in self.etat["trades"] if t["statut"] in ("attente", "ouvert")
-                     and (t["symbole"], t["mode"], t["horizon"]) == (symbole, mode, horizon)), None)
+                     and (t["symbole"], t["mode"], t["horizon"], t["strategie"])
+                     == (symbole, mode, horizon, strategie)), None)
 
     def _creer(self, symbole, mode, horizon, sens, plan, risque, valide, origine, expire,
-               levier=None, mise=None):
+               levier=None, mise=None, strategie="repli"):
         """Sans `levier`, le levier prudent du moteur. Sans `mise`, la taille suit le risque."""
         config = {**lire_config(), "capital": self.solde(), "risque_pct": risque}
         if config["capital"] <= 0:
@@ -111,7 +117,7 @@ class Demo:
         self.etat["numero"] += 1
         trade = {
             "id": self.etat["numero"], "symbole": symbole, "mode": mode, "horizon": horizon,
-            "sens": sens, "valide": valide, "origine": origine, "statut": "attente",
+            "strategie": strategie, "sens": sens, "valide": valide, "origine": origine, "statut": "attente",
             "cree": maintenant, "expire": expire,
             "suivi": debut_bougie(maintenant, MINUTE) + MINUTE,
             "entree_reference": plan["entree_reference"], "zone_entree": plan["zone_entree"],
@@ -126,25 +132,31 @@ class Demo:
         return trade
 
     # ---- actions de l'utilisateur ----
-    def ordre(self, symbole, mode, horizon, sens, risque, levier=None, mise=None, marche=False):
+    def ordre(self, symbole, mode, horizon, sens, risque, levier=None, mise=None, marche=False,
+              strategie="repli"):
         """Ordre manuel. Les niveaux sont recalculés ici, pas repris de l'écran.
 
         `marche` ouvre la position tout de suite au prix du moment, au lieu d'attendre l'entrée.
         """
         symbole = normaliser_symbole(symbole)
-        if mode not in ("spot", "futures") or horizon not in HORIZONS or sens not in (1, -1):
+        if mode not in ("spot", "futures") or horizon not in HORIZONS or sens not in (1, -1) \
+                or strategie not in STRATEGIES:
             raise ValueError("Demande invalide.")
-        if self._actif(symbole, mode, horizon):
-            raise ValueError("Un trade démo est déjà en cours sur cette crypto et cet horizon.")
+        deja = "Un trade démo est déjà en cours sur cette crypto, avec cet horizon et cette stratégie."
+        if self._actif(symbole, mode, horizon, strategie):
+            raise ValueError(deja)
         config = lire_config()
-        prix, analyses = analyser_crypto(self.source, symbole, mode, config, (horizon,), True)
-        a = analyses[horizon]
+        prix, analyses = analyser_strategies(self.source, symbole, mode, config, (horizon,),
+                                             (strategie,), True)
+        a = analyses[strategie, horizon]
         if isinstance(a, str):
             raise ValueError(a)
         valide = a["plan"] is not None
         if valide:
             sens, plan = (1 if "long" in a["decision"] else -1), a["plan"]
         else:
+            if any(x.get("a_attendre") for x in a["scenarios"]):
+                raise ValueError("Cette stratégie n'a pas encore donné de signal : attendez-le.")
             plan = next((x["plan"] for x in a["scenarios"] if x["sens"] == sens), None)
             if not plan:
                 raise ValueError("Aucun niveau à essayer dans ce sens.")
@@ -152,11 +164,11 @@ class Demo:
             plan, valide = plan_au_marche(plan, prix, sens, config), False
         duree = DUREES[HORIZONS[horizon][1]]
         with self.verrou:
-            if self._actif(symbole, mode, horizon):
-                raise ValueError("Un trade démo est déjà en cours sur cette crypto et cet horizon.")
+            if self._actif(symbole, mode, horizon, strategie):
+                raise ValueError(deja)
             t = self._creer(symbole, mode, horizon, sens, plan, risque, valide, "manuel",
                             debut_bougie(self.horloge(), duree) + (BOUGIES_VALIDITE + 1) * duree,
-                            levier, mise)
+                            levier, mise, strategie)
             t["marche"] = marche
             if marche:
                 x = plan["entree_reference"]
@@ -182,17 +194,20 @@ class Demo:
                     self._terminer(t, "annule", "annulé à la main", self.horloge())
                 self._enregistrer()
 
-    def regler_auto(self, actif, mode, symboles, risque):
-        if mode not in ("spot", "futures") or not 0 < len(symboles) <= 30:
+    def regler_auto(self, actif, mode, symboles, risque, strategies=("repli",)):
+        if mode not in ("spot", "futures") or not 0 < len(symboles) <= 30 \
+                or (actif and not strategies):
             raise ValueError("Demande invalide.")
         symboles = [normaliser_symbole(s) for s in symboles]
         with self.verrou:
             auto = self.etat["auto"]
-            if actif and (not auto["actif"] or auto["mode"] != mode):
+            if actif and (not auto["actif"] or auto["mode"] != mode
+                          or set(strategies) - set(auto["strategies"])):
                 auto["scans"] = {}  # premier passage tout de suite
-            auto.update(actif=bool(actif), mode=mode, symboles=symboles, risque=risque)
-            if not actif:
-                for t in self.etat["trades"]:
+            auto.update(actif=bool(actif), mode=mode, symboles=symboles, risque=risque,
+                        strategies=[s for s in STRATEGIES if s in strategies])
+            for t in self.etat["trades"]:
+                if not actif or t["strategie"] not in strategies:
                     if t["statut"] == "attente" and t["origine"] == "auto":
                         self._terminer(t, "annule", "stratégie arrêtée", self.horloge())
             self._enregistrer()
@@ -308,23 +323,24 @@ class Demo:
         reussis, derniere = 0, None
         for symbole in auto["symboles"]:
             try:
-                _, analyses = analyser_crypto(self.source, symbole, auto["mode"], lire_config(),
-                                              tuple(a_faire))
+                _, analyses = analyser_strategies(self.source, symbole, auto["mode"], lire_config(),
+                                                  tuple(a_faire), tuple(auto["strategies"]))
             except ErreurDonnees as e:
                 derniere = e
                 continue
             reussis += 1
             with self.verrou:
-                if not self.etat["auto"]["actif"] or self.etat["auto"]["mode"] != auto["mode"]:
+                if not self.etat["auto"]["actif"] or any(
+                        self.etat["auto"][k] != auto[k] for k in ("mode", "strategies")):
                     return
-                for h, a in analyses.items():
-                    if isinstance(a, str) or not a["plan"] or self._actif(symbole, auto["mode"], h):
+                for (st, h), a in analyses.items():
+                    if isinstance(a, str) or not a["plan"] or self._actif(symbole, auto["mode"], h, st):
                         continue
                     duree = DUREES[HORIZONS[h][1]]
                     try:
                         self._creer(symbole, auto["mode"], h, 1 if "long" in a["decision"] else -1,
                                     a["plan"], auto["risque"], True, "auto",
-                                    debut_bougie(maintenant, duree) + duree)
+                                    debut_bougie(maintenant, duree) + duree, strategie=st)
                     except ValueError as e:  # plus d'argent disponible
                         self.erreur = str(e)
         if not reussis and derniere:
@@ -409,7 +425,7 @@ class Demo:
         return {
             "capital_initial": etat["capital_initial"], "debut": etat["debut"],
             "valeur": solde + latent, "disponible": max(0, disponible),
-            "auto": {k: etat["auto"][k] for k in ("actif", "mode", "risque")}
+            "auto": {k: etat["auto"][k] for k in ("actif", "mode", "risque", "strategies")}
                     | {"cryptos": len(etat["auto"]["symboles"])},
             "erreur": self.erreur, "courbe": courbe,
             "en_cours": nettoyer(t for t in etat["trades"] if t["statut"] in ("attente", "ouvert")),
@@ -417,5 +433,8 @@ class Demo:
             "annules": sum(t["statut"] == "annule" for t in etat["trades"]),
             "strategie": bilan(strategie),
             "horizons": {h: bilan([t for t in strategie if t["horizon"] == h]) for h in HORIZONS},
+            "strategies": {s: {**bilan([t for t in strategie if t["strategie"] == s]), "horizons": {
+                h: bilan([t for t in strategie if (t["strategie"], t["horizon"]) == (s, h)])
+                for h in HORIZONS}} for s in STRATEGIES},
             "essais": bilan([t for t in fermes if not suivie(t)]),
         }

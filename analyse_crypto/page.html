@@ -150,6 +150,12 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 #voirGrand{color:var(--ink);border:1px solid #3a4452;padding:0 9px!important}
 /* supports et résistances */
 #cles td{padding-left:7px}#cles td:first-child{padding-left:0;white-space:nowrap}#cles .ici td{color:var(--ink);font-weight:650;background:var(--relief)}#clesTexte{margin:0 0 6px}
+/* stratégies */
+#strategies{display:grid;grid-template-columns:1fr 1fr;gap:6px}#strategies label{position:relative;display:block}#strategies input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+#strategies span{display:block;border:1px solid var(--trait);background:var(--relief);border-radius:7px;padding:6px 9px;font-weight:600}#strategies small{display:block;font-size:12px;font-weight:400;color:var(--ink2)}#strategies small.up{color:var(--hausse-txt)}#strategies small.down{color:var(--baisse-txt)}
+#strategies input:checked+span{border-color:var(--accent);background:#333d4a}#strategies input:focus-visible+span{outline:2px solid var(--accent)}#strategieTexte{margin:7px 0 0;font-size:13px;color:var(--ink2)}
+#criteres{list-style:none;margin:0;padding:0}#criteres li{display:flex;gap:8px;padding:3px 0}#criteres b{width:14px;flex:none}
+#autoChoix{flex-basis:100%!important;display:flex;flex-wrap:wrap;gap:6px 16px}#autoChoix label{display:flex;gap:6px;align-items:center;cursor:pointer}#autoChoix input{width:16px;height:16px;accent-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -201,7 +207,7 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 </main>
 <section id="scan" class="carte" aria-label="Scanner" hidden>
   <div class="outils"><h2 id="scanTitre">Opportunités</h2>
-    <div class="onglets" role="radiogroup" aria-label="Où chercher"><label><input type="radio" name="ou" value="marche" checked><span>Tout le marché</span></label><label><input type="radio" name="ou" value="liste"><span>Ma liste</span></label></div><span class="gris" id="scanEtat" role="status"></span>
+    <div class="onglets" role="radiogroup" aria-label="Où chercher"><label><input type="radio" name="ou" value="marche" checked><span>Tout le marché</span></label><label><input type="radio" name="ou" value="liste"><span>Ma liste</span></label></div><div class="onglets" role="radiogroup" aria-label="Stratégies à chercher"><label><input type="radio" name="avec" value="une" checked><span id="scanUne">Ma stratégie</span></label><label><input type="radio" name="avec" value="toutes"><span>Toutes</span></label></div><span class="gris" id="scanEtat" role="status"></span>
     <div class="droite"><button class="outil" id="rescan">Relancer</button><button class="outil" id="fermerScan">Fermer ×</button></div></div>
   <div id="barre"><i></i></div><div id="scanCorps"></div>
 </section>
@@ -211,9 +217,9 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
   <div id="demoCorps">
     <p class="note ko" id="demoErreur" role="alert" hidden></p>
     <div class="chiffres" id="demoChiffres"></div>
-    <div id="auto"><div><b id="autoTitre"></b><p id="autoTexte"></p></div><button class="bouton" id="autoBouton"></button></div>
+    <div id="auto"><div><b id="autoTitre"></b><p id="autoTexte"></p></div><button class="bouton" id="autoBouton"></button><div id="autoChoix" role="group" aria-label="Stratégies à tester"></div></div>
     <h2>Trades en cours</h2><div class="defile" id="demoCours"></div>
-    <h2>Résultat de la stratégie</h2><div id="demoBilan"></div>
+    <h2>Résultat des stratégies</h2><div id="demoBilan"></div>
     <h2>Trades terminés</h2><div class="defile" id="demoFermes"></div>
     <div id="remise"><label>Capital de départ ($)<input type="text" id="demoCapital" inputmode="decimal" value="1000"></label><button class="bouton sobre" id="remettre">Recommencer à zéro</button><span class="gris" id="remiseTexte"></span></div>
   </div>
@@ -222,6 +228,8 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
   <div class="onglets" role="radiogroup" aria-label="Mode">
     <label><input type="radio" name="mode" value="spot"><span>Spot</span></label>
     <label><input type="radio" name="mode" value="futures"><span>Futures</span></label></div>
+  <h2>Stratégie</h2>
+  <div id="strategies" role="radiogroup" aria-label="Stratégie"></div><p id="strategieTexte"></p>
   <h2>Horizon de l'analyse</h2>
   <div class="onglets" role="radiogroup" aria-label="Horizon de l'analyse">
     <label><input type="radio" name="horizon" value="court"><span>Court</span></label>
@@ -234,6 +242,7 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
   <div id="analyse" hidden>
     <div id="decision" aria-live="polite"><strong id="verdict"></strong><p id="motif"></p><p id="fiable" class="gris"></p></div>
     <ul class="alertes" id="alertes"></ul>
+    <h2>Ce que la stratégie vérifie</h2><ul id="criteres"></ul>
     <div id="blocNiveaux"><h2>Niveaux d'entrée et de sortie</h2>
       <div class="onglets" id="sens" role="radiogroup" aria-label="Sens du scénario" hidden>
         <label><input type="radio" name="sens" value="1"><span>▲ Achat</span></label>
@@ -284,10 +293,26 @@ const date = (t, h) => new Date(t).toLocaleString("fr-FR", h ? {day: "numeric", 
 
 /* ---- choix, gardés d'une fois à l'autre ---- */
 const CLE = "analyse-crypto";
-const etat = {symbole: "BTCUSDT", mode: "spot", horizon: "moyen", unite: "4h", capital: "1000", risque: "1", lignes: "oui", cles: "oui", grand: "non", ordre: "limite", levier: "3", mise: "", ajouts: []};
+const etat = {symbole: "BTCUSDT", mode: "spot", horizon: "moyen", strategie: "repli", auto: ["repli"], unite: "4h", capital: "1000", risque: "1", lignes: "oui", cles: "oui", grand: "non", ordre: "limite", levier: "3", mise: "", ajouts: []};
 try { const s = JSON.parse(localStorage.getItem(CLE)); for (const k in etat) if (s && typeof s[k] === typeof etat[k]) etat[k] = s[k]; } catch {}
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch {} };
 const cocher = () => { for (const n of ["mode", "horizon", "unite", "ordre"]) for (const r of document.getElementsByName(n)) r.checked = r.value === etat[n]; };
+
+/* ---- stratégies ---- */
+const STRATEGIES = {repli: "Repli", cassure: "Cassure", croisement: "Croisement", rebond: "Rebond"};
+if (!STRATEGIES[etat.strategie]) etat.strategie = "repli";
+etat.auto = etat.auto.filter(s => STRATEGIES[s]);
+function afficherStrategies(liste) {
+  if (!$("strategies").children.length) for (const s in STRATEGIES) {
+    const l = el("label"), i = el("input"), t = el("span", STRATEGIES[s]); i.type = "radio"; i.name = "strategie"; i.value = s; t.append(el("small", "…")); l.append(i, t); $("strategies").append(l);
+    i.onchange = () => choisir({strategie: s});
+  }
+  for (const i of document.getElementsByName("strategie")) {
+    i.checked = i.value === etat.strategie; const x = liste && liste.find(x => x.id === i.value), p = i.nextSibling.lastChild, d = x ? x.decision : "";
+    p.textContent = !x ? "…" : d.includes("long") ? "▲ Achat possible" : d.includes("short") ? "▼ Vente possible" : "Pas de trade"; p.className = d.includes("long") ? "up" : d.includes("short") ? "down" : "";
+    if (x) i.parentNode.title = x.resume; if (x && i.checked) $("strategieTexte").textContent = x.resume;
+  }
+}
 
 /* ---- marchés en direct ---- */
 let cours = {}, actif = null;
@@ -363,10 +388,10 @@ function afficherNiveaux(a) {
   $("blocNiveaux").hidden = false; $("sens").hidden = !sc || a.scenarios.length < 2; $("nonValide").hidden = !!a.plan;
   if (sc) for (const r of document.getElementsByName("sens")) r.checked = +r.value === sc.sens;
   if (!a.plan) {
-    const g = el("b", sc ? `Scénario ${sc.sens === 1 ? "d'achat" : "de vente"} non validé. ` : "Aucun niveau à proposer. ");
-    $("nonValide").replaceChildren(g, sc ? (sc.reserves.length ? sc.reserves.join(", ").replace(/^./, c => c.toUpperCase()) + ". " : "") + "Niveaux à surveiller, pas un signal." : "Le prix est hors des niveaux connus.");
+    const g = el("b", sc ? (sc.a_attendre ? `Pas encore de signal ${sc.sens === 1 ? "d'achat" : "de vente"} : ` : `Scénario ${sc.sens === 1 ? "d'achat" : "de vente"} non validé. `) : "Aucun niveau à proposer. ");
+    $("nonValide").replaceChildren(g, sc ? (sc.reserves.length ? (sc.a_attendre ? sc.reserves.join(". ").replace(/\. ./g, c => c.toUpperCase()) : sc.reserves.join(", ").replace(/^./, c => c.toUpperCase())) + ". " : "") + "Niveaux à surveiller, pas un signal." : a.strategie === "repli" ? "Le prix est hors des niveaux connus." : "Cette stratégie attend un nouveau signal.");
   }
-  $("essayer").hidden = !p; $("essaiEtat").hidden = true; afficherLevier();
+  $("essayer").hidden = !p || !!(sc && sc.a_attendre); $("essaiEtat").hidden = true; afficherLevier();
   if (!p) return;
   const ec = x => signe((x / p.entree_reference - 1) * 100, 1) + " %";
   const e = el("tr"), z = el("td", `${prix(p.zone_entree[0])} à ${prix(p.zone_entree[1])}`); z.colSpan = 2; e.append(el("td", "Entrée"), z); n.append(e);
@@ -377,8 +402,8 @@ function afficherNiveaux(a) {
 }
 /* Aperçu du trade démo à effet de levier ; le serveur refait le calcul au moment de l'ordre. */
 function afficherLevier() {
-  const a = courant && courant.analyse, sc = scenario(a), p = a && (a.plan || (sc && sc.plan)), futures = a && a.mode === "futures" && p;
-  $("blocLevier").hidden = !futures; $("blocOrdre").hidden = !p;
+  const a = courant && courant.analyse, sc = scenario(a), p = a && (a.plan || (sc && sc.plan)), futures = a && a.mode === "futures" && p && !(sc && sc.a_attendre);
+  $("blocLevier").hidden = !futures; $("blocOrdre").hidden = !p || !!(sc && sc.a_attendre);
   const auMarche = etat.ordre === "marche", o = $("ordreInfo"); let E = p && p.entree_reference, sorties = p ? p.objectifs : [];
   if (p) {
     const s = p.stop < E ? 1 : -1, fr = courant.reglages.frais_pct / 100; let trop = "";
@@ -419,8 +444,10 @@ function afficher(d) {
   $("heure").textContent = "Analyse de " + new Date(d.heure).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"}) + ". ";
   $("decision").className = !p ? "" : s === 1 ? "long" : "short";
   $("verdict").textContent = !p ? "Pas de trade" : s === 1 ? "▲ Achat possible (long)" : "▼ Vente possible (short)";
-  $("motif").textContent = a.motif || "Selon la méthode, à vérifier par vous-même.";
+  $("motif").textContent = a.motif || "Selon cette stratégie, à vérifier par vous-même.";
   $("alertes").replaceChildren(...a.avertissements.map(t => el("li", t))); $("alertes").hidden = !a.avertissements.length;
+  $("fiable").textContent = ""; afficherStrategies(d.strategies);
+  $("criteres").replaceChildren(...a.criteres.map(c => { const l = el("li"); l.append(el("b", c.ok ? "✓" : c.ok === false ? "✗" : "–", c.ok ? "up" : c.ok === false ? "down" : "gris"), el("span", c.texte + (c.ok === null ? " (sans objet pour l'instant)" : ""))); return l; }));
   $("plan").hidden = !p; afficherNiveaux(a); $("position").replaceChildren();
   if (p) {
     const t = $("position");
@@ -438,11 +465,11 @@ function afficher(d) {
   $("funding").textContent = a.contexte ? `Funding ${nb(a.contexte.funding_pct, 4)} %` : "";
   afficherCles(a);
   for (const k of ["resistances", "supports"]) $(k).replaceChildren(...(a.niveaux_cles[k].length ? a.niveaux_cles[k].map(n => prix(n.prix)) : ["–"]).map(t => el("span", t)));
-  const e = d.preuve; $("blocPreuve").hidden = !e; $("fiable").textContent = "";
+  const e = d.preuve; $("blocPreuve").hidden = !e;
   if (e) {
-    const v = e.ic95[0] > 0 ? "Positif sur cet échantillon, sans garantie." : e.ic95[1] < 0 ? "La méthode a perdu de l'argent." : "Aucun avantage démontré.";
+    const v = e.ic_strict[0] > 0 ? "Résultat positif, sans garantie pour la suite." : e.ic95[0] > 0 ? "Plutôt positif, mais le hasard peut suffire à l'expliquer." : e.ic95[1] < 0 ? "Cette stratégie a perdu de l'argent." : "Aucun avantage démontré.";
     $("fiable").textContent = "Tests passés : " + v[0].toLowerCase() + v.slice(1);
-    $("preuve").replaceChildren(el("strong", v), `${nb(e.gagnants_pct, 1)} % de trades gagnants sur ${nb(e.trades, 0)} simulés avec de vrais prix passés (${e.cryptos} cryptos). Résultat moyen : ${signe(e.r_moyen, 2)} fois le risque, incertitude de ${signe(e.ic95[0], 2)} à ${signe(e.ic95[1], 2)}.` + (a.mode === "futures" ? " Prix du spot, sans le funding." : ""));
+    $("preuve").replaceChildren(el("strong", v), `${nb(e.gagnants_pct, 1)} % de trades gagnants sur ${nb(e.trades, 0)} simulés avec de vrais prix passés (${e.cryptos} cryptos). Résultat moyen : ${signe(e.r_moyen, 2)} fois le risque, incertitude de ${signe(e.ic95[0], 2)} à ${signe(e.ic95[1], 2)}. Première moitié de la période : ${signe(e.moities[0], 2)}, seconde : ${signe(e.moities[1], 2)}.` + (a.mode === "futures" ? " Prix du spot, sans le funding." : ""));
   }
 }
 /* Les bougies affichées sont chargées à part : l'unité de temps ne change pas l'analyse. */
@@ -472,8 +499,8 @@ async function analyser(discret) {
   clearTimeout(minuteurAnalyse); const n = ++demande;
   if (!discret) { $("analyse").classList.add("attente"); }
   try {
-    const {symbole, mode, horizon, capital, risque} = etat;
-    const r = await fetch("/api/analyse?" + new URLSearchParams({symbole, mode, horizon, capital, risque}));
+    const {symbole, mode, horizon, strategie, capital, risque} = etat;
+    const r = await fetch("/api/analyse?" + new URLSearchParams({symbole, mode, horizon, strategie, capital, risque}));
     const d = await r.json(); if (n !== demande) return;
     if (!r.ok) throw new Error(d.erreur);
     courant = d; $("erreur").hidden = true; afficher(d); dessiner();
@@ -493,7 +520,7 @@ async function analyser(discret) {
   minuteurAnalyse = setTimeout(() => analyser(true), 60000);
 }
 for (const r of document.getElementsByName("sens")) r.onchange = () => { sensChoisi = +r.value; if (courant) { afficherNiveaux(courant.analyse); dessiner(); } };
-function choisir(c) { sensChoisi = null; Object.assign(etat, c); actif = etat.mode === "spot" ? cours[etat.symbole] || null : null; cocher(); majListe(); majTete(); prudence(); charger(); analyser(); suivre(); }
+function choisir(c) { sensChoisi = null; Object.assign(etat, c); afficherStrategies(); actif = etat.mode === "spot" ? cours[etat.symbole] || null : null; cocher(); majListe(); majTete(); prudence(); charger(); analyser(); suivre(); }
 // Au-delà de 2 % par trade, une série de pertes ordinaire entame gravement le capital.
 function prudence() {
   const r = parseFloat(etat.risque.replace(",", ".")), trop = r > 2 && r <= 10; $("prudence").hidden = !trop;
@@ -504,8 +531,8 @@ function prudence() {
 let scanTour = 0;
 const HOR = {court: "Court", moyen: "Moyen", long: "Long"};
 async function scannerListe() {
-  const n = ++scanTour, mode = etat.mode, marche = document.querySelector("[name=ou]:checked").value === "marche", trouves = [], refus = {}, rates = []; let faits = 0, total = 0, erreur = "", simule = false, liste = marche ? [] : symboles();
-  fermerDemo(); $("scan").hidden = false; $("centre").hidden = true; $("scanTitre").textContent = "Opportunités · " + (mode === "spot" ? "Spot" : "Futures");
+  const n = ++scanTour, mode = etat.mode, strategie = document.querySelector("[name=avec]:checked").value === "toutes" ? "toutes" : etat.strategie, marche = document.querySelector("[name=ou]:checked").value === "marche", trouves = [], refus = {}, rates = []; let faits = 0, total = 0, erreur = "", simule = false, liste = marche ? [] : symboles();
+  $("scanUne").textContent = STRATEGIES[etat.strategie]; fermerDemo(); $("scan").hidden = false; $("centre").hidden = true; $("scanTitre").textContent = "Opportunités · " + (mode === "spot" ? "Spot" : "Futures");
   $("rescan").disabled = true; $("scanCorps").classList.add("attente");
   const avance = () => { $("scanEtat").textContent = `${faits} / ${liste.length} cryptos…`; $("barre").firstChild.style.width = 100 * faits / (liste.length || 1) + "%"; };
   if (marche) {
@@ -520,11 +547,11 @@ async function scannerListe() {
     while (file.length && n === scanTour) {
       const s = file.shift();
       try {
-        const r = await fetch("/api/scanner?" + new URLSearchParams({symbole: s, mode})), d = await r.json();
+        const r = await fetch("/api/scanner?" + new URLSearchParams({symbole: s, mode, strategie})), d = await r.json();
         if (!r.ok) throw new Error(d.erreur);
         simule = d.source === "SIMULATION";
         for (const x of d.resultats) {
-          if (x.decision === "impossible") { rates.push(`${court(s)} (${x.horizon} terme, historique trop court)`); continue; }
+          if (x.decision === "impossible") { const m = `${court(s)} (${x.horizon} terme, historique trop court)`; if (!rates.includes(m)) rates.push(m); continue; }
           total++;
           if (x.motif) { const m = x.motif.split(/ :|\./)[0]; refus[m] = (refus[m] || 0) + 1; } else trouves.push({...x, s});
         }
@@ -548,21 +575,21 @@ async function scannerListe() {
     trouves.sort((a, b) => Math.abs(a.distance_pct) - Math.abs(b.distance_pct));
     corps.push(el("p", `${trouves.length} trade${trouves.length > 1 ? "s" : ""} possible${trouves.length > 1 ? "s, du plus proche au plus éloigné de sa zone d'entrée" : ""}. Cliquez sur une ligne pour voir le plan.`));
     const t = el("table"), h = el("thead"), tr = el("tr"), tb = el("tbody"), dv = el("div", undefined, "defile");
-    for (const c of ["Crypto", "Horizon", "Sens", "Zone d'entrée", "Position du prix", "Stop (perte)", "Sortie 1 (gain)", "Gain / risque"]) tr.append(el("th", c)); h.append(tr); t.append(h, tb); dv.append(t); corps.push(dv);
+    for (const c of ["Crypto", "Stratégie", "Sens", "Zone d'entrée", "Position du prix", "Stop", "Sortie 1", "Gain/risque", "Tests passés"]) tr.append(el("th", c)); h.append(tr); t.append(h, tb); dv.append(t); corps.push(dv);
     for (const x of trouves) {
       const l = el("tr"), b = el("button", court(x.s)), long = x.decision.includes("long"), c = el("td"); c.append(b); l.append(c);
-      l.append(el("td", HOR[x.horizon]), el("td", long ? "▲ Achat" : "▼ Vente", long ? "up" : "down"), el("td", `${prix(x.zone_entree[0])} à ${prix(x.zone_entree[1])}`),
-        el("td", (x.distance_pct ? `à ${nb(Math.abs(x.distance_pct), 1)} % de la zone` : "dans la zone") + (x.brusque ? " · mouvement brusque" : "")), el("td", prix(x.stop)), el("td", prix(x.objectif)), el("td", nb(x.ratio, 1)));
-      l.onclick = () => { fermerScan(); choisir({symbole: x.s, horizon: x.horizon, unite: ENTREE[x.horizon], mode}); }; tb.append(l);
+      l.append(el("td", `${STRATEGIES[x.strategie]} · ${HOR[x.horizon].toLowerCase()}`), el("td", long ? "▲ Achat" : "▼ Vente", long ? "up" : "down"), el("td", `${prix(x.zone_entree[0])} à ${prix(x.zone_entree[1])}`),
+        el("td", (x.distance_pct ? `à ${nb(Math.abs(x.distance_pct), 1)} % de la zone` : "dans la zone") + (x.brusque ? " · mouvement brusque" : "")), el("td", prix(x.stop)), el("td", prix(x.objectif)), el("td", nb(x.ratio, 1)), el("td", x.r_moyen == null ? "–" : signe(x.r_moyen, 2), x.r_moyen < 0 ? "down" : ""));
+      l.onclick = () => { fermerScan(); choisir({symbole: x.s, strategie: x.strategie, horizon: x.horizon, unite: ENTREE[x.horizon], mode}); }; tb.append(l);
     }
-    if (trouves.some(x => x.horizon === "court")) corps.push(el("p", "Prudence avec l'horizon Court : dans nos tests passés, il perdait un peu d'argent en moyenne.", "note"));
+    corps.push(el("p", "« Tests passés » : gain moyen par trade de cette stratégie sur les prix passés, en nombre de fois le risque. En dessous de 0, elle perdait de l'argent.", "gris"));
     if (trouves.length > 1) corps.push(el("p", "Les cryptos bougent souvent ensemble : prendre plusieurs de ces trades en même temps additionne les risques.", "note"));
   }
   if (total) {
     const m = Object.entries(refus).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k[0].toLowerCase() + k.slice(1)} (${v})`);
     if (m.length) corps.push(el("p", "Analyses écartées : " + m.join(", ") + ".", "gris"));
     if (rates.length) corps.push(el("p", "Non analysé : " + rates.join(", ") + ".", "gris"));
-    corps.push(el("p", "Un trade « possible » respecte les règles de la méthode. Les tests passés n'ont pas démontré d'avantage : vérifiez toujours par vous-même.", "gris"));
+    corps.push(el("p", "Un trade « possible » respecte les règles de la stratégie. Les tests passés n'ont pas démontré d'avantage : vérifiez toujours par vous-même.", "gris"));
   }
   $("scanCorps").replaceChildren(...corps);
 }
@@ -642,6 +669,11 @@ function dessiner() {
     const pts = ema(cl, n).slice(deb, fin).map((v, i) => v === null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean);
     ajoute(f("polyline", {points: pts.join(" "), fill: "none", stroke: q, "stroke-width": 1.5, "clip-path": "url(#cl)"}));
   }
+  if (a && a.couloir) for (const v of a.couloir) if (v >= mi && v <= ma) ajoute(f("line", {class: "repere", x1: 0, x2: W, y1: y(v), y2: y(v), stroke: "var(--accent)", "stroke-width": 1.5, "stroke-dasharray": "10 4"}));
+  if (a && a.strategie === "rebond" && d.unite === courant.unites[1]) for (const q of [-2, 0, 2]) {
+    const pts = b.map((_, i) => { const w = cl.slice(deb + i - 19, deb + i + 1); if (deb + i < 19) return null; const m = w.reduce((p, z) => p + z, 0) / 20, e = Math.sqrt(w.reduce((p, z) => p + (z - m) ** 2, 0) / 20); return `${x(i).toFixed(1)},${y(m + q * e).toFixed(1)}`; }).filter(Boolean);
+    ajoute(f("polyline", {class: "repere", points: pts.join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": q ? 1.3 : 1, "stroke-dasharray": q ? "none" : "4 4", "clip-path": "url(#cl)"}));
+  }
   const tr = lignesTendance(a, tout, d.duree), dernier = tout.length - 1;
   const [u1, u2] = tr, croise = u2 && u1.pente !== u2.pente ? (u2.v1 - u2.pente * u2.i1 - u1.v1 + u1.pente * u1.i1) / (u1.pente - u2.pente) : NaN;
   for (const l of tr) l.bout = croise > l.i2 && croise < dernier ? croise : dernier; // après le croisement, la ligne n'a plus de sens
@@ -698,7 +730,7 @@ gr.addEventListener("wheel", e => { e.preventDefault(); zoomer(e.deltaY > 0 ? 1.
 gr.onkeydown = e => { const s = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (s && geo) { e.preventDefault(); pointe = (pointe ?? geo.vus) + s; lire(); } if (e.key === "Escape") { pointe = null; lire(); } };
 
 /* ---- actions ---- */
-$("ouvrirScan").onclick = $("rescan").onclick = scannerListe; for (const r of document.getElementsByName("ou")) r.onchange = scannerListe; $("fermerScan").onclick = fermerScan;
+$("ouvrirScan").onclick = $("rescan").onclick = scannerListe; for (const r of document.querySelectorAll("[name=ou],[name=avec]")) r.onchange = scannerListe; $("fermerScan").onclick = fermerScan;
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("scan").hidden) fermerScan(); fermerDemo(); } });
 $("plus").onclick = () => zoomer(1 / 1.4); $("moins").onclick = () => zoomer(1.4);
 /* Grand graphique : masque la liste, l'analyse et les indicateurs. */
@@ -750,7 +782,7 @@ function tableauDemo(cible, titres, lignes, vide) {
   titres.forEach(x => tr.append(el("th", x))); h.append(tr); b.append(...lignes); t.append(h, b); cible.replaceChildren(t);
 }
 function cellule(haut, bas, classe) { const td = el("td"); td.append(el("span", haut, classe)); if (bas) td.append(el("small", bas)); return td; }
-const quoi = t => cellule(`${court(t.symbole)} ${t.sens === 1 ? "▲ Achat" : "▼ Vente"}`, `${t.mode === "spot" ? "Spot" : "Futures"} · ${HORIZON[t.horizon]} · ${t.marche ? "au marché" : t.origine === "auto" ? "automatique" : t.valide ? "manuel" : "manuel, non validé"}`);
+const quoi = t => cellule(`${court(t.symbole)} ${t.sens === 1 ? "▲ Achat" : "▼ Vente"}`, `${STRATEGIES[t.strategie]} · ${t.mode === "spot" ? "Spot" : "Futures"} · ${HORIZON[t.horizon]} · ${t.marche ? "au marché" : t.origine === "auto" ? "automatique" : t.valide ? "manuel" : "manuel, non validé"}`);
 function phrase(b) {
   return `${b.trades} trade${b.trades > 1 ? "s" : ""}, ${b.gagnants} gagnant${b.gagnants > 1 ? "s" : ""} (${nb(100 * b.gagnants / b.trades, 0)} %), ${argent(b.gain, true)}, en moyenne ${signe(b.r_moyen, 2)} fois le risque.`;
 }
@@ -762,7 +794,8 @@ function afficherDemo() {
   const a = c.auto; $("auto").classList.toggle("on", a.actif);
   $("autoTitre").textContent = a.actif ? `Stratégie automatique en marche (${a.mode === "spot" ? "Spot" : "Futures"})` : "Stratégie automatique arrêtée";
   $("autoTexte").textContent = a.actif ? `Elle surveille ${a.cryptos} cryptos avec ${nb(a.risque, a.risque % 1 ? 2 : 0)} % de risque et place seule les trades validés. Elle ne cherche de nouveaux trades que lorsque l'application est ouverte.`
-    : `Elle placera seule, avec l'argent fictif, tous les trades validés de votre liste en ${etat.mode === "spot" ? "Spot" : "Futures"}, avec ${etat.risque} % de risque.`;
+    : `Elle placera seule, avec l'argent fictif, tous les trades validés par les stratégies cochées, sur votre liste, en ${etat.mode === "spot" ? "Spot" : "Futures"}, avec ${etat.risque} % de risque.`;
+  afficherChoixAuto(a);
   $("autoBouton").textContent = a.actif ? "Arrêter" : "Démarrer"; $("autoBouton").classList.toggle("sobre", a.actif);
   tableauDemo($("demoCours"), ["Trade", "Entrée", "Prix actuel", "Stop", "Sortie visée", "Gain ou perte", ""], c.en_cours.map(t => {
     const l = el("tr"), attente = t.statut === "attente", b = el("button", attente ? "Annuler" : "Fermer", "bouton sobre"), f = el("td"); f.append(b);
@@ -775,10 +808,12 @@ function afficherDemo() {
   const s = c.strategie, bilan = [];
   if (!s.trades) bilan.push(el("p", "Aucun trade validé n'est encore terminé.", "gris"));
   else {
-    bilan.push(el("p", phrase(s)));
-    for (const h in HORIZON) if (c.horizons[h].trades) bilan.push(el("p", `${HORIZON[h]} : ${phrase(c.horizons[h])}`, "gris"));
-    bilan.push(el("p", !s.ic95 ? `Trop tôt pour juger : ${s.trades} trade${s.trades > 1 ? "s" : ""} sur 100 au minimum. Avec si peu de trades, un gain ou une perte peut venir du hasard.`
-      : `Marge d'incertitude : de ${signe(s.ic95[0], 2)} à ${signe(s.ic95[1], 2)} fois le risque. ` + (s.ic95[0] > 0 ? "Le résultat est positif sur cette période, sans garantie pour la suite." : s.ic95[1] < 0 ? "La stratégie perd de l'argent sur cette période." : "Le hasard peut suffire à expliquer ce résultat."), "note"));
+    for (const n in STRATEGIES) {
+      const b = c.strategies[n]; if (!b.trades) continue; const bloc = el("p"); bloc.append(el("b", STRATEGIES[n] + " : "), phrase(b)); bilan.push(bloc);
+      const parHorizon = Object.keys(HORIZON).filter(h => b.horizons[h].trades); if (parHorizon.length > 1) for (const h of parHorizon) bilan.push(el("p", `${HORIZON[h]} : ${phrase(b.horizons[h])}`, "gris"));
+      bilan.push(el("p", !b.ic95 ? `Trop tôt pour juger : ${b.trades} trade${b.trades > 1 ? "s" : ""} sur 100 au minimum. Avec si peu de trades, un gain ou une perte peut venir du hasard.`
+        : `Marge d'incertitude : de ${signe(b.ic95[0], 2)} à ${signe(b.ic95[1], 2)} fois le risque. ` + (b.ic95[0] > 0 ? "Le résultat est positif sur cette période, sans garantie pour la suite." : b.ic95[1] < 0 ? "La stratégie perd de l'argent sur cette période." : "Le hasard peut suffire à expliquer ce résultat."), "note"));
+    }
   }
   if (c.essais.trades) bilan.push(el("p", "Essais hors stratégie, comptés à part : " + phrase(c.essais), "gris"));
   $("demoBilan").replaceChildren(...bilan);
@@ -786,18 +821,31 @@ function afficherDemo() {
     const l = el("tr"); l.append(quoi(t), cellule(prix(t.entree), date(t.ouvert_le, true)), cellule(t.motif.replace(/^./, x => x.toUpperCase()), date(t.fin, true)), cellule(argent(t.gain, true), "", teinte(t.gain)), cellule(signe(t.r, 2))); return l;
   }), "Aucun trade terminé." + (c.annules ? ` ${c.annules} ordre${c.annules > 1 ? "s" : ""} annulé${c.annules > 1 ? "s" : ""} sans être ouvert${c.annules > 1 ? "s" : ""}.` : ""));
 }
+/* Stratégies suivies par le compte démo : modifiables aussi pendant qu'il tourne. */
+function afficherChoixAuto(a) {
+  if (!$("autoChoix").children.length) for (const s in STRATEGIES) {
+    const l = el("label"), i = el("input"); i.type = "checkbox"; i.value = s; l.append(i, STRATEGIES[s]); $("autoChoix").append(l);
+    i.onchange = async () => {
+      const choix = [...$("autoChoix").querySelectorAll("input:checked")].map(x => x.value), en = compte.auto;
+      if (!choix.length) { i.checked = true; signaler(new Error("Gardez au moins une stratégie.")); return; }
+      etat.auto = choix; garder();
+      if (en.actif) try { await agir({action: "auto", actif: true, mode: en.mode, symboles: symboles().slice(0, 30), risque: String(en.risque), strategies: choix}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
+    };
+  }
+  const choisies = a.actif ? a.strategies : etat.auto; for (const i of $("autoChoix").querySelectorAll("input")) i.checked = choisies.includes(i.value);
+}
 function ouvrirDemo() { if (!$("scan").hidden) fermerScan(); $("demo").hidden = false; $("centre").hidden = true; $("ouvrirDemo").setAttribute("aria-expanded", true); if (compte) afficherDemo(); suivreDemo(); }
 function fermerDemo() { if ($("demo").hidden) return; $("demo").hidden = true; $("centre").hidden = false; $("ouvrirDemo").setAttribute("aria-expanded", false); annulerRemise(); dessiner(); }
 $("ouvrirDemo").onclick = () => $("demo").hidden ? ouvrirDemo() : fermerDemo(); $("fermerDemo").onclick = fermerDemo;
 $("autoBouton").onclick = async () => {
   const b = $("autoBouton"), a = compte && compte.auto; if (!a) return; b.disabled = true;
-  try { await agir({action: "auto", actif: !a.actif, mode: a.actif ? a.mode : etat.mode, symboles: symboles().slice(0, 30), risque: etat.risque}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
+  try { await agir({action: "auto", actif: !a.actif, mode: a.actif ? a.mode : etat.mode, symboles: symboles().slice(0, 30), risque: etat.risque, strategies: a.actif ? a.strategies : etat.auto}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
   b.disabled = false;
 };
 $("essayer").onclick = async () => {
   const b = $("essayer"), m = $("essaiEtat"), sc = courant && scenario(courant.analyse); if (!courant) return; b.disabled = true;
   try {
-    await agir({action: "ordre", symbole: courant.symbole, mode: courant.analyse.mode, horizon: courant.horizon, sens: sc ? sc.sens : 1, risque: etat.risque, levier: etat.levier, mise: etat.mise, marche: etat.ordre === "marche"});
+    await agir({action: "ordre", symbole: courant.symbole, mode: courant.analyse.mode, horizon: courant.horizon, strategie: courant.strategie, sens: sc ? sc.sens : 1, risque: etat.risque, levier: etat.levier, mise: etat.mise, marche: etat.ordre === "marche"});
     const t = compte.en_cours.at(-1); m.textContent = etat.ordre === "marche" && t && t.entree ? `Trade démo ouvert à ${prix(t.entree)} $.` : "Ajouté au compte démo. Le trade s'ouvrira si le prix atteint l'entrée.";
   } catch (e) { m.textContent = e instanceof TypeError ? "L'application ne répond plus." : e.message; }
   b.disabled = false; afficherLevier(); m.hidden = false;

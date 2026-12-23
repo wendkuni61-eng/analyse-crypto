@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .donnees import Binance, ErreurDonnees, Simulation, normaliser_symbole
 from .moteur import HORIZONS, analyser
+from .strategies import STRATEGIES
 
 CONFIG = Path(__file__).resolve().parent.parent / "config.json"
 
@@ -28,7 +29,10 @@ def afficher(r, symbole, horizon, source):
         print(f"Funding     : {r['contexte']['funding_pct']:.4f} %")
         if r["contexte"]["open_interest"] is not None:
             print(f"Open int.   : {nombre(r['contexte']['open_interest'])} $")
-    print(f"\nDÉCISION    : {r['decision'].upper()}")
+    print(f"\nStratégie   : {STRATEGIES[r['strategie']]['titre']}")
+    for c in r["criteres"]:
+        print(f"  {'oui' if c['ok'] else 'non' if c['ok'] is False else '-':3} {c['texte']}")
+    print(f"DÉCISION    : {r['decision'].upper()}")
     if r["motif"]:
         print(f"Motif       : {r['motif']}")
     p = r["plan"]
@@ -53,6 +57,7 @@ def main():
     a.add_argument("symbole", help="ex. BTC, SOL, ETHUSDT")
     a.add_argument("--mode", choices=("spot", "futures"), default="spot")
     a.add_argument("--horizon", choices=(*HORIZONS, "tous"), default="tous")
+    a.add_argument("--strategie", choices=tuple(STRATEGIES), default="repli")
     a.add_argument("--source", choices=("binance", "simulation"), default="binance")
     a.add_argument("--json", action="store_true", help="sortie JSON")
     args = a.parse_args()
@@ -68,7 +73,8 @@ def main():
     for h in HORIZONS if args.horizon == "tous" else (args.horizon,):
         try:
             grande, petite = (source.bougies(symbole, i, args.mode) for i in HORIZONS[h])
-            resultats[h] = analyser(grande, petite, prix, args.mode, config, contexte)
+            resultats[h] = analyser(grande, petite, prix, args.mode, config, contexte,
+                                    strategie=args.strategie)
         except (ErreurDonnees, ValueError) as e:
             erreurs[h] = str(e)
     if args.json:

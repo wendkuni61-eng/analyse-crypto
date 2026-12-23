@@ -4,7 +4,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .moteur import HORIZONS, analyser
+from .moteur import HORIZONS, analyser, preparer
 
 RACINE = Path(__file__).resolve().parent.parent
 
@@ -21,8 +21,9 @@ def dossier_donnees():
     return dossier
 
 
-def analyser_crypto(source, symbole, mode, config, horizons=tuple(HORIZONS), avec_scenarios=False):
-    """Renvoie (prix actuel, {horizon: analyse, ou texte si l'historique est trop court})."""
+def analyser_strategies(source, symbole, mode, config, horizons=tuple(HORIZONS),
+                        strategies=("repli",), avec_scenarios=False):
+    """Renvoie (prix actuel, {(stratégie, horizon): analyse, ou texte si l'historique est court})."""
     unites = sorted({u for h in horizons for u in HORIZONS[h]})
     with ThreadPoolExecutor(6) as pool:
         prix = pool.submit(source.prix, symbole, mode)
@@ -31,10 +32,13 @@ def analyser_crypto(source, symbole, mode, config, horizons=tuple(HORIZONS), ave
         prix, contexte = prix.result(), contexte.result() if contexte else None
     analyses = {}
     for h in horizons:
-        grande, petite = HORIZONS[h]
+        grande, petite = (series[u] for u in HORIZONS[h])
         try:
-            analyses[h] = analyser(series[grande], series[petite], prix, mode, config, contexte,
-                                   avec_scenarios)
+            base = preparer(grande, petite)
         except ValueError as e:
-            analyses[h] = str(e)
+            analyses.update({(s, h): str(e) for s in strategies})
+            continue
+        for s in strategies:
+            analyses[s, h] = analyser(grande, petite, prix, mode, config, contexte,
+                                      avec_scenarios, s, base)
     return prix, analyses

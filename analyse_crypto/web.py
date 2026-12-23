@@ -20,34 +20,33 @@ from urllib.parse import parse_qs, urlsplit
 from . import VERSION
 from .donnees import DUREES, Binance, ErreurDonnees, Simulation, normaliser_symbole
 from .demo import LEVIER_MAXIMUM, Demo
-from .moteur import HORIZONS, analyser
-from .service import RACINE, analyser_crypto, dossier_donnees, lire_config
+from .moteur import HORIZONS
+from .service import RACINE, analyser_strategies, dossier_donnees, lire_config
+from .strategies import STRATEGIES
 
 PAGE = Path(__file__).resolve().parent / "page.html"
 ICONE = PAGE.with_name("icone.svg")
-FICHIERS_PREUVES = {  # le test le plus large disponible pour chaque horizon
-    "court": "resultats_backtest.json",
-    "moyen": "resultats_22_cryptos_moyen.json",
-    "long": "resultats_22_cryptos_long.json",
-}
+PREUVES = RACINE / "resultats_strategies.json"
 
 
 def charger_preuves():
-    """Résultats mesurés sur l'historique, par (horizon, mode)."""
-    preuves = {}
-    for horizon, nom in FICHIERS_PREUVES.items():
-        try:
-            contenu = json.loads((RACINE / nom).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        cryptos = len({e["symbole"] for e in contenu["etudes"]})
-        for e in contenu["ensembles"]:
-            if e["horizon"] == horizon and e["lot"] == "tout" and e["trades"]:
-                preuves[horizon, e["mode"]] = {
-                    "trades": e["trades"], "gagnants_pct": e["gagnants_pct"],
-                    "r_moyen": e["r_moyen"], "ic95": e["ic95"], "cryptos": cryptos,
-                }
-    return preuves
+    """Résultats mesurés sur l'historique, par (stratégie, horizon, mode)."""
+    try:
+        d = json.loads(PREUVES.read_text(encoding="utf-8"))
+        return {(e["strategie"], e["horizon"], e["mode"]): {
+            **{k: e[k] for k in ("trades", "gagnants_pct", "r_moyen", "ic95", "ic_strict", "moities")},
+            "cryptos": len(d["cryptos"])} for e in d["ensembles"] if e["trades"]}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def lire_strategies(parametres):
+    choix = parametres.get("strategie", "repli")
+    if choix == "toutes":
+        return tuple(STRATEGIES)
+    if choix not in STRATEGIES:
+        raise ValueError("Stratégie inconnue.")
+    return (choix,)
 
 
 def lire_nombre(texte, nom, mini, maxi):
@@ -72,24 +71,23 @@ def etudier(source, preuves, parametres):
     if "risque" in parametres:
         config["risque_pct"] = lire_nombre(parametres["risque"], "Risque (%)", 0.01, 10)
 
-    grande_unite, petite_unite = HORIZONS[horizon]
-    with ThreadPoolExecutor(4) as pool:
-        prix = pool.submit(source.prix, symbole, mode)
-        grande = pool.submit(source.bougies, symbole, grande_unite, mode)
-        petite = pool.submit(source.bougies, symbole, petite_unite, mode)
-        contexte = pool.submit(source.contexte_futures, symbole) if mode == "futures" else None
-        prix, grande, petite = prix.result(), grande.result(), petite.result()
-        contexte = contexte.result() if contexte else None
+    strategie, = lire_strategies(parametres)[:1]
+    _, analyses = analyser_strategies(source, symbole, mode, config, (horizon,), tuple(STRATEGIES), True)
+    a = analyses[strategie, horizon]
+    if isinstance(a, str):
+        raise ValueError(a)
     return {
+        "strategie": strategie, "strategies": [
+            {"id": s, **textes, "decision": analyses[s, horizon]["decision"],
+             "preuve": preuves.get((s, horizon, mode))} for s, textes in STRATEGIES.items()],
         "symbole": symbole, "horizon": horizon, "source": source.nom,
-        "heure": int(time.time() * 1000), "unites": [grande_unite, petite_unite],
+        "heure": int(time.time() * 1000), "unites": list(HORIZONS[horizon]),
         "capital": config["capital"], "risque_pct": config["risque_pct"],
-        "analyse": analyser(grande, petite, prix, mode, config, contexte,
-                            avec_scenarios=True),
+        "analyse": a,
         "duree_tendance": DUREES[HORIZONS[horizon][0]],
         "reglages": {"glissement_pct": config["glissement_stop_pct"], "frais_pct": config["frais_pct"][mode], "levier_conseille_max": config["levier_maximum"],
                      "maintenance_pct": config["marge_maintenance_pct"]},
-        "preuve": preuves.get((horizon, mode)),
+        "preuve": preuves.get((strategie, horizon, mode)),
     }
 
 
@@ -108,26 +106,30 @@ def graphique(source, parametres):
     }
 
 
-def scanner(source, parametres):
+def scanner(source, preuves, parametres):
     """Analyse une crypto sur les trois horizons, avec le même moteur que l'écran principal."""
     config = lire_config()
     mode = parametres.get("mode", "spot")
     if mode not in ("spot", "futures"):
         raise ValueError("Mode inconnu.")
     symbole = normaliser_symbole(parametres.get("symbole", ""))
-    prix, analyses = analyser_crypto(source, symbole, mode, config)
+    prix, analyses = analyser_strategies(source, symbole, mode, config,
+                                         strategies=lire_strategies(parametres))
     resultats = []
-    for horizon, r in analyses.items():
+    for (strategie, horizon), r in analyses.items():
         if isinstance(r, str):  # crypto trop récente pour cet horizon
-            resultats.append({"horizon": horizon, "decision": "impossible", "motif": r})
+            resultats.append({"strategie": strategie, "horizon": horizon, "decision": "impossible",
+                              "motif": r})
             continue
-        ligne = {"horizon": horizon, "decision": r["decision"], "motif": r["motif"]}
+        ligne = {"strategie": strategie, "horizon": horizon, "decision": r["decision"],
+                 "motif": r["motif"]}
         if r["plan"]:
             bas, haut = r["plan"]["zone_entree"]
             ligne.update(
                 zone_entree=[bas, haut], stop=r["plan"]["stop"],
                 objectif=r["plan"]["objectifs"][0]["prix"],
                 ratio=r["plan"]["objectifs"][0]["ratio"],
+                r_moyen=preuves.get((strategie, horizon, mode), {}).get("r_moyen"),
                 # Mouvement nécessaire pour atteindre la zone, 0 si le prix y est déjà.
                 distance_pct=100 * ((haut if prix > haut else bas if prix < bas else prix)
                                     / prix - 1),
@@ -177,13 +179,17 @@ def agir_demo(demo, d):
                 if str(d.get("mise") or "").strip():
                     mise = lire_nombre(str(d["mise"]), "Mise ($)", 1, 1e9)
             demo.ordre(str(d.get("symbole", "")), d.get("mode"), d.get("horizon"),
-                       d.get("sens"), risque, levier, mise, d.get("marche") is True)
+                       d.get("sens"), risque, levier, mise, d.get("marche") is True,
+                       lire_strategies(d)[0])
         else:
             symboles = d.get("symboles")
             if not isinstance(symboles, list):
                 raise ValueError("Demande invalide.")
+            strategies = d.get("strategies", ["repli"])
+            if not isinstance(strategies, list) or not all(s in STRATEGIES for s in map(str, strategies)):
+                raise ValueError("Stratégie inconnue.")
             demo.regler_auto(d.get("actif") is True, d.get("mode"), [str(s) for s in symboles],
-                             risque)
+                             risque, [str(s) for s in strategies])
             threading.Thread(target=demo.passer, daemon=True).start()
     else:
         raise ValueError("Action inconnue.")
@@ -258,7 +264,7 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
                 "/api/marches": lambda: suivre_marches(source, parametres),
                 "/api/bougies": lambda: graphique(source, parametres),
                 "/api/candidats": lambda: candidats(source, parametres),
-                "/api/scanner": lambda: scanner(source, parametres),
+                "/api/scanner": lambda: scanner(source, preuves, parametres),
                 "/api/analyse": lambda: etudier(source, preuves, parametres),
             }
             self._traiter(routes[url.path])

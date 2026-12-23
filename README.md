@@ -10,7 +10,7 @@ Sinon, seul Python 3.9 ou plus récent est nécessaire. Commandes à lancer depu
 
 ```bash
 python3 -m analyse_crypto.web
-python3 -m analyse_crypto SOL --mode futures --horizon moyen
+python3 -m analyse_crypto SOL --mode futures --horizon moyen --strategie cassure
 python3 -m analyse_crypto BTC --source simulation
 python3 -m analyse_crypto.backtest
 python3 -m unittest discover tests
@@ -28,7 +28,8 @@ téléphone du même Wi-Fi, à l'adresse IP de l'ordinateur (à éviter sur un r
 - `analyse_crypto/donnees.py` : prix Binance (publics, sans clé) et simulation
 - `analyse_crypto/indicateurs.py` : EMA, RSI, ATR, sommets et creux, niveaux
 - `analyse_crypto/moteur.py` : tendance, plan de trade, taille de position
-- `analyse_crypto/backtest.py` : test de la méthode sur l'historique
+- `analyse_crypto/strategies.py` : stratégies au choix (Cassure, Croisement, Rebond ; Repli est dans `moteur.py`)
+- `analyse_crypto/backtest.py` : test des stratégies sur l'historique
 - `analyse_crypto/web.py` et `page.html` : interface web
 - Lignes de tendance : les deux derniers sommets et creux comparés par le moteur, prolongés
 - Mises à jour automatiques à l'ouverture (`maj.py`) depuis l'adresse de `depot.txt` ; publication avec
@@ -51,11 +52,61 @@ téléphone du même Wi-Fi, à l'adresse IP de l'ordinateur (à éviter sur un r
 
 ## Limites
 
-- **Aucun horizon n'a d'avantage démontré** (voir plus bas) : ne pas suivre les signaux à l'aveugle.
+- **Aucune stratégie n'a d'avantage démontré** (voir plus bas) : ne pas suivre les signaux à l'aveugle.
 - Le prix de liquidation est une estimation ; seul celui de la plateforme fait foi.
 - Binance refuse les données futures depuis certaines localisations (code 451).
 
-## Test sur l'historique (22 décembre 2026)
+## Stratégies au choix
+
+Chaque stratégie a ses propres critères, son plan et ses résultats mesurés (`strategies.py`).
+
+| Stratégie | Signal (unité d'entrée) | Stop | Sorties |
+|---|---|---|---|
+| Repli | Retour sur un niveau, dans le sens de la grande tendance | Niveau et 1 ATR | Niveaux suivants |
+| Cassure | Clôture hors des 20 bougies précédentes, volume au-dessus de la moyenne | 2 ATR | 2 et 4 fois le stop |
+| Croisement | EMA20 croisant l'EMA50 depuis 3 bougies au plus | 2 ATR | 2 et 4 fois le stop |
+| Rebond | Clôture hors des bandes de Bollinger (20, 2), RSI sous 30 ou au-dessus de 70 | 1 ATR | Moyenne, puis bande opposée |
+
+Pour toutes : jamais contre la grande tendance, jamais de vente en spot, premier gain net d'au moins
+1,5 fois le risque. Réglages classiques, fixés avant le test et non retouchés ensuite.
+
+### Test sur l'historique (2026-12-23, 25 cryptos, frais inclus)
+
+R = gain moyen par trade, en multiple du risque. L'intervalle strict tient compte des 24 comparaisons
+(Bonferroni) : plus on essaie de stratégies, plus l'une paraît bonne par hasard.
+
+| Horizon | Stratégie | Mode | Trades | Gagnants | R moyen | Intervalle à 95 % | Intervalle strict |
+|---|---|---|---|---|---|---|---|
+| Court | Repli | spot | 3425 | 27,4 % | -0,060 | -0,171 à +0,017 | -0,246 à +0,049 |
+| Court | Repli | futures | 8678 | 27,4 % | -0,040 | -0,077 à -0,007 | -0,099 à +0,009 |
+| Court | Cassure | spot | 5176 | 33,8 % | -0,071 | -0,203 à +0,056 | -0,283 à +0,118 |
+| Court | Cassure | futures | 9933 | 35,6 % | +0,028 | -0,031 à +0,081 | -0,059 à +0,109 |
+| Court | Croisement | spot | 2861 | 31,1 % | -0,148 | -0,267 à -0,037 | -0,335 à +0,029 |
+| Court | Croisement | futures | 5569 | 34,2 % | -0,017 | -0,105 à +0,066 | -0,152 à +0,112 |
+| Court | Rebond | spot | 3453 | 21,2 % | -0,284 | -0,439 à -0,088 | -0,502 à +0,027 |
+| Court | Rebond | futures | 7317 | 22,6 % | -0,134 | -0,233 à -0,015 | -0,285 à +0,050 |
+| Moyen | Repli | spot | 2166 | 30,0 % | +0,060 | -0,101 à +0,191 | -0,230 à +0,245 |
+| Moyen | Repli | futures | 4636 | 29,7 % | +0,069 | -0,027 à +0,163 | -0,076 à +0,218 |
+| Moyen | Cassure | spot | 2959 | 35,2 % | +0,067 | -0,087 à +0,200 | -0,189 à +0,262 |
+| Moyen | Cassure | futures | 4747 | 34,9 % | +0,065 | -0,015 à +0,144 | -0,058 à +0,187 |
+| Moyen | Croisement | spot | 1284 | 37,1 % | +0,088 | -0,124 à +0,318 | -0,241 à +0,436 |
+| Moyen | Croisement | futures | 2431 | 38,4 % | +0,127 | +0,017 à +0,257 | -0,054 à +0,340 |
+| Moyen | Rebond | spot | 1843 | 23,9 % | -0,105 | -0,253 à +0,080 | -0,318 à +0,198 |
+| Moyen | Rebond | futures | 4401 | 22,9 % | -0,097 | -0,197 à +0,026 | -0,249 à +0,095 |
+| Long | Repli | spot | 520 | 33,8 % | +0,261 | -0,013 à +0,567 | -0,108 à +0,733 |
+| Long | Repli | futures | 932 | 31,5 % | +0,136 | -0,060 à +0,335 | -0,144 à +0,459 |
+| Long | Cassure | spot | 657 | 41,4 % | +0,350 | +0,089 à +0,544 | -0,069 à +0,637 |
+| Long | Cassure | futures | 940 | 38,1 % | +0,178 | -0,021 à +0,362 | -0,149 à +0,466 |
+| Long | Croisement | spot | 228 | 45,2 % | +0,443 | -0,010 à +0,869 | -0,275 à +1,119 |
+| Long | Croisement | futures | 413 | 45,8 % | +0,319 | +0,047 à +0,606 | -0,101 à +0,775 |
+| Long | Rebond | spot | 341 | 26,4 % | -0,018 | -0,327 à +0,362 | -0,474 à +0,711 |
+| Long | Rebond | futures | 1176 | 18,8 % | -0,250 | -0,417 à -0,036 | -0,503 à +0,094 |
+
+**Aucune stratégie n'a d'avantage démontré** avec l'intervalle strict. Croisement et Cassure sont les plus
+encourageantes à long terme, Rebond est négative presque partout. Les cryptos testées ont survécu et ont
+beaucoup monté sur la période, ce qui flatte les achats. Les futures utilisent les prix du spot, sans funding.
+
+## Premiers tests de la stratégie Repli (22 décembre 2026)
 
 BTC, ETH et SOL réunis, frais inclus. R = gain moyen par trade, en multiple du risque.
 
