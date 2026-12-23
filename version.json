@@ -1,10 +1,10 @@
 {
-  "version": "1.20.2",
-  "fichier": "analyse-crypto-1.20.2.zip",
-  "sha256": "0ff2255cbc4054d0e3302cd56343d1c436f40ce8ba0b4835f476585f70904aed",
+  "version": "1.21.0",
+  "fichier": "analyse-crypto-1.21.0.zip",
+  "sha256": "8e1c36a8ea39571b1cf3a4927f9fb413e9d951a304a2f39856a641f7ec981dcb",
   "notes": [
-    "Nouveau bouton « Mettre à jour », en haut à gauche : plus besoin de fermer l'application.",
-    "En cas de problème, l'application explique maintenant pourquoi la mise à jour n'a pas pu se faire.",
-    "Les outils d'analyse ont leur bouton à gauche, et « Outils » est en bleu au-dessus du graphique."
+    "Vos tracés se modifient : touchez-en un sur le graphique, puis glissez ses points ou le tracé entier.",
+    "Un bouton « Supprimer » apparaît sur le tracé choisi, avec « Annuler » en cas d'erreur.",
+    "Dans « Outils d'analyse » : bouton « Modifier » pour chaque tracé, et « Retirer tous les indicateurs »."
   ]
 }

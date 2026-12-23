@@ -101,10 +101,10 @@ header{grid-area:tete;display:flex;align-items:center;gap:26px;padding:8px 16px;
 .outil{min-width:32px;height:30px;padding:0 9px;border-radius:6px;color:var(--ink2)}.outil:hover,.outil[aria-pressed=true]{background:var(--relief);color:var(--ink)}
 #cadre{position:relative;flex:1;min-height:0;overflow:hidden}
 #graphique{position:absolute;inset:0;touch-action:pan-y;cursor:crosshair}
-#graphique.glisse{cursor:grabbing}#graphique.trace{touch-action:none;cursor:crosshair}
+#graphique.glisse{cursor:grabbing}#graphique.trace{touch-action:none;cursor:crosshair}#graphique.edite{touch-action:none}#graphique.surTrace{cursor:move}
 #tetes{position:absolute;left:12px;top:8px;max-width:calc(100% - 130px);display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}#tetes>div{position:static;max-width:100%}#tetes>div:empty{display:none}
 #valeurs{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;background:rgba(18,22,28,.82);border-radius:4px;padding:0 5px}
-#consigne{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;z-index:2;display:flex;align-items:center;gap:12px;background:var(--accent);color:#0b0e12;font-weight:600;border-radius:8px;padding:5px 12px;font-size:13px;white-space:nowrap;max-width:calc(100% - 16px)}#consigne[hidden]{display:none}#consigne button{color:inherit;text-decoration:underline;font-weight:600;padding:4px}
+#consigne{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;z-index:2;display:flex;align-items:center;gap:12px;background:var(--accent);color:#0b0e12;font-weight:600;border-radius:8px;padding:5px 12px;font-size:13px;white-space:nowrap;max-width:calc(100% - 16px)}#consigne[hidden]{display:none}#barreTrace{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;z-index:2;display:flex;align-items:center;gap:8px;background:var(--relief);border:1px solid var(--accent);border-radius:8px;padding:5px 6px 5px 12px;font-size:13px;font-weight:600;white-space:nowrap;max-width:calc(100% - 8px)}#barreTrace small{font-weight:400;color:var(--ink2);font-size:12px}#barreTrace button{height:34px;padding:0 11px;border-radius:6px;font-weight:650;background:var(--accent);color:#07121f}#barreTrace #traceSuppr{background:var(--baisse);color:#fff}#mesTraces .bouton{height:32px;margin-left:auto}#consigne button{color:inherit;text-decoration:underline;font-weight:600;padding:4px}
 #outilsDlg h3{font-size:13px;margin:16px 0 6px;color:var(--ink)}#outilsDlg h3 small{font-weight:400;color:var(--ink2)}#outilsUnite{margin:2px 0 0}#outilsDlg>.rangee:last-child{position:sticky;bottom:-20px;background:var(--carte);padding:10px 0;margin:0}#tracer{flex-wrap:wrap;margin:0}#mesTraces{list-style:none;margin:0 0 6px;padding:0}#mesTraces li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--trait)}
 .ligneOutil{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--trait);cursor:pointer}.ligneOutil input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}.ligneOutil b{border-left:3px solid;padding-left:7px;font-weight:600}.ligneOutil small,.ligneOutil em{display:block;margin-top:2px;font-size:12px;color:var(--ink2)}.ligneOutil em{color:var(--ink);font-style:normal}.ligneOutil em[hidden]{display:none}
 svg{display:block;font:12px system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
@@ -245,7 +245,7 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
         <label><input type="radio" name="unite" value="1M"><span>1 mois</span></label></div>
       <div class="droite"><button class="outil" id="moins" aria-label="Voir plus de bougies" title="Voir plus de bougies">−</button><button class="outil" id="plus" aria-label="Voir moins de bougies" title="Voir moins de bougies">+</button><button class="outil" id="ouvrirOutils" aria-haspopup="dialog" title="Indicateurs et tracés">Outils</button><button class="outil" id="voirTendance" aria-pressed="true" title="Afficher ou masquer les lignes de tendance">Tendance</button><button class="outil" id="voirCles" aria-pressed="true" aria-label="Supports et résistances" title="Afficher ou masquer les supports (S) et les résistances (R)">S/R</button><button class="outil" id="voirGrand" aria-pressed="false" title="Agrandir ou réduire le graphique (touche G)">Agrandir</button><button class="outil" id="voirTableau" aria-pressed="false">Tableau</button></div>
     </div>
-    <div id="cadre"><div id="graphique" tabindex="0" role="img"></div><div id="tetes"><div id="lecture"></div><div id="trait"></div><div id="valeurs"></div></div><div id="consigne" role="status" hidden><span id="consigneTexte"></span><button id="consigneAnnuler">Annuler</button></div><div id="hors"></div>
+    <div id="cadre"><div id="graphique" tabindex="0" role="img"></div><div id="tetes"><div id="lecture"></div><div id="trait"></div><div id="valeurs"></div></div><div id="consigne" role="status" hidden><span id="consigneTexte"></span><button id="consigneAnnuler">Annuler</button></div><div id="barreTrace" role="status" hidden><span id="traceNom"></span><button id="traceSuppr">Supprimer</button><button id="traceFin">Terminé</button></div><div id="hors"></div>
       <div id="tableau" hidden><table><thead><tr><th>Date</th><th>Ouverture</th><th>Haut</th><th>Bas</th><th>Clôture</th></tr></thead><tbody id="bougies"></tbody></table></div></div>
   </section>
   <section id="indicateurs" class="carte" aria-label="Situation du marché">
@@ -330,10 +330,11 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
   <button data-v="demo"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l11-3v3M15 13h2"/></svg>Démo</button></nav>
 <div id="bulle" role="alert" hidden><strong id="bulleTitre"></strong><p id="bulleTexte"></p><div class="rangee"><button class="bouton" id="bulleVoir">Voir</button><button class="bouton sobre" id="bulleFermer">Fermer</button></div></div>
 <dialog id="outilsDlg" aria-labelledby="outilsTitre"><h2 id="outilsTitre">Outils d'analyse</h2><p class="gris" id="outilsUnite"></p>
-  <h3>Tracer vous-même</h3><div class="rangee" id="tracer"></div>
+  <h3>Tracer vous-même</h3><p class="gris">Ensuite, touchez un tracé sur le graphique pour le modifier ou le supprimer.</p><div class="rangee" id="tracer"></div>
   <h3 id="titreTraces" hidden></h3><ul id="mesTraces"></ul><button class="bouton sobre" id="effacerTout" hidden>Tout effacer</button>
   <h3>Sur le graphique</h3><div id="surGraphique"></div>
   <h3>Sous le graphique <small>(deux au maximum)</small></h3><div id="sousGraphique"></div>
+  <button class="bouton sobre" id="retirerOutils" hidden>Retirer tous les indicateurs</button>
   <p class="gris">Ces outils aident à lire le marché. Ils ne changent pas la décision des stratégies et ne prédisent pas le prix.</p>
   <div class="rangee"><button class="bouton" id="outilsFermer">Fermer</button></div></dialog>
 <dialog id="alertesDlg" aria-labelledby="alTitre"><h2 id="alTitre">Alertes</h2>
@@ -648,7 +649,7 @@ async function analyser(discret) {
   minuteurAnalyse = setTimeout(() => analyser(true), 60000);
 }
 for (const r of document.getElementsByName("sens")) r.onchange = () => { sensChoisi = +r.value; if (courant) { afficherNiveaux(courant.analyse); dessiner(); } };
-function choisir(c) { if (trace && c.symbole && c.symbole !== etat.symbole) finirTrace(); sensChoisi = null; Object.assign(etat, c); afficherStrategies(); resumer(); actif = etat.mode === "spot" ? cours[etat.symbole] || null : null; cocher(); majListe(); majTete(); prudence(); charger(); analyser(); suivre(); }
+function choisir(c) { if (trace && c.symbole && c.symbole !== etat.symbole) finirTrace(); if (c.symbole && c.symbole !== etat.symbole) lacher(); sensChoisi = null; Object.assign(etat, c); afficherStrategies(); resumer(); actif = etat.mode === "spot" ? cours[etat.symbole] || null : null; cocher(); majListe(); majTete(); prudence(); charger(); analyser(); suivre(); }
 // Au-delà de 2 % par trade, une série de pertes ordinaire entame gravement le capital.
 function prudence() {
   const r = parseFloat(etat.risque.replace(",", ".")), trop = r > 2 && r <= 10; $("prudence").hidden = !trop;
@@ -773,6 +774,7 @@ function dessiner() {
   for (const n of niv) { mi = Math.min(mi, n.v); ma = Math.max(ma, n.v2 || n.v); }
   const cles = a && etat.cles === "oui" ? lesCles(a) : [];
   for (const n of cles) if (/1/.test(n.nom) && n.prix > bo[0] && n.prix < bo[1]) { mi = Math.min(mi, n.prix); ma = Math.max(ma, n.prix); }
+  if (choix && choix.large) for (const v of choix.large) { mi = Math.min(mi, v); ma = Math.max(ma, v); }
   const mg = (ma - mi) * .05 || ma * .01; mi -= mg; ma += mg;
   const milieu = n => n.v2 ? (n.v + n.v2) / 2 : n.v, txt = n => `${n.t} ${prix(milieu(n))}`;
   const petit = L < 640, G = 14 + (petit ? 6.1 : 6.9) * Math.max(9, ...niv.map(n => txt(n).length)), W = L - G, r = calculer(d), hp = Math.max(58, Math.min(100, (H - 24) * .19)), place = Math.max(0, Math.min(2, Math.floor((H - 24 - 165) / hp))), panneaux = etat.outils.filter(o => OUTILS[o][3]).slice(place ? -place : 99), sous = panneaux.length, base = H - 24 - sous * hp, ph = base, bas = ph * .84;
@@ -862,13 +864,14 @@ function lire() {
 }
 const zoomer = q => { nombre = Math.max(30, Math.min(499, Math.round(nombre * q))); pointe = null; dessiner(); };
 let prise = null; const gr = $("graphique");
-gr.onpointerdown = e => { if (trace && geo) return traceur.bas(e); if (e.pointerType === "mouse") { prise = {x: e.clientX, d: decalage}; gr.setPointerCapture(e.pointerId); gr.classList.add("glisse"); } else gr.onpointermove(e); };
+gr.onpointerdown = e => { if (trace && geo) return traceur.bas(e); if (e.isPrimary && !e.button && editeur.bas(e)) return; if (e.pointerType === "mouse") { prise = {x: e.clientX, d: decalage}; gr.setPointerCapture(e.pointerId); gr.classList.add("glisse"); } else gr.onpointermove(e); };
 gr.onpointermove = e => {
-  if (!geo) return; if (trace) return traceur.bouge(e);
+  if (!geo) return; if (trace) return traceur.bouge(e); if (edition) return editeur.bouge(e);
+  if (e.pointerType === "mouse" && !prise) gr.classList.toggle("surTrace", !!toucher(e));
   if (prise && Math.abs(e.clientX - prise.x) > 3) { decalage = Math.round(prise.d + (e.clientX - prise.x) / geo.pas); pointe = null; return dessiner(); }
   const px = e.clientX - gr.getBoundingClientRect().left; pointe = px <= geo.W ? Math.floor(px / geo.pas) : null; lire();
 };
-gr.onpointercancel = gr.onpointerup = e => { if (trace && geo) return e.type === "pointerup" ? traceur.haut(e) : finirTrace(); prise = null; gr.classList.remove("glisse"); };
+gr.onpointercancel = gr.onpointerup = e => { if (trace && geo) return e.type === "pointerup" ? traceur.haut(e) : finirTrace(); if (edition) return editeur.haut(e.type !== "pointerup"); if (e.type === "pointerup") editeur.clic(e); prise = null; gr.classList.remove("glisse"); };
 gr.onpointerleave = gr.onblur = () => { pointe = null; lire(); };
 gr.addEventListener("wheel", e => { e.preventDefault(); zoomer(e.deltaY > 0 ? 1.15 : 1 / 1.15); }, {passive: false});
 gr.onkeydown = e => { const s = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (s && geo) { e.preventDefault(); pointe = (pointe ?? geo.vus) + s; lire(); } if (e.key === "Escape") { pointe = null; lire(); } };
@@ -886,7 +889,9 @@ const OUTILS = {
   stoch: ["Stochastique", "Place du prix entre ses derniers extrêmes. Plus de 80 : haut. Moins de 20 : bas.", "#46c7dc", 1]};
 const TRACES = {h: "Ligne horizontale", l: "Ligne de tendance", f: "Fibonacci", m: "Mesure"}, FIBO = [0, .236, .382, .5, .618, .786, 1], CLE_TR = "analyse-crypto-traces";
 etat.outils = etat.outils.filter(o => OUTILS[o]);
-let traces = {}, trace = null;
+let traces = {}, trace = null, choix = null, edition = null, appui = null, oubli = 0; // choix : tracé sélectionné
+const tactile = matchMedia("(pointer:coarse)");
+const poignees = (t, x, y, deb, W) => t.t === "h" ? [[W * .3, y(t.p)]] : [t.a, t.b].map(p => [x(rangDe(p[0], graphe.bougies, graphe.duree) - deb), y(p[1])]);
 try { const s = JSON.parse(localStorage.getItem(CLE_TR)); if (s && typeof s === "object" && !Array.isArray(s)) traces = s; } catch {}
 const garderTraces = () => { try { localStorage.setItem(CLE_TR, JSON.stringify(traces)); } catch {} };
 const actifO = o => etat.outils.includes(o), mesTraces = () => traces[etat.symbole] || [];
@@ -933,7 +938,7 @@ function dessinerOutils(c) {
   const fibo = (de, a, x1, x2) => { let der = -99; for (const [q, v] of niveauxFibo(de, a).sort((m, n) => n[1] - m[1])) { if (v < mi || v > ma) continue; ajoute(f("line", {class: "fibo", x1, x2, y1: y(v), y2: y(v), stroke: OUTILS.fibo[2], "stroke-width": q === .5 || q === .618 ? 1.4 : .8, ...clip})); if (y(v) - der > 13) { der = y(v); mot(Math.min(x2, W) - 6, y(v) + (y(v) < c.tete + 12 ? 12 : -3), `${nb(q * 100, q % .5 ? 1 : 0)} %` + (W > 420 ? ` ${prix(v)}` : ""), OUTILS.fibo[2], "end"); } } };
   if (actifO("fibo") && b.length > 1) { const [de, a] = bornesFibo(b); fibo(de, a, 0, W - c.futur); }
   for (const t of [...mesTraces(), ...(trace && (trace.b || trace.t === "h" && trace.p) ? [trace] : [])]) {
-    const q = "#f0f3f7", w = t === trace ? .65 : 1;
+    const q = choix && choix.t === t ? "var(--accent)" : "#f0f3f7", w = t === trace ? .65 : 1;
     if (t.t === "h") { if (t.p < mi || t.p > ma) continue; ajoute(f("line", {class: "monTrace", x1: 0, x2: W, y1: y(t.p), y2: y(t.p), stroke: q, "stroke-width": 1.5, opacity: w})); mot(W / 2, y(t.p) - 5, prix(t.p), q, "middle"); continue; }
     const i1 = rangDe(t.a[0], tout, d.duree) - deb, i2 = rangDe(t.b[0], tout, d.duree) - deb, x1 = x(i1), x2 = x(i2), y1 = y(t.a[1]), y2 = y(t.b[1]);
     if (t.t === "l") {
@@ -946,6 +951,7 @@ function dessinerOutils(c) {
       if (cx > 0 && cx < W) mot(Math.max(70, Math.min(W - 70, cx)), Math.max(c.tete, Math.min(ph - 6, v >= 0 ? Math.min(y1, y2) - 6 : Math.max(y1, y2) + 15)), `${signe(v * 100, 2)} % · ${n} bougie${n > 1 ? "s" : ""}`, qq, "middle");
     }
   }
+  if (choix) for (const [px, py] of poignees(choix.t, x, y, deb, W)) if (px > -8 && px < W + 8 && py > -8 && py < ph + 8) ajoute(f("circle", {class: "poignee", cx: px, cy: py, r: tactile.matches ? 9 : 6.5, fill: "var(--carte)", stroke: "var(--accent)", "stroke-width": 3}));
   sous.forEach((o, k) => {
     const h0 = base + k * hp, g = h0 + 18, z = h0 + hp - 6; ajoute(f("line", {x1: 0, x2: c.L, y1: h0, y2: h0, stroke: "#3a4553"}));
     if (o === "macd") {
@@ -991,8 +997,10 @@ function afficherOutils() {
   for (const l of $("outilsDlg").querySelectorAll("[data-o]")) { const o = l.dataset.o; l.querySelector("input").checked = o === "tendance" ? etat.lignes === "oui" : o === "cles" ? etat.cles === "oui" : actifO(o); if (OUTILS[o]) { const p = phraseOutil(o); l.querySelector("em").textContent = p; l.querySelector("em").hidden = !p; } }
   $("outilsUnite").textContent = `${court(etat.symbole)}, bougies de ${UNITES[etat.unite]}`;
   const m = mesTraces(); $("mesTraces").replaceChildren(...m.map((t, i) => {
-    const l = el("li"), x = el("button", "×", "outil"); x.setAttribute("aria-label", "Effacer " + TRACES[t.t]); x.onclick = () => { m.splice(i, 1); if (!m.length) delete traces[etat.symbole]; garderTraces(); dessiner(); afficherOutils(); };
-    l.append(el("span", `${TRACES[t.t]} ${t.t === "h" ? prix(t.p) : `${prix(t.a[1])} → ${prix(t.b[1])}`}`), x); return l; }));
+    const l = el("li"), x = el("button", "×", "outil"); x.setAttribute("aria-label", "Effacer " + TRACES[t.t]); x.onclick = () => { supprimerTrace(t, false); afficherOutils(); };
+    const mo = el("button", "Modifier", "bouton sobre"); mo.onclick = () => { $("outilsDlg").close(); montrerTrace(t); };
+    l.append(el("span", `${TRACES[t.t]} ${t.t === "h" ? prix(t.p) : `${prix(t.a[1])} → ${prix(t.b[1])}`}`), mo, x); return l; }));
+  $("retirerOutils").hidden = !etat.outils.length;
   $("effacerTout").hidden = m.length < 2; $("titreTraces").hidden = !m.length; $("titreTraces").textContent = `Vos tracés sur ${court(etat.symbole)}`;
 }
 function ligneOutil(o, nom, texte, couleur, change) {
@@ -1003,11 +1011,12 @@ $("surGraphique").append(ligneOutil("tendance", "Lignes de tendance", "Relient l
 for (const o in OUTILS) $(OUTILS[o][3] ? "sousGraphique" : "surGraphique").append(ligneOutil(o, ...OUTILS[o].slice(0, 3), oui => {
   etat.outils = etat.outils.filter(q => q !== o); if (oui) { const s = etat.outils.filter(q => OUTILS[q][3]); if (OUTILS[o][3] && s.length > 1) etat.outils = etat.outils.filter(q => q !== s[0]); etat.outils.push(o); } garder(); }));
 for (const t in TRACES) { const b = el("button", TRACES[t], "bouton sobre"); b.onclick = () => commencer(t); $("tracer").append(b); }
-$("ouvrirOutils").onclick = () => { finirTrace(); afficherOutils(); $("outilsDlg").showModal(); };
+$("ouvrirOutils").onclick = () => { finirTrace(); lacher(); afficherOutils(); $("outilsDlg").showModal(); };
 $("ouvrirOutils2").onclick = () => { if (!$("scan").hidden) fermerScan(); fermerDemo(); montrer("graphique"); $("ouvrirOutils").click(); };
 $("outilsFermer").onclick = () => $("outilsDlg").close(); $("outilsDlg").onclick = e => { if (e.target === $("outilsDlg")) $("outilsDlg").close(); };
-$("effacerTout").onclick = () => { delete traces[etat.symbole]; garderTraces(); dessiner(); afficherOutils(); };
-function commencer(t) { $("outilsDlg").close(); trace = {t, s: etat.symbole, n: 0}; $("graphique").classList.add("trace"); consigner(); }
+$("retirerOutils").onclick = () => { etat.outils = []; garder(); dessiner(); afficherOutils(); };
+$("effacerTout").onclick = () => { lacher(); delete traces[etat.symbole]; garderTraces(); dessiner(); afficherOutils(); };
+function commencer(t) { lacher(); $("outilsDlg").close(); trace = {t, s: etat.symbole, n: 0}; $("graphique").classList.add("trace"); consigner(); }
 function finirTrace() { if (!trace) return; trace = null; $("graphique").classList.remove("trace"); $("consigne").hidden = true; dessiner(); }
 function consigner() { $("consigne").hidden = false; $("consigneTexte").textContent = trace.t === "h" ? "Touchez le prix où placer la ligne." : trace.n ? "Touchez le deuxième point." : {l: "Touchez le premier point de la ligne.", f: "Touchez le début du mouvement.", m: "Touchez le point de départ."}[trace.t]; }
 $("consigneAnnuler").onclick = finirTrace;
@@ -1025,8 +1034,82 @@ const traceur = {
     if (!trace.tenu) return; trace.tenu = false;
     if (trace.t !== "h" && trace.n < 2 && Math.hypot(e.clientX - trace.x, e.clientY - trace.y) < 8) return consigner();
     if (trace.t !== "h" && (trace.a[0] === trace.b[0] && trace.t === "l" || trace.a[1] === trace.b[1] && trace.t === "f")) { trace.n = 1; return consigner(); }
-    const t = trace.t === "h" ? {t: "h", p: trace.p} : {t: trace.t, a: trace.a, b: trace.b}; (traces[etat.symbole] ||= []).push(t); if (traces[etat.symbole].length > 30) traces[etat.symbole].shift(); garderTraces(); finirTrace();
+    const t = trace.t === "h" ? {t: "h", p: trace.p} : {t: trace.t, a: trace.a, b: trace.b}; (traces[etat.symbole] ||= []).push(t); if (traces[etat.symbole].length > 30) traces[etat.symbole].shift(); garderTraces(); finirTrace(); choisirTrace(t);
   }};
+
+/* ---- modifier ou supprimer un tracé ---- */
+/* Position d'une bougie de rang i, même hors des bougies chargées. */
+const dateDe = i => { const b = graphe.bougies, n = b.length - 1; return i < 0 ? b[0][0] + i * graphe.duree : i > n ? b[n][0] + (i - n) * graphe.duree : b[Math.round(i)][0]; };
+const copie = t => JSON.parse(JSON.stringify(t));
+function choisirTrace(t, large) { clearTimeout(oubli); choix = {t, large}; gr.classList.add("edite"); barreTrace(); dessiner(); }
+function lacher() { clearTimeout(oubli); edition = null; $("barreTrace").hidden = true; gr.classList.remove("edite", "surTrace"); if (!choix) return; choix = null; dessiner(); }
+function barreTrace() {
+  const vieux = choix.t.t !== "h" && Math.max(...[choix.t.a, choix.t.b].map(p => rangDe(p[0], graphe.bougies, graphe.duree))) < 0;
+  $("traceNom").replaceChildren(TRACES[choix.t.t], ...(vieux ? [el("small", " : trop ancien ici, prenez une unité plus grande")] : etroit.matches ? [] : [el("small", choix.t.t === "h" ? " : glissez la ligne pour la déplacer" : " : glissez un point pour modifier, ou le tracé pour le déplacer")]));
+  $("traceSuppr").hidden = false; $("traceFin").textContent = "Terminé"; $("traceFin").onclick = lacher; $("barreTrace").hidden = false;
+}
+function supprimerTrace(t, annulable = true) {
+  const s = etat.symbole, m = traces[s] || [], i = m.indexOf(t); lacher(); if (i < 0) return;
+  m.splice(i, 1); if (!m.length) delete traces[s]; garderTraces(); dessiner(); if (!annulable) return;
+  $("traceNom").textContent = "Tracé supprimé"; $("traceSuppr").hidden = true; $("traceFin").textContent = "Annuler"; $("barreTrace").hidden = false;
+  $("traceFin").onclick = () => { (traces[s] ||= []).splice(i, 0, t); garderTraces(); lacher(); if (s === etat.symbole) choisirTrace(t); };
+  oubli = setTimeout(lacher, 8000);
+}
+/* Depuis la liste : amène le tracé à l'écran, même s'il est loin du prix ou des dernières bougies. */
+function montrerTrace(t) {
+  if (!graphe) return;
+  if (t.t !== "h") {
+    const n = graphe.bougies.length, r = [t.a, t.b].map(p => rangDe(p[0], graphe.bougies, graphe.duree)), g = Math.min(...r), z = Math.max(...r);
+    if (z >= 0) { nombre = Math.max(nombre, Math.min(499, Math.ceil(z - Math.max(0, g)) + 12)); const fin = n - decalage; if (g < fin - Math.min(nombre, n) || z >= fin) decalage = Math.max(0, Math.round(n - Math.min(n, z + 6))); }
+  }
+  choisirTrace(t, t.t === "h" ? [t.p] : [t.a[1], t.b[1]]);
+}
+/* Tracé sous le doigt ou la souris : lequel, et par quel point (a, b, ou tout). */
+function toucher(e) {
+  if (!geo) return null; const c = gr.getBoundingClientRect(), px = e.clientX - c.left, py = e.clientY - c.top, tol = e.pointerType === "mouse" ? 7 : 18; if (px > geo.W + tol || py > geo.ph + tol) return null;
+  const segment = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, u = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - x1 - u * dx, py - y1 - u * dy); };
+  let mieux = null;
+  for (const t of mesTraces()) {
+    let d, par = "tout";
+    if (t.t === "h") d = Math.abs(geo.y(t.p) - py);
+    else {
+      const [[x1, y1], [x2, y2]] = poignees(t, geo.x, geo.y, geo.deb, geo.W), da = Math.hypot(px - x1, py - y1), db = Math.hypot(px - x2, py - y2);
+      if (Math.min(da, db) <= tol + 4) { par = da < db ? "a" : "b"; d = Math.min(da, db, tol); }
+      else if (t.t === "m") d = px > Math.min(x1, x2) && px < Math.max(x1, x2) && py > Math.min(y1, y2) && py < Math.max(y1, y2) ? tol * .9 : Math.min(segment(x1, y1, x2, y1), segment(x1, y2, x2, y2), segment(x1, y1, x1, y2), segment(x2, y1, x2, y2));
+      else {
+        d = segment(x1, y1, x2, y2); const [gx, gy, dx, dy] = x1 < x2 ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
+        if (t.t === "l" && dx > gx && dx < geo.W) d = Math.min(d, segment(dx, dy, geo.W, dy + (dy - gy) / (dx - gx) * (geo.W - dx)));
+        if (t.t === "f" && px >= gx) for (const [, v] of niveauxFibo(t.a[1], t.b[1])) d = Math.min(d, Math.abs(geo.y(v) - py));
+      }
+    }
+    if (d <= tol) { if (choix && choix.t === t) return {t, par}; if (!mieux || d <= mieux.d) mieux = {t, par, d}; }
+  }
+  return mieux;
+}
+const editeur = {
+  bas(e) { const s = toucher(e); appui = {x: e.clientX, y: e.clientY, s}; if (!s || !choix || s.t !== choix.t) return false; gr.setPointerCapture(e.pointerId); edition = {avant: copie(s.t), par: s.par, x: e.clientX, y: e.clientY}; return true; },
+  bouge(e) {
+    const {avant: o, par, x, y} = edition, t = choix.t; if (!edition.bouge && Math.hypot(e.clientX - x, e.clientY - y) < 4) return; edition.bouge = true; pointe = null;
+    if (t.t === "h") t.p = viser(e)[1]; else if (par !== "tout") t[par] = viser(e);
+    else {
+      const n = Math.round((e.clientX - x) / geo.pas), ya = geo.y(o.a[1]), yb = geo.y(o.b[1]), dy = Math.max(-Math.max(ya, yb), Math.min(geo.ph - Math.min(ya, yb), e.clientY - y)), va = geo.inverse(ya + dy), vb = geo.inverse(yb + dy); if (va <= 0 || vb <= 0) return;
+      const der = graphe.bougies.length - 1, va_ = p => rangDe(p[0], graphe.bougies, graphe.duree) + n; if (Math.min(va_(o.a), va_(o.b)) > der + 60) return;
+      t.a = n ? [dateDe(va_(o.a)), va] : [o.a[0], va]; t.b = n ? [dateDe(va_(o.b)), vb] : [o.b[0], vb];
+    }
+    dessiner();
+  },
+  haut(annule) {
+    const {avant, bouge} = edition, t = choix.t; edition = null; if (!bouge) return;
+    if (annule || t.t === "l" && t.a[0] === t.b[0] || t.t === "f" && t.a[1] === t.b[1]) Object.assign(t, avant); else garderTraces(); dessiner();
+  },
+  /* Un toucher sans glisser choisit le tracé, ou le lâche si on touche à côté. */
+  clic(e) { const a = appui; appui = null; if (!a || Math.hypot(e.clientX - a.x, e.clientY - a.y) > 7) return; if (a.s) choisirTrace(a.s.t); else if (choix) lacher(); }
+};
+$("traceSuppr").onclick = () => supprimerTrace(choix.t);
+document.addEventListener("keydown", e => {
+  if (!choix || document.querySelector("dialog[open]") || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key === "Escape") { e.stopImmediatePropagation(); if (edition) editeur.haut(true); else lacher(); } else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); supprimerTrace(choix.t); }
+}, true);
 
 /* ---- actions ---- */
 $("ouvrirScan").onclick = $("rescan").onclick = scannerListe; for (const r of document.querySelectorAll("[name=ou],[name=avec]")) r.onchange = scannerListe; $("fermerScan").onclick = fermerScan;
