@@ -38,6 +38,9 @@ téléphone du même Wi-Fi, à l'adresse IP de l'ordinateur (à éviter sur un r
 - Supports et résistances : solidité (contacts, grande unité de temps), distance et tracé sur le graphique
 - Position tracée à droite du graphique : zone verte de l'entrée au dernier TP, zone rouge jusqu'au SL, en
   pointillés si le trade n'est pas validé ; supports en vert, résistances en rouge
+- Alertes : l'application ouverte analyse votre liste toutes les 5 minutes et prévient (Windows, écran, son)
+  quand un trade est validé, puis quand le prix atteint son entrée
+- Téléphone et fenêtre étroite : un écran à la fois, avec un menu en bas (Marchés, Graphique, Analyse, Trouver, Démo)
 - Grand graphique : bouton « Agrandir » / « Réduire » ou touche G
 - Unités de temps du graphique : 1, 5, 15, 30 min, 1 h, 4 h, 1 jour, 1 semaine, 1 mois (sans effet sur l'analyse)
 - Niveaux d'entrée et de sortie toujours affichés ; sans trade validé, ils sont marqués

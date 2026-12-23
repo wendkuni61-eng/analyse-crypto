@@ -54,7 +54,11 @@ def ouvrir_fenetre(adresse, dossier):
         try:
             subprocess.Popen([
                 navigateur, f"--app={adresse}", f"--user-data-dir={dossier / 'fenetre'}",
-                "--start-maximized", "--no-first-run", "--no-default-browser-check"])
+                "--start-maximized", "--no-first-run", "--no-default-browser-check",
+                # Les alertes doivent continuer, avec leur son, quand la fenêtre est réduite.
+                "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+                "--disable-backgrounding-occluded-windows",
+                "--autoplay-policy=no-user-gesture-required"])
             return
         except OSError:
             traceback.print_exc()

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -135,18 +135,10 @@ ul.alertes{margin:0 0 10px;padding-left:18px;font-size:13px}
 .pied{font-size:12px;color:var(--ink2);border-top:1px solid var(--trait);margin:14px 0 0;padding-top:10px}
 .attente{opacity:.5}
 @media (max-width:1180px){#app{grid-template-columns:188px minmax(0,1fr) 290px}header{gap:18px}.stat.sup{display:none}}
-@media (max-width:900px){
-html,body{height:auto}#app{height:auto;grid-template:auto auto auto auto/minmax(0,1fr);grid-template-areas:"tete" "marches" "centre" "panneau"}
-header{flex-wrap:wrap;gap:4px 18px;padding:10px 12px}.marque{flex:1}#etat{margin:0}.paire{order:3}#prix{order:3}.stat{order:4}.stat.sup{display:block}
-.titres{display:none}#marches form{padding:8px}#liste{display:flex;overflow-x:auto;padding:0 6px 8px}#liste .m{width:156px;padding:6px 10px;border-left:0;border-bottom:3px solid transparent}#liste .m[aria-current=true]{border-bottom-color:var(--accent)}
-#scan,#demo{min-height:440px}#centre{grid-template-rows:auto auto}#zone{height:440px}#indicateurs{grid-template-columns:1fr 1fr;gap:12px 0}#indicateurs>div:nth-child(odd){border:0}
-input[type=text],.champs input{font-size:16px;height:42px}.onglets span{padding:8px 12px}.unites{width:100%;overflow-x:auto}.unites label{flex:1}.unites span{padding:8px 7px}.legende{order:5}#liste .x{opacity:1}}
-@media (max-width:640px){#trait{display:none}#lecture{max-width:62%}}
 #version{display:block;font-size:11px;font-weight:400;color:var(--ink2);line-height:1}#version:empty{display:none}
 /* grand graphique */
 body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 @media (min-width:901px){body.grand #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"tete" "centre"}body.grand #centre{grid-template-rows:minmax(0,1fr)}}
-@media (max-width:900px){body.grand #zone{height:calc(100dvh - 12px);min-height:300px}body.grand header{display:none}}
 #voirGrand{color:var(--ink);border:1px solid #3a4452;padding:0 9px!important}
 /* supports et résistances */
 #cles td{padding-left:7px}#cles td:first-child{padding-left:0;white-space:nowrap}#cles .ici td{color:var(--ink);font-weight:650;background:var(--relief)}#clesTexte{margin:0 0 6px}
@@ -156,6 +148,54 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 #strategies input:checked+span{border-color:var(--accent);background:#333d4a}#strategies input:focus-visible+span{outline:2px solid var(--accent)}#strategieTexte{margin:7px 0 0;font-size:13px;color:var(--ink2)}
 #criteres{list-style:none;margin:0;padding:0}#criteres li{display:flex;gap:8px;padding:3px 0}#criteres b{width:14px;flex:none}
 #autoChoix{flex-basis:100%!important;display:flex;flex-wrap:wrap;gap:6px 16px}#autoChoix label{display:flex;gap:6px;align-items:center;cursor:pointer}#autoChoix input{width:16px;height:16px;accent-color:var(--accent)}
+/* alertes */
+#ouvrirAlertes{display:flex;justify-content:space-between;align-items:center;height:36px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;margin:0 10px 10px;padding:0 10px;font-weight:600}#ouvrirAlertes:hover{border-color:var(--accent)}
+#alertesDlg{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(480px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#alertesDlg::backdrop{background:rgba(0,0,0,.65)}#alertesDlg h2{font-size:18px;color:var(--ink);margin:0 0 6px}#alertesDlg h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 6px}#alertesDlg p{margin:6px 0}
+.cases{display:flex;flex-wrap:wrap;gap:6px 16px}.cases label{display:flex;gap:6px;align-items:center;cursor:pointer}.cases input{width:16px;height:16px;accent-color:var(--accent)}
+#alHistorique{list-style:none;margin:0 0 14px;padding:0}#alHistorique button{display:block;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid var(--trait)}#alHistorique button:hover b{color:var(--accent)}#alHistorique small{display:block;color:var(--ink2);font-size:12px}
+#bulle{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;width:min(440px,calc(100vw - 28px));background:var(--relief);border:1px solid var(--accent);border-radius:8px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}#bulle p{margin:4px 0 10px;font-size:13px}
+/* téléphone et fenêtre étroite : un écran à la fois, menu fixe en bas */
+#menu,#cloche,#modeTel,#resume{display:none}#paire i{font-style:normal}
+@media (max-width:900px){
+:root{--menu:calc(58px + env(safe-area-inset-bottom))}
+html,body{height:auto;overflow-x:hidden}
+#app{display:flex;flex-direction:column;height:auto;min-height:100dvh;gap:6px;padding:0 6px calc(var(--menu) + 6px)}
+header{position:sticky;top:0;z-index:4;margin:0 -6px;border-radius:0;border-bottom:1px solid var(--trait);display:grid;grid-template:auto auto/minmax(0,auto) minmax(0,1fr) auto auto;align-items:center;gap:0 12px;padding:6px 12px;min-height:54px}
+.marque,.stat,#etat,.stat.sup{display:none}#etat.ko{display:block;grid-area:3/1/4/5;margin:4px 0 0;color:var(--baisse-txt)}.stat:has(#variation){display:block;grid-area:2/2}.stat span{display:none}
+.paire{grid-area:1/1/3/2;font-size:17px;overflow:hidden;text-overflow:ellipsis}.paire small{display:none}#prix{grid-area:1/2;font-size:18px;line-height:1.2;min-width:0}#variation{display:block;font-size:12px;line-height:1.3}
+#modeTel,#cloche{display:inline-flex;align-items:center;justify-content:center;height:40px;border:1px solid #3a4452;border-radius:8px;background:var(--relief);font-weight:600;font-size:13px}
+#modeTel{grid-area:1/3/3/4;padding:0 10px;white-space:nowrap}#cloche{grid-area:1/4/3/5;width:40px;position:relative}#cloche svg{width:20px;height:20px}#cloche.on{color:var(--hausse-txt);border-color:var(--hausse)}#cloche.neuf::after{content:"";position:absolute;right:6px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--alerte)}
+#menu{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:var(--menu);padding-bottom:env(safe-area-inset-bottom);background:var(--carte);border-top:1px solid #3a4452}
+#menu button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--ink2);border-top:2px solid transparent;overflow:hidden}#menu svg{width:22px;height:22px}#menu button[aria-current=page]{color:var(--ink);font-weight:650;border-top-color:var(--accent)}#menu button[aria-current=page] svg{color:var(--accent)}
+#menu svg,#cloche svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#centre{display:contents}#centre[hidden]>*{display:none!important}
+body:not([data-vue=marches]) #marches,body:not([data-vue=analyse]) #panneau,body:not([data-vue=analyse]) #indicateurs,body:not([data-vue=graphique]) #zone,body:not([data-vue=graphique]) #resume{display:none}
+/* marchés */
+#ouvrirScan,#ouvrirDemo,#ouvrirAlertes{display:none}#marches form{padding:10px}#liste{overflow:visible}#liste .m{padding:11px 14px;font-size:15px}#liste .x{opacity:1;top:50%;margin-top:-14px;right:4px;width:28px;height:28px}#liste li:has(.x) .m{padding-right:42px}
+/* graphique : toute la hauteur disponible */
+body[data-vue=graphique] #app{height:100dvh}#zone{flex:1;min-height:230px}#zone .outils{padding:6px;gap:6px}.unites{width:100%;overflow-x:auto;scrollbar-width:none}.unites label{flex:1}.unites span{padding:9px 5px;font-size:13px}
+#zone .droite{width:100%;margin:0;justify-content:space-between;gap:5px}#zone .outil{flex:1 1 auto;height:36px;font-size:13px;padding:0 3px!important;white-space:nowrap}.legende{display:none}#moins,#plus{flex:0 1 38px!important;font-size:18px!important;background:var(--relief)}
+#lecture{font-size:11px;left:6px;top:5px;max-width:calc(100% - 12px)}#hors{font-size:11px;left:6px}#graphique text{font-size:11px}
+#resume{display:flex;align-items:center;gap:10px;min-height:50px;padding:7px 14px;text-align:left;border-left:3px solid var(--ink2)}#resume.long{border-left-color:var(--hausse)}#resume.short{border-left-color:var(--baisse)}#resume span{flex:1;min-width:0}#resume b,#resume small{display:block}#resume small{font-size:12px;color:var(--ink2)}#resume i{font-style:normal;color:var(--accent);font-weight:600;white-space:nowrap}
+/* analyse */
+#panneau{overflow:visible}#indicateurs{display:grid;grid-template-columns:1fr 1fr;gap:12px 0}#indicateurs{order:3}#indicateurs>div{border:0!important;padding-left:14px}#indicateurs>div:first-child{grid-column:1/-1}
+input[type=text],.champs input{font-size:16px;height:44px}.onglets span{padding:10px 12px}.unites.onglets span{padding:9px 5px}.bouton{min-height:42px}#strategies span{padding:9px 11px}.cases{gap:12px 20px}.cases input,#autoChoix input{width:20px;height:20px}
+/* opportunités et compte démo */
+#scan .outils,#demo .outils{flex-wrap:wrap;padding:10px 12px}#scan .onglets{flex:1}#scan .onglets label{flex:1}#scan .onglets span{padding:9px 6px}#scanEtat{flex:1}#fermerScan,#fermerDemo{display:none}#rescan{height:36px}#scanCorps,#demoCorps{overflow:visible}
+#remise label{width:100%}
+/* « Agrandir » : graphique seul */
+body.grand header,body.grand #menu,body.grand #resume{display:none!important}body.grand #app{padding:0}body.grand #zone{border-radius:0}
+}
+@media (max-width:900px) and (max-height:480px){:root{--menu:calc(44px + env(safe-area-inset-bottom))}header{min-height:42px;padding:2px 12px}#modeTel,#cloche{height:34px}#menu svg{display:none}#menu button{font-size:12px}#resume{display:none!important}.unites{width:auto;flex:1}#zone .droite{width:auto}#zone .outils{flex-wrap:nowrap}#zone .outil{flex:none;height:32px;padding:0 6px}.unites.onglets span{padding:6px 5px}}
+@media (max-width:430px){#paire i{display:none}}
+@media (max-width:640px){#trait{display:none}
+/* tableaux en fiches : plus besoin de faire défiler sur le côté */
+#scan table,#scan tbody,#demo table,#demo tbody{display:block}#scan thead,#demo thead{display:none}
+#scan tbody tr,#demo tbody tr{display:block;background:var(--relief);border-radius:8px;padding:8px 12px;margin:0 0 8px}
+#scan td,#demo td{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:5px 0!important;border:0;white-space:normal;text-align:right}
+#scan td::before,#demo td::before{content:attr(data-l);color:var(--ink2);font-size:13px;text-align:left;flex:none}
+#scan td:first-child,#demo td:first-child{font-size:16px;font-weight:650}#scan td:first-child::before,#demo td:first-child::before{content:none}#demo td:first-child{flex-direction:column;gap:0;align-items:flex-start;text-align:left}#demoCours td:first-child small{max-width:none;font-weight:400}#demo td:not(:first-child){flex-wrap:wrap;row-gap:0}#demo td:not(:first-child) small{width:100%}#demo td .bouton{height:38px;width:100%}
+#alertesDlg,#tel{padding:16px}}
 </style>
 </head>
 <body>
@@ -168,6 +208,8 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
   <div class="stat"><span>Plus haut 24 h</span><b id="haut">–</b></div>
   <div class="stat"><span>Plus bas 24 h</span><b id="bas">–</b></div>
   <div class="stat sup"><span>Volume 24 h</span><b id="volume">–</b></div>
+  <button id="modeTel" title="Passer de Spot à Futures"></button>
+  <button id="cloche" aria-label="Alertes"><svg viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/></svg></button>
   <button id="ouvrirTel" class="bouton sobre" hidden>Téléphone</button>
   <div id="etat" role="status">Connexion…</div>
 </header>
@@ -175,6 +217,7 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
   <form id="recherche"><input type="text" id="cherche" placeholder="Chercher, ex. PEPE" aria-label="Chercher une crypto, puis Entrée" maxlength="20" autocomplete="off" spellcheck="false"></form>
   <button id="ouvrirScan">Trouver des opportunités</button>
   <button id="ouvrirDemo" aria-expanded="false"><span>Compte démo</span><span id="demoCourt" class="gris"></span></button>
+  <button id="ouvrirAlertes"><span>Alertes</span><span id="alCourt" class="gris"></span></button>
   <div class="titres"><span>Marché (spot)</span><span>Prix / 24 h</span></div>
   <ul id="liste"></ul>
 </nav>
@@ -224,6 +267,7 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
     <div id="remise"><label>Capital de départ ($)<input type="text" id="demoCapital" inputmode="decimal" value="1000"></label><button class="bouton sobre" id="remettre">Recommencer à zéro</button><span class="gris" id="remiseTexte"></span></div>
   </div>
 </section>
+<button id="resume" class="carte"><span><b id="resumeTitre">…</b><small id="resumeTexte"></small></span><i>Analyse ›</i></button>
 <aside id="panneau" class="carte" aria-label="Analyse">
   <div class="onglets" role="radiogroup" aria-label="Mode">
     <label><input type="radio" name="mode" value="spot"><span>Spot</span></label>
@@ -270,6 +314,22 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
   <p class="pied"><span id="heure"></span>Aucun ordre réel n'est passé. Sans garantie de résultat.</p>
 </aside>
 </div>
+<nav id="menu" aria-label="Menu">
+  <button data-v="marches"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Marchés</button>
+  <button data-v="graphique"><svg viewBox="0 0 24 24"><path d="M7 4v3M7 15v4M4.500 7h5v8h-5zM17 5v4M17 16v3M14.500 9h5v7h-5z"/></svg>Graphique</button>
+  <button data-v="analyse"><svg viewBox="0 0 24 24"><path d="M4 12l4 4 5-9 3 6h4"/></svg>Analyse</button>
+  <button data-v="scan"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Trouver</button>
+  <button data-v="demo"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l11-3v3M15 13h2"/></svg>Démo</button></nav>
+<div id="bulle" role="alert" hidden><strong id="bulleTitre"></strong><p id="bulleTexte"></p><div class="rangee"><button class="bouton" id="bulleVoir">Voir</button><button class="bouton sobre" id="bulleFermer">Fermer</button></div></div>
+<dialog id="alertesDlg" aria-labelledby="alTitre"><h2 id="alTitre">Alertes</h2>
+  <p>L'application analyse votre liste toutes les 5 minutes. Elle vous prévient quand un trade est validé, puis quand le prix atteint son entrée.</p>
+  <p class="note" id="alEtat" role="status"></p>
+  <h3>Marché</h3><div class="cases" id="alModes"></div>
+  <h3>Stratégies</h3><div class="cases" id="alStrategies"></div>
+  <h3>Horizons</h3><div class="cases" id="alHorizons"></div>
+  <h3>Son</h3><div class="cases"><label><input type="checkbox" id="alSon">Jouer un son</label></div>
+  <h3>Dernières alertes</h3><ul id="alHistorique"></ul>
+  <div class="rangee"><button class="bouton" id="alBascule"></button><button class="bouton sobre" id="alEssai">Essayer</button><button class="bouton sobre" id="alFermer">Fermer</button></div></dialog>
 <dialog id="tel" aria-labelledby="telTitre"><h2 id="telTitre">Utiliser sur le téléphone</h2>
   <p class="note ko" id="telErreur" role="alert" hidden></p>
   <div id="telArret"><p>Votre téléphone affichera l'application par le Wi-Fi de la maison, avec le même compte démo. L'ordinateur doit rester allumé et l'application ouverte.</p><p class="note">À activer seulement sur votre Wi-Fi, jamais sur un Wi-Fi public. Si Windows demande une autorisation, cochez « Réseaux privés », puis « Autoriser l'accès ».</p></div>
@@ -293,7 +353,7 @@ const date = (t, h) => new Date(t).toLocaleString("fr-FR", h ? {day: "numeric", 
 
 /* ---- choix, gardés d'une fois à l'autre ---- */
 const CLE = "analyse-crypto";
-const etat = {symbole: "BTCUSDT", mode: "spot", horizon: "moyen", strategie: "repli", auto: ["repli"], unite: "4h", capital: "1000", risque: "1", lignes: "oui", cles: "oui", grand: "non", ordre: "limite", levier: "3", mise: "", ajouts: []};
+const etat = {symbole: "BTCUSDT", mode: "spot", horizon: "moyen", strategie: "repli", auto: ["repli"], unite: "4h", capital: "1000", risque: "1", lignes: "oui", cles: "oui", grand: "non", vue: "graphique", ordre: "limite", levier: "3", mise: "", ajouts: []};
 try { const s = JSON.parse(localStorage.getItem(CLE)); for (const k in etat) if (s && typeof s[k] === typeof etat[k]) etat[k] = s[k]; } catch {}
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch {} };
 const cocher = () => { for (const n of ["mode", "horizon", "unite", "ordre"]) for (const r of document.getElementsByName(n)) r.checked = r.value === etat[n]; };
@@ -314,6 +374,29 @@ function afficherStrategies(liste) {
   }
 }
 
+/* ---- menu du téléphone ---- */
+const etroit = matchMedia("(max-width:900px)");
+let scanMode = null;
+function montrer(v, garde) {
+  document.body.dataset.vue = v; for (const b of $("menu").children) if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  if (v !== "scan" && v !== "demo") { etat.vue = v; garder(); }
+  if (!garde && etroit.matches) scrollTo(0, 0);
+}
+/* Quitter « Trouver » ou « Démo » par le menu n'arrête pas une recherche en cours. */
+function allerA(v) {
+  if (v !== "demo") fermerDemo(); $("scan").hidden = true;
+  if (v === "demo") ouvrirDemo();
+  else if (v === "scan" && scanMode !== etat.mode) scannerListe();
+  else { $("scan").hidden = v !== "scan"; $("centre").hidden = v === "scan"; }
+  montrer(v); dessiner();
+}
+function etiqueter(t) { const n = [...t.tHead.rows[0].cells].map(c => c.textContent); for (const l of t.tBodies[0].rows) [...l.cells].forEach((c, i) => c.dataset.l = n[i] || ""); }
+function resumer(a, d) {
+  $("modeTel").textContent = etat.mode === "spot" ? "Spot ⇄" : "Futures ⇄";
+  const p = a && a.plan, s = p && a.decision.includes("long"); $("resume").className = "carte" + (p ? s ? " long" : " short" : "");
+  $("resumeTitre").textContent = !a ? "Analyse en cours…" : p ? s ? "▲ Achat possible" : "▼ Vente possible" : "Pas de trade"; $("resumeTexte").textContent = `${STRATEGIES[etat.strategie]} · ${{court: "court", moyen: "moyen", long: "long"}[etat.horizon]} terme`;
+}
+
 /* ---- marchés en direct ---- */
 let cours = {}, actif = null;
 const symboles = () => [...BASE, ...etat.ajouts];
@@ -324,7 +407,7 @@ function construireListe() {
   $("liste").replaceChildren(...symboles().map(s => {
     const li = el("li"), b = el("button", undefined, "m"); b.dataset.s = s;
     b.append(el("b", court(s)), el("span", "–"), el("small", NOMS[court(s)] || "USDT"), el("small", ""));
-    b.onclick = () => { fermerDemo(); if (!$("scan").hidden) fermerScan(); choisir({symbole: s}); }; li.append(b);
+    b.onclick = () => { fermerDemo(); if (!$("scan").hidden) fermerScan(); choisir({symbole: s}); montrer("graphique"); }; li.append(b);
     if (etat.ajouts.includes(s)) {
       const x = el("button", "×", "x"); x.setAttribute("aria-label", "Retirer " + court(s));
       x.onclick = () => { etat.ajouts = etat.ajouts.filter(a => a !== s); garder(); construireListe(); }; li.append(x);
@@ -342,7 +425,7 @@ function majListe() {
   }
 }
 function majTete() {
-  $("paire").textContent = court(etat.symbole) + " / USDT"; $("modeTitre").textContent = etat.mode === "spot" ? "Spot" : "Futures";
+  $("paire").replaceChildren(court(etat.symbole), el("i", " / USDT")); $("modeTitre").textContent = etat.mode === "spot" ? "Spot" : "Futures";
   const m = actif;
   $("prix").textContent = m ? prix(m.prix) : "–"; $("prix").className = m ? teinte(m.variation) : "";
   $("variation").textContent = m ? fleche(m.variation) + signe(m.variation, 2) + " %" : "–"; $("variation").className = m ? teinte(m.variation) : "";
@@ -446,7 +529,7 @@ function afficher(d) {
   $("verdict").textContent = !p ? "Pas de trade" : s === 1 ? "▲ Achat possible (long)" : "▼ Vente possible (short)";
   $("motif").textContent = a.motif || "Selon cette stratégie, à vérifier par vous-même.";
   $("alertes").replaceChildren(...a.avertissements.map(t => el("li", t))); $("alertes").hidden = !a.avertissements.length;
-  $("fiable").textContent = ""; afficherStrategies(d.strategies);
+  $("fiable").textContent = ""; afficherStrategies(d.strategies); resumer(a);
   $("criteres").replaceChildren(...a.criteres.map(c => { const l = el("li"); l.append(el("b", c.ok ? "✓" : c.ok === false ? "✗" : "–", c.ok ? "up" : c.ok === false ? "down" : "gris"), el("span", c.texte + (c.ok === null ? " (sans objet pour l'instant)" : ""))); return l; }));
   $("plan").hidden = !p; afficherNiveaux(a); $("position").replaceChildren();
   if (p) {
@@ -520,7 +603,7 @@ async function analyser(discret) {
   minuteurAnalyse = setTimeout(() => analyser(true), 60000);
 }
 for (const r of document.getElementsByName("sens")) r.onchange = () => { sensChoisi = +r.value; if (courant) { afficherNiveaux(courant.analyse); dessiner(); } };
-function choisir(c) { sensChoisi = null; Object.assign(etat, c); afficherStrategies(); actif = etat.mode === "spot" ? cours[etat.symbole] || null : null; cocher(); majListe(); majTete(); prudence(); charger(); analyser(); suivre(); }
+function choisir(c) { sensChoisi = null; Object.assign(etat, c); afficherStrategies(); resumer(); actif = etat.mode === "spot" ? cours[etat.symbole] || null : null; cocher(); majListe(); majTete(); prudence(); charger(); analyser(); suivre(); }
 // Au-delà de 2 % par trade, une série de pertes ordinaire entame gravement le capital.
 function prudence() {
   const r = parseFloat(etat.risque.replace(",", ".")), trop = r > 2 && r <= 10; $("prudence").hidden = !trop;
@@ -532,7 +615,7 @@ let scanTour = 0;
 const HOR = {court: "Court", moyen: "Moyen", long: "Long"};
 async function scannerListe() {
   const n = ++scanTour, mode = etat.mode, strategie = document.querySelector("[name=avec]:checked").value === "toutes" ? "toutes" : etat.strategie, marche = document.querySelector("[name=ou]:checked").value === "marche", trouves = [], refus = {}, rates = []; let faits = 0, total = 0, erreur = "", simule = false, liste = marche ? [] : symboles();
-  $("scanUne").textContent = STRATEGIES[etat.strategie]; fermerDemo(); $("scan").hidden = false; $("centre").hidden = true; $("scanTitre").textContent = "Opportunités · " + (mode === "spot" ? "Spot" : "Futures");
+  $("scanUne").textContent = STRATEGIES[etat.strategie]; fermerDemo(); $("scan").hidden = false; $("centre").hidden = true; scanMode = mode; montrer("scan"); $("scanTitre").textContent = "Opportunités · " + (mode === "spot" ? "Spot" : "Futures");
   $("rescan").disabled = true; $("scanCorps").classList.add("attente");
   const avance = () => { $("scanEtat").textContent = `${faits} / ${liste.length} cryptos…`; $("barre").firstChild.style.width = 100 * faits / (liste.length || 1) + "%"; };
   if (marche) {
@@ -580,10 +663,10 @@ async function scannerListe() {
       const l = el("tr"), b = el("button", court(x.s)), long = x.decision.includes("long"), c = el("td"); c.append(b); l.append(c);
       l.append(el("td", `${STRATEGIES[x.strategie]} · ${HOR[x.horizon].toLowerCase()}`), el("td", long ? "▲ Achat" : "▼ Vente", long ? "up" : "down"), el("td", `${prix(x.zone_entree[0])} à ${prix(x.zone_entree[1])}`),
         el("td", (x.distance_pct ? `à ${nb(Math.abs(x.distance_pct), 1)} % de la zone` : "dans la zone") + (x.brusque ? " · mouvement brusque" : "")), el("td", prix(x.stop)), el("td", prix(x.objectif)), el("td", nb(x.ratio, 1)), el("td", x.r_moyen == null ? "–" : signe(x.r_moyen, 2), x.r_moyen < 0 ? "down" : ""));
-      l.onclick = () => { fermerScan(); choisir({symbole: x.s, strategie: x.strategie, horizon: x.horizon, unite: ENTREE[x.horizon], mode}); }; tb.append(l);
+      l.onclick = () => { fermerScan(); montrer("graphique"); choisir({symbole: x.s, strategie: x.strategie, horizon: x.horizon, unite: ENTREE[x.horizon], mode}); }; tb.append(l);
     }
     corps.push(el("p", "« Tests passés » : gain moyen par trade de cette stratégie sur les prix passés, en nombre de fois le risque. En dessous de 0, elle perdait de l'argent.", "gris"));
-    if (trouves.length > 1) corps.push(el("p", "Les cryptos bougent souvent ensemble : prendre plusieurs de ces trades en même temps additionne les risques.", "note"));
+    etiqueter(t); if (trouves.length > 1) corps.push(el("p", "Les cryptos bougent souvent ensemble : prendre plusieurs de ces trades en même temps additionne les risques.", "note"));
   }
   if (total) {
     const m = Object.entries(refus).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k[0].toLowerCase() + k.slice(1)} (${v})`);
@@ -593,7 +676,7 @@ async function scannerListe() {
   }
   $("scanCorps").replaceChildren(...corps);
 }
-function fermerScan() { scanTour++; $("scan").hidden = true; $("centre").hidden = false; dessiner(); }
+function fermerScan() { scanTour++; if ($("rescan").disabled) scanMode = null; $("scan").hidden = true; $("centre").hidden = false; dessiner(); }
 
 /* ---- graphique ---- */
 const NS = "http://www.w3.org/2000/svg";
@@ -647,8 +730,8 @@ function dessiner() {
   for (const n of cles) if (/1/.test(n.nom) && n.prix > bo[0] && n.prix < bo[1]) { mi = Math.min(mi, n.prix); ma = Math.max(ma, n.prix); }
   const mg = (ma - mi) * .05 || ma * .01; mi -= mg; ma += mg;
   const milieu = n => n.v2 ? (n.v + n.v2) / 2 : n.v, txt = n => `${n.t} ${prix(milieu(n))}`;
-  const G = 14 + 6.9 * Math.max(9, ...niv.map(n => txt(n).length)), W = L - G, ph = H - 24, bas = ph * .84;
-  const tete = W < 420 ? 74 : 34, y = v => tete + (ma - v) / (ma - mi) * (bas - tete), futur = p && !decalage ? Math.max(44, W * .17) : 0, pas = (W - futur) / vus, x = i => (i + .5) * pas;
+  const petit = L < 640, G = 14 + (petit ? 6.1 : 6.9) * Math.max(9, ...niv.map(n => txt(n).length)), W = L - G, ph = H - 24, bas = ph * .84;
+  const tete = L < 460 ? 48 : 34, y = v => tete + (ma - v) / (ma - mi) * (bas - tete), futur = p && !decalage ? Math.max(44, W * .17) : 0, pas = (W - futur) / vus, x = i => (i + .5) * pas;
   const svg = f("svg", {width: L, height: H, "aria-hidden": "true"}), ajoute = (...q) => svg.append(...q);
   const st = pasRond((ma - mi) / Math.max(4, Math.floor(bas / 60))), dec = Math.max(0, Math.min(10, -Math.floor(Math.log10(st)) + (String(st).replace(/[0.]|e.*/g, "") === "25" ? 1 : 0)));
   const et = niv.map(n => ({...n, yy: y(milieu(n))})).sort((m, n) => m.yy - n.yy), ec = 20;
@@ -754,14 +837,20 @@ $("plus").onclick = () => zoomer(1 / 1.4); $("moins").onclick = () => zoomer(1.4
 /* Grand graphique : masque la liste, l'analyse et les indicateurs. */
 function agrandir(oui) {
   document.body.classList.toggle("grand", oui); $("voirGrand").textContent = oui ? "Réduire" : "Agrandir"; $("voirGrand").setAttribute("aria-pressed", oui);
-  etat.grand = oui ? "oui" : "non"; garder(); if (oui && innerWidth <= 900) scrollTo(0, 0);
+  etat.grand = oui ? "oui" : "non"; garder(); if (oui) montrer("graphique"); if (etroit.matches) scrollTo(0, 0);
 }
+for (const b of $("menu").children) b.onclick = () => allerA(b.dataset.v);
+$("resume").onclick = () => allerA("analyse");
+$("modeTel").onclick = () => { choisir({mode: etat.mode === "spot" ? "futures" : "spot"}); if (!$("scan").hidden) scannerListe(); };
+$("fermerScan").addEventListener("click", () => montrer("graphique")); $("fermerDemo").addEventListener("click", () => montrer("graphique"));
+if (etroit.matches) nombre = 60;
 $("voirGrand").onclick = () => agrandir(!document.body.classList.contains("grand"));
 document.addEventListener("keydown", e => {
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || $("tel").open) return;
   const grand = document.body.classList.contains("grand");
   if (e.key.toLowerCase() === "g") agrandir(!grand); else if (e.key === "Escape" && grand) agrandir(false);
 });
+montrer(["marches", "graphique", "analyse"].includes(etat.vue) ? etat.vue : "graphique", true); resumer();
 if (etat.grand === "oui") agrandir(true);
 $("voirTendance").setAttribute("aria-pressed", etat.lignes === "oui");
 $("voirCles").setAttribute("aria-pressed", etat.cles === "oui");
@@ -797,7 +886,7 @@ async function suivreDemo() {
 function tableauDemo(cible, titres, lignes, vide) {
   if (!lignes.length) { cible.replaceChildren(el("p", vide, "gris")); return; }
   const t = el("table"), h = el("thead"), tr = el("tr"), b = el("tbody");
-  titres.forEach(x => tr.append(el("th", x))); h.append(tr); b.append(...lignes); t.append(h, b); cible.replaceChildren(t);
+  titres.forEach(x => tr.append(el("th", x))); h.append(tr); b.append(...lignes); t.append(h, b); etiqueter(t); cible.replaceChildren(t);
 }
 function cellule(haut, bas, classe) { const td = el("td"); td.append(el("span", haut, classe)); if (bas) td.append(el("small", bas)); return td; }
 const quoi = t => cellule(`${court(t.symbole)} ${t.sens === 1 ? "▲ Achat" : "▼ Vente"}`, `${STRATEGIES[t.strategie]} · ${t.mode === "spot" ? "Spot" : "Futures"} · ${HORIZON[t.horizon]} · ${t.marche ? "au marché" : t.origine === "auto" ? "automatique" : t.valide ? "manuel" : "manuel, non validé"}`);
@@ -852,7 +941,7 @@ function afficherChoixAuto(a) {
   }
   const choisies = a.actif ? a.strategies : etat.auto; for (const i of $("autoChoix").querySelectorAll("input")) i.checked = choisies.includes(i.value);
 }
-function ouvrirDemo() { if (!$("scan").hidden) fermerScan(); $("demo").hidden = false; $("centre").hidden = true; $("ouvrirDemo").setAttribute("aria-expanded", true); if (compte) afficherDemo(); suivreDemo(); }
+function ouvrirDemo() { if (!$("scan").hidden) fermerScan(); montrer("demo"); $("demo").hidden = false; $("centre").hidden = true; $("ouvrirDemo").setAttribute("aria-expanded", true); if (compte) afficherDemo(); suivreDemo(); }
 function fermerDemo() { if ($("demo").hidden) return; $("demo").hidden = true; $("centre").hidden = false; $("ouvrirDemo").setAttribute("aria-expanded", false); annulerRemise(); dessiner(); }
 $("ouvrirDemo").onclick = () => $("demo").hidden ? ouvrirDemo() : fermerDemo(); $("fermerDemo").onclick = fermerDemo;
 $("autoBouton").onclick = async () => {
@@ -895,6 +984,86 @@ async function reglerTel(d) {
 $("ouvrirTel").onclick = () => { reglerTel(); $("tel").showModal(); };
 $("telFermer").onclick = () => $("tel").close(); $("telBascule").onclick = () => reglerTel({actif: $("telBascule").dataset.actif !== "true"}); $("telCode").onclick = () => reglerTel({actif: true, nouveau_code: true});
 reglerTel();
+/* ---- alertes ---- */
+const CLE_AL = CLE + "-alertes", RYTHME = 5, SILENCE = 4 * 36e5; // minutes entre deux analyses ; délai avant de répéter une même alerte
+const al = {actif: false, modes: ["spot"], strategies: ["repli", "cassure", "croisement"], horizons: ["moyen", "long"], son: true, suivis: {}, historique: []};
+try { const s = JSON.parse(localStorage.getItem(CLE_AL)); for (const k in al) if (s && typeof s[k] === typeof al[k] && Array.isArray(s[k]) === Array.isArray(al[k])) al[k] = s[k]; } catch {}
+const garderAl = () => { try { localStorage.setItem(CLE_AL, JSON.stringify(al)); } catch {} };
+let minute = 0, enVeille = false, alInfo = "", alTour = 0, sonneur = null;
+const notifs = () => typeof Notification === "undefined" || !isSecureContext ? "absent" : Notification.permission;
+function sonner() {
+  if (!al.son) return;
+  try { sonneur ??= new AudioContext(); sonneur.resume(); [[880, 0], [1175, .18]].forEach(([h, d]) => { const o = sonneur.createOscillator(), g = sonneur.createGain(), t = sonneur.currentTime + d; o.frequency.value = h; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); o.connect(g).connect(sonneur.destination); o.start(t); o.stop(t + .36); }); } catch {}
+}
+function voirAlerte(x) {
+  $("bulle").hidden = true; if (!x || !x.s) { $("alertesDlg").open || $("alertesDlg").showModal(); return; }
+  if ($("alertesDlg").open) $("alertesDlg").close(); if (!$("demo").hidden) fermerDemo(); if (!$("scan").hidden) fermerScan();
+  montrer("graphique"); choisir({symbole: x.s, strategie: x.strategie, horizon: x.horizon, unite: ENTREE[x.horizon], mode: x.mode});
+}
+function prevenir(titre, texte, x) {
+  ($("alertesDlg").open ? $("alertesDlg") : $("tel").open ? $("tel") : document.body).append($("bulle")); // au-dessus de la fenêtre ouverte
+  $("bulleTitre").textContent = titre; $("bulleTexte").textContent = texte; $("bulle").hidden = false; $("bulleVoir").onclick = () => voirAlerte(x); $("cloche").classList.add("neuf"); sonner();
+  if (notifs() === "granted") try { const n = new Notification(titre, {body: texte, tag: titre}); n.onclick = () => { window.focus(); voirAlerte(x); n.close(); }; } catch {}
+}
+function afficherAl() {
+  $("alCourt").textContent = al.actif ? "activées" : "coupées"; $("alCourt").className = al.actif ? "up" : "gris";
+  $("cloche").classList.toggle("on", al.actif);
+  $("alBascule").textContent = al.actif ? "Couper" : "Activer"; $("alBascule").classList.toggle("sobre", al.actif); $("alSon").checked = al.son;
+  const p = notifs(); $("alEtat").textContent = (al.actif ? "Alertes activées. " + alInfo : "Alertes coupées.") + (!al.actif ? "" : p === "denied" ? " Les notifications Windows sont bloquées : seuls le message à l'écran et le son fonctionnent." : p === "absent" ? " Sur cet appareil, les alertes s'affichent seulement dans cette page, tant qu'elle reste ouverte." : p === "default" ? " Cliquez sur « Essayer », puis sur « Autoriser », pour recevoir aussi les notifications Windows." : "");
+  $("alHistorique").replaceChildren(...al.historique.map(h => { const l = el("li"), b = el("button"); b.append(el("b", h.titre), el("small", `${new Date(h.date).toLocaleString("fr-FR", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})} · ${h.texte}`)); b.onclick = () => voirAlerte(h.x); l.append(b); return l; }));
+  if (!al.historique.length) $("alHistorique").append(el("li", "Aucune pour l'instant.", "gris"));
+}
+/* `complet` : toute la liste. Sinon, seulement les trades validés dont le prix n'a pas encore atteint l'entrée. */
+async function veiller(complet) {
+  if (enVeille) return; enVeille = true; const n = alTour, nouvelles = [], annuler = []; let rates = 0, simule = false;
+  const taches = complet ? al.modes.flatMap(mode => symboles().map(s => [mode, s])) : [...new Set(Object.values(al.suivis).filter(t => t.present && !t.entree).map(t => t.mode + "|" + t.s))].map(k => k.split("|")), total = taches.length;
+  await Promise.all([1, 2].map(async () => {
+    while (taches.length && n === alTour) {
+      const [mode, s] = taches.shift();
+      try {
+        const r = await fetch("/api/scanner?" + new URLSearchParams({symbole: s, mode, strategie: "toutes"})), d = await r.json(); if (!r.ok) throw new Error(d.erreur); if (n !== alTour) return;
+        simule = d.source === "SIMULATION";
+        for (const x of d.resultats) {
+          if (!al.strategies.includes(x.strategie) || !al.horizons.includes(x.horizon)) continue;
+          const sens = x.decision.includes("long") ? 1 : x.decision.includes("short") ? -1 : 0, base = [mode, s, x.strategie, x.horizon].join("|");
+          for (const q of [1, -1]) { const t = al.suivis[base + "|" + q]; if (t && q !== sens) t.present = false; }
+          if (!sens) continue;
+          const cle = base + "|" + sens, t = al.suivis[cle], dedans = x.distance_pct === 0;
+          if (!t || (!t.present && Date.now() - t.date > SILENCE)) { al.suivis[cle] = {mode, s, date: Date.now(), present: true, entree: dedans}; annuler.push(() => t ? al.suivis[cle] = t : delete al.suivis[cle]); nouvelles.push({...x, s, mode, sens, dedans}); }
+          else { t.present = true; if (dedans && !t.entree) { t.entree = true; annuler.push(() => t.entree = false); nouvelles.push({...x, s, mode, sens, dedans, arrivee: true}); } }
+        }
+      } catch { rates++; }
+    }
+  }));
+  enVeille = false; if (n !== alTour) { annuler.forEach(f => f()); return; } // réglage changé en route : l'analyse suivante préviendra
+  for (const k in al.suivis) if (!al.suivis[k].present && Date.now() - al.suivis[k].date > SILENCE) delete al.suivis[k];
+  const messages = nouvelles.map(x => ({
+    titre: `${simule ? "PRIX INVENTÉS · " : ""}${court(x.s)} : ${x.arrivee ? "le prix est à l'entrée" : x.sens === 1 ? "achat possible" : "vente possible"}`,
+    texte: `${STRATEGIES[x.strategie]}, ${HOR[x.horizon].toLowerCase()} terme, ${x.mode === "spot" ? "Spot" : "Futures"}. Entrée ${prix(x.zone_entree[0])} à ${prix(x.zone_entree[1])}, SL ${prix(x.stop)}, TP1 ${prix(x.objectif)}.${x.arrivee ? "" : x.dedans ? " Le prix est déjà dans la zone d'entrée." : " Le prix n'y est pas encore : attendez."} Signal à vérifier, sans garantie.`,
+    date: Date.now(), x: {s: x.s, mode: x.mode, strategie: x.strategie, horizon: x.horizon}}));
+  al.historique = [...messages, ...al.historique].slice(0, 20);
+  if (messages.length > 2) prevenir(`${messages.length} alertes`, messages.map(m => m.titre).slice(0, 6).join(", ") + (messages.length > 6 ? "…" : "."), null);
+  else for (const m of messages) prevenir(m.titre, m.texte, m.x);
+  if (complet) alInfo = `Dernière analyse à ${new Date().toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"})}` + (rates ? rates === total ? " : elle n'a pas abouti, nouvel essai dans 5 minutes." : `, ${rates} sur ${total} sans réponse.` : ".");
+  garderAl(); afficherAl();
+}
+function reglerAl(change) { Object.assign(al, change); alTour++; minute = 0; garderAl(); afficherAl(); clearTimeout(reglerAl.t); if (al.actif) reglerAl.t = setTimeout(() => { alInfo = "Analyse en cours…"; afficherAl(); lancerAl(); }, 1200); }
+/* Une analyse interrompue par un changement de réglage se termine avant la suivante. */
+function lancerAl() { if (enVeille) { clearTimeout(reglerAl.t); reglerAl.t = setTimeout(lancerAl, 500); } else veiller(true); }
+for (const [id, champ, noms] of [["alModes", "modes", {spot: "Spot", futures: "Futures"}], ["alStrategies", "strategies", STRATEGIES], ["alHorizons", "horizons", HOR]]) for (const k in noms) {
+  const l = el("label"), i = el("input"); i.type = "checkbox"; i.value = k; i.checked = al[champ].includes(k); l.append(i, noms[k]); $(id).append(l);
+  i.onchange = () => { const v = [...$(id).querySelectorAll("input:checked")].map(x => x.value); if (!v.length) i.checked = true; else reglerAl({[champ]: v}); };
+}
+const demander = async () => { if (notifs() === "default") try { await Notification.requestPermission(); } catch {} afficherAl(); };
+$("alSon").onchange = () => { al.son = $("alSon").checked; garderAl(); sonner(); };
+$("alBascule").onclick = () => { reglerAl({actif: !al.actif, suivis: {}}); if (al.actif) demander(); };
+$("alEssai").onclick = async () => { await demander(); prevenir("Alerte d'essai", "Si vous voyez ce message, les alertes fonctionnent.", null); };
+$("ouvrirAlertes").onclick = () => { afficherAl(); $("bulle").hidden = true; $("alertesDlg").showModal(); };
+for (const d of ["alertesDlg", "tel"]) $(d).addEventListener("close", () => document.body.append($("bulle")));
+$("cloche").onclick = () => { $("cloche").classList.remove("neuf"); $("ouvrirAlertes").click(); };
+$("alFermer").onclick = () => $("alertesDlg").close(); $("bulleFermer").onclick = () => $("bulle").hidden = true;
+setInterval(() => { if (al.actif) veiller(++minute % RYTHME === 0); }, 60000);
+afficherAl(); if (al.actif) reglerAl({});
 /* ---- mises à jour ---- */
 fetch("/api/identite").then(r => r.json()).then(i => $("version").textContent = "Version " + i.version).catch(() => {});
 let majVue = null;

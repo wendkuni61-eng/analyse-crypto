@@ -1,9 +1,9 @@
 {
-  "version": "1.15.0",
-  "fichier": "analyse-crypto-1.15.0.zip",
-  "sha256": "de27cdccc8ba0085f723c47e0f52cafa495f6a0b65a945fcd8d6014f9bb59800",
+  "version": "1.16.0",
+  "fichier": "analyse-crypto-1.16.0.zip",
+  "sha256": "c0732551d2c5a1d7a518a6a20a014b94e39187ea1cda7d5e1a291398119a530d",
   "notes": [
-    "TP et SL tracés sur le graphique : zone verte jusqu'aux sorties, zone rouge jusqu'au stop.",
-    "Zones de support en vert et de résistance en rouge."
+    "Alertes : l'application vous prévient quand un trade est validé et quand le prix atteint l'entrée.",
+    "Nouvel affichage sur téléphone, avec un menu en bas de l'écran."
   ]
 }
