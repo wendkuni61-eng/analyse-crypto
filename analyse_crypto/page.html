@@ -395,8 +395,8 @@ function afficherNiveaux(a) {
   if (!p) return;
   const ec = x => signe((x / p.entree_reference - 1) * 100, 1) + " %";
   const e = el("tr"), z = el("td", `${prix(p.zone_entree[0])} à ${prix(p.zone_entree[1])}`); z.colSpan = 2; e.append(el("td", "Entrée"), z); n.append(e);
-  ligne(n, ["Stop (perte)", prix(p.stop), ec(p.stop)], "down");
-  p.objectifs.forEach((o, i) => ligne(n, [`Sortie ${i + 1} (gain)${o.origine === "projection" ? " *" : ""}`, prix(o.prix), ec(o.prix)], "up"));
+  ligne(n, ["SL · stop (perte)", prix(p.stop), ec(p.stop)], "down");
+  p.objectifs.forEach((o, i) => ligne(n, [`TP${i + 1} · sortie (gain)${o.origine === "projection" ? " *" : ""}`, prix(o.prix), ec(o.prix)], "up"));
   if (sc) ligne(n, ["Gain visé / risque", "", p.objectifs.map(o => nb(o.ratio, 1)).join(" · ")]);
   if (p.objectifs.some(o => o.origine === "projection")) { const tr = el("tr"), td = el("td", "* calculée, sans niveau observé", "gris"); td.colSpan = 3; tr.append(td); n.append(tr); }
 }
@@ -575,7 +575,7 @@ async function scannerListe() {
     trouves.sort((a, b) => Math.abs(a.distance_pct) - Math.abs(b.distance_pct));
     corps.push(el("p", `${trouves.length} trade${trouves.length > 1 ? "s" : ""} possible${trouves.length > 1 ? "s, du plus proche au plus éloigné de sa zone d'entrée" : ""}. Cliquez sur une ligne pour voir le plan.`));
     const t = el("table"), h = el("thead"), tr = el("tr"), tb = el("tbody"), dv = el("div", undefined, "defile");
-    for (const c of ["Crypto", "Stratégie", "Sens", "Zone d'entrée", "Position du prix", "Stop", "Sortie 1", "Gain/risque", "Tests passés"]) tr.append(el("th", c)); h.append(tr); t.append(h, tb); dv.append(t); corps.push(dv);
+    for (const c of ["Crypto", "Stratégie", "Sens", "Zone d'entrée", "Position du prix", "SL (stop)", "TP1 (sortie)", "Gain/risque", "Tests passés"]) tr.append(el("th", c)); h.append(tr); t.append(h, tb); dv.append(t); corps.push(dv);
     for (const x of trouves) {
       const l = el("tr"), b = el("button", court(x.s)), long = x.decision.includes("long"), c = el("td"); c.append(b); l.append(c);
       l.append(el("td", `${STRATEGIES[x.strategie]} · ${HOR[x.horizon].toLowerCase()}`), el("td", long ? "▲ Achat" : "▼ Vente", long ? "up" : "down"), el("td", `${prix(x.zone_entree[0])} à ${prix(x.zone_entree[1])}`),
@@ -637,8 +637,8 @@ function dessiner() {
   decalage = Math.max(0, Math.min(decalage, tout.length - vus));
   const fin = tout.length - decalage, deb = fin - vus, b = tout.slice(deb, fin), direct = d.direct ?? tout.at(-1)[4];
   let niv = [{v: direct, t: "Prix", c: "var(--ink)", plein: 1}];
-  if (p) niv.push({v: p.zone_entree[0], v2: p.zone_entree[1], t: "Entrée", c: "var(--accent)"}, {v: p.stop, t: "Stop", c: "var(--baisse)", tiret: sc ? "2 4" : "6 4"}, ...p.objectifs.map((o, i) => ({v: o.prix, t: "Sortie " + (i + 1), c: "var(--hausse)", tiret: sc ? "2 4" : "6 4"})));
-  let mi = Math.min(...b.map(x => x[3])), ma = Math.max(...b.map(x => x[2])); const e0 = ma - mi, bo = [mi - e0 * .6, ma + e0 * .6];
+  if (p) niv.push({v: p.zone_entree[0], v2: p.zone_entree[1], t: "Entrée", c: "var(--accent)"}, {v: p.stop, t: "SL", c: "var(--baisse)", tiret: sc ? "2 4" : "6 4"}, ...p.objectifs.map((o, i) => ({v: o.prix, t: "TP" + (i + 1), c: "var(--hausse)", tiret: sc ? "2 4" : "6 4"})));
+  let mi = Math.min(...b.map(x => x[3])), ma = Math.max(...b.map(x => x[2])); const e0 = ma - mi, large = courant && d.unite === courant.unites[1] ? 1 : .6, bo = [mi - e0 * large, ma + e0 * large];
   const dehors = niv.filter(n => n.v < bo[0] || n.v > bo[1]);
   niv = niv.filter(n => !dehors.includes(n));
   $("hors").textContent = (sc ? "Scénario non validé. " : "") + (dehors.length ? "Hors écran : " + dehors.map(n => `${n.v > ma ? "↑" : "↓"} ${n.t} ${prix(n.v)}`).join(" · ") : "");
@@ -648,7 +648,7 @@ function dessiner() {
   const mg = (ma - mi) * .05 || ma * .01; mi -= mg; ma += mg;
   const milieu = n => n.v2 ? (n.v + n.v2) / 2 : n.v, txt = n => `${n.t} ${prix(milieu(n))}`;
   const G = 14 + 6.9 * Math.max(9, ...niv.map(n => txt(n).length)), W = L - G, ph = H - 24, bas = ph * .84;
-  const y = v => 34 + (ma - v) / (ma - mi) * (bas - 34), pas = W / vus, x = i => (i + .5) * pas;
+  const tete = W < 420 ? 74 : 34, y = v => tete + (ma - v) / (ma - mi) * (bas - tete), futur = p && !decalage ? Math.max(44, W * .17) : 0, pas = (W - futur) / vus, x = i => (i + .5) * pas;
   const svg = f("svg", {width: L, height: H, "aria-hidden": "true"}), ajoute = (...q) => svg.append(...q);
   const st = pasRond((ma - mi) / Math.max(4, Math.floor(bas / 60))), dec = Math.max(0, Math.min(10, -Math.floor(Math.log10(st)) + (String(st).replace(/[0.]|e.*/g, "") === "25" ? 1 : 0)));
   const et = niv.map(n => ({...n, yy: y(milieu(n))})).sort((m, n) => m.yy - n.yy), ec = 20;
@@ -658,6 +658,16 @@ function dessiner() {
   const h = d.duree < 864e5, saut = Math.max(1, Math.ceil((d.duree < 36e5 ? 110 : 90) / pas));
   for (let i = Math.floor(saut / 2); i < vus; i += saut) if (x(i) > 30 && x(i) < W - 30) ajoute(f("line", {x1: x(i), x2: x(i), y1: 0, y2: ph, stroke: "var(--trait)"}), f("text", {x: x(i), y: H - 7, "text-anchor": "middle", fill: "var(--ink2)"}, new Date(b[i][0]).toLocaleString("fr-FR", h && d.duree * saut < 864e5 ? {day: "numeric", month: "short", hour: "2-digit", ...(d.duree < 36e5 && {minute: "2-digit"})} : d.duree > 864e5 ? {month: "short", year: "numeric"} : {day: "numeric", month: "short"})));
   for (const n of niv) if (n.v2) ajoute(f("rect", {x: 0, width: W, y: y(n.v2), height: Math.max(2, y(n.v) - y(n.v2)), fill: "var(--accent)", opacity: sc ? .13 : .22}));
+  const borne = v => Math.max(0, Math.min(ph, y(v)));
+  for (const n of cles) { // zone de support ou de résistance : un niveau n'est jamais au centime près
+    const haut = borne(n.prix + a.atr / 4), h2 = borne(n.prix - a.atr / 4) - haut;
+    if (h2 > 0) ajoute(f("rect", {class: "zoneCle", x: 0, width: W, y: haut, height: h2, fill: n.nom[0] === "S" ? "var(--hausse)" : "var(--baisse)", opacity: {fort: .2, moyen: .13, faible: .08}[n.force]}));
+  }
+  if (futur) { // position : du prix d'entrée au SL en rouge, jusqu'au dernier TP en vert
+    const E = p.entree_reference, x0 = W - futur + 3, l = futur - 3, contour = {"stroke-width": 1, "stroke-dasharray": sc ? "3 3" : "none"};
+    const zone = (nom, v, q) => { const h1 = Math.min(borne(E), borne(v)), h2 = Math.abs(borne(E) - borne(v)); ajoute(f("rect", {class: nom, x: x0, width: l, y: h1, height: h2, fill: q, "fill-opacity": sc ? .16 : .3, stroke: q, ...contour})); };
+    zone("zoneSL", p.stop, "var(--baisse)"); zone("zoneTP", p.objectifs.at(-1).prix, "var(--hausse)");
+  }
   const vm = Math.max(...b.map(k => k[5])) || 1, ep = Math.max(1, Math.min(pas - (pas > 5 ? 2 : 1), 14));
   b.forEach(([, o, hh, l, c, vo], i) => {
     const q = c >= o ? "var(--hausse)" : "var(--baisse)", hv = vo / vm * (ph - bas - 6), enCours = d.en_cours && deb + i === tout.length - 1;
@@ -691,14 +701,22 @@ function dessiner() {
   } else $("trait").replaceChildren();
   let libre = -99; const puces = [];
   for (const n of cles.filter(n => n.prix >= mi && n.prix <= ma)) {
-    const yy = y(n.prix), t = W < 420 ? n.nom : `${n.nom} ${prix(n.prix)}`, l = 12 + 6.6 * t.length, py = Math.max(yy, libre + 17), gx = py < 62 ? W - l - 8 : 6; libre = py;
-    ajoute(f("line", {class: "cle", x1: 0, x2: W, y1: yy, y2: yy, stroke: "var(--ink2)", "stroke-width": {fort: 2, moyen: 1.2, faible: .7}[n.force], opacity: .75}));
-    puces.push(f("rect", {x: gx, y: py - 8, width: l, height: 16, rx: 3, fill: "var(--carte)", stroke: "var(--ink2)", "stroke-width": n.force === "fort" ? 1.6 : .7}), f("text", {x: gx + 6, y: py + 4, fill: "var(--ink)", "font-weight": n.force === "fort" ? 650 : 400}, t));
+    const yy = y(n.prix), t = W < 420 ? n.nom : `${n.nom} ${prix(n.prix)}`, l = 12 + 6.6 * t.length, py = Math.max(yy, libre + 17), gx = py < 62 ? W - l - 8 : 6; libre = py; const couleur = n.nom[0] === "S" ? "var(--hausse-txt)" : "var(--baisse-txt)";
+    ajoute(f("line", {class: "cle", x1: 0, x2: W, y1: yy, y2: yy, stroke: couleur, "stroke-width": {fort: 2, moyen: 1.2, faible: .7}[n.force], opacity: .8}));
+    puces.push(f("rect", {x: gx, y: py - 8, width: l, height: 16, rx: 3, fill: "var(--carte)", stroke: couleur, "stroke-width": n.force === "fort" ? 1.6 : .7}), f("text", {x: gx + 6, y: py + 4, fill: "var(--ink)", "font-weight": n.force === "fort" ? 650 : 400}, t));
   }
   for (const n of et) {
     if (!n.v2) ajoute(f("line", {x1: 0, x2: W, y1: n.yy, y2: n.yy, stroke: n.c, "stroke-dasharray": n.tiret || "1 3", "stroke-width": 1.2}));
     ajoute(f("path", {d: `M${W - 4} ${n.yy}L${W + 3} ${n.pos}`, stroke: n.c}), f("rect", {x: W + 3, y: n.pos - 9, width: G - 5, height: 18, rx: 3, fill: n.plein ? "var(--ink)" : "var(--relief)", stroke: n.c}),
       f("text", {x: W + 8, y: n.pos + 4, fill: n.plein ? "var(--fond)" : "var(--ink)", "font-weight": n.plein ? 650 : 400}, txt(n)));
+  }
+  if (futur > 74) { // écart avec l'entrée, écrit dans la position
+    let pris = [];
+    for (const [v, c] of [[p.stop, "var(--baisse-txt)"], ...p.objectifs.map(o => [o.prix, "var(--hausse-txt)"])]) {
+      if (v < mi || v > ma) continue; const sous = v < p.entree_reference, ty = y(v) + (sous ? -6 : 15);
+      if (Math.abs(y(v) - y(p.entree_reference)) < 20 || pris.some(q => Math.abs(q - ty) < 15)) continue; pris.push(ty);
+      ajoute(f("text", {class: "ecart", x: W - futur / 2, y: ty, "text-anchor": "middle", fill: c, "font-weight": 650, stroke: "var(--carte)", "stroke-width": 3, "paint-order": "stroke"}, signe((v / p.entree_reference - 1) * 100, 1) + " %"));
+    }
   }
   ajoute(...puces);
   const cv = f("line", {y1: 0, y2: ph, stroke: "var(--ink2)", "stroke-dasharray": "3 3", visibility: "hidden"}); ajoute(cv);

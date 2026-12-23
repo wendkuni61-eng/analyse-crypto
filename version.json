@@ -1,10 +1,9 @@
 {
-  "version": "1.14.0",
-  "fichier": "analyse-crypto-1.14.0.zip",
-  "sha256": "f07391c5d1ac83768c46560333c8436c5f09ca0b3e37ee14febb1b353b3653c0",
+  "version": "1.15.0",
+  "fichier": "analyse-crypto-1.15.0.zip",
+  "sha256": "de27cdccc8ba0085f723c47e0f52cafa495f6a0b65a945fcd8d6014f9bb59800",
   "notes": [
-    "Quatre stratégies au choix : Repli, Cassure, Croisement et Rebond, chacune avec sa propre analyse.",
-    "Recherche d'opportunités et compte démo avec les stratégies de votre choix.",
-    "Résultats passés mesurés et affichés pour chaque stratégie."
+    "TP et SL tracés sur le graphique : zone verte jusqu'aux sorties, zone rouge jusqu'au stop.",
+    "Zones de support en vert et de résistance en rouge."
   ]
 }

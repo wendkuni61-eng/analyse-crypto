@@ -36,6 +36,8 @@ téléphone du même Wi-Fi, à l'adresse IP de l'ordinateur (à éviter sur un r
   `installateur/publier.py`
 - Accès par téléphone sur le même Wi-Fi (`telephone.py`), désactivé par défaut, protégé par un code
 - Supports et résistances : solidité (contacts, grande unité de temps), distance et tracé sur le graphique
+- Position tracée à droite du graphique : zone verte de l'entrée au dernier TP, zone rouge jusqu'au SL, en
+  pointillés si le trade n'est pas validé ; supports en vert, résistances en rouge
 - Grand graphique : bouton « Agrandir » / « Réduire » ou touche G
 - Unités de temps du graphique : 1, 5, 15, 30 min, 1 h, 4 h, 1 jour, 1 semaine, 1 mois (sans effet sur l'analyse)
 - Niveaux d'entrée et de sortie toujours affichés ; sans trade validé, ils sont marqués
