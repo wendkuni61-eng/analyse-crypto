@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import VERSION
+from .cryptos import NOMS
 from .donnees import DUREES, Binance, ErreurDonnees, Simulation, normaliser_symbole
 from .demo import LEVIER_MAXIMUM, Demo
 from .moteur import HORIZONS
@@ -145,6 +146,10 @@ def candidats(source, parametres):
     return {"symboles": source.candidats(mode)}
 
 
+def lister_cryptos(source):
+    return {"liste": [{**m, "nom": NOMS.get(m["symbole"][:-4], "")} for m in source.connues("spot")]}
+
+
 def suivre_marches(source, parametres):
     """Prix en direct : la liste (spot) et la crypto affichée, dans son mode."""
     symboles = [normaliser_symbole(s) for s in parametres.get("symboles", "").split(",") if s]
@@ -257,12 +262,13 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
             if url.path == "/api/demo" and demo:
                 return self._traiter(demo.resume)
             if url.path not in ("/api/analyse", "/api/marches", "/api/scanner",
-                                "/api/bougies", "/api/candidats"):
+                                "/api/bougies", "/api/candidats", "/api/cryptos"):
                 return self._json(404, {"erreur": "Page introuvable."})
             parametres = {k: v[0] for k, v in parse_qs(url.query).items()}
             routes = {
                 "/api/marches": lambda: suivre_marches(source, parametres),
                 "/api/bougies": lambda: graphique(source, parametres),
+                "/api/cryptos": lambda: lister_cryptos(source),
                 "/api/candidats": lambda: candidats(source, parametres),
                 "/api/scanner": lambda: scanner(source, preuves, parametres),
                 "/api/analyse": lambda: etudier(source, preuves, parametres),

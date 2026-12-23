@@ -134,16 +134,25 @@ class Web(unittest.TestCase):
         self.demo(action="fermer", id=t["id"])
 
     def test_candidats(self):
+        appels = []
+
         class Faux(Binance):
             def _get(self, mode, chemin, **p):
                 if chemin == "exchangeInfo":
                     return {"symbols": [{"symbol": s + "USDT", "status": e} for s, e in (
                         ("BTC", "TRADING"), ("ETH", "TRADING"), ("SOL", "BREAK"),
                         ("NVDAB", "TRADING"), ("USDC", "TRADING"), ("NEO", "TRADING"))]}
-                return [{"symbol": s + "USDT", "quoteVolume": v} for s, v in (
+                appels.append(chemin)
+                return [{"symbol": s + "USDT", "quoteVolume": v, "lastPrice": "1", "highPrice": "1",
+                         "lowPrice": "1", "priceChangePercent": "0"} for s, v in (
                     ("ETH", "5e6"), ("BTC", "9e6"), ("SOL", "8e6"), ("NVDAB", "9e9"),
                     ("USDC", "9e9"), ("NEO", "10"))]
-        self.assertEqual(Faux().candidats("spot"), ["BTCUSDT", "ETHUSDT"])
+        source = Faux()
+        self.assertEqual(source.candidats("spot"), ["BTCUSDT", "ETHUSDT"])
+        self.assertEqual([m["symbole"] for m in source.connues("spot")], ["BTCUSDT", "ETHUSDT", "NEOUSDT"])
+        self.assertEqual(len(appels), 1)  # la seconde demande vient de la mémoire
+        d = json.loads(self.lire("/api/cryptos")[1])["liste"]
+        self.assertEqual((d[0]["symbole"], d[0]["nom"]), ("BTCUSDT", "Bitcoin"))
         self.assertEqual(self.lire("/api/candidats", mode="x")[0], 400)
         self.assertEqual(len(json.loads(self.lire("/api/candidats")[1])["symboles"]), 20)
 

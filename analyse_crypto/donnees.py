@@ -3,11 +3,13 @@ import json
 import math
 import random
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
+from .cryptos import NOMS
 from .indicateurs import Bougie
 
 HEURE = 3_600_000
@@ -32,16 +34,15 @@ def normaliser_symbole(texte):
     return s if s.endswith("USDT") and s != "USDT" else s + "USDT"
 
 
-# Cryptos établies où chercher des opportunités. La liste est fixe, car les plus gros volumes de
-# Binance mêlent aussi des actions, des stablecoins et des jetons en pleine envolée.
-ETABLIES = """BTC ETH SOL BNB XRP ADA DOGE TRX LINK AVAX LTC DOT BCH XLM SUI NEAR UNI AAVE HBAR ICP
-ETC FIL ATOM APT ARB OP INJ TAO RENDER FET ALGO VET SEI TIA POL ONDO ENA WLD STX IMX GRT LDO THETA
-SAND MANA AXS CRV PENDLE JUP PYTH ZEC DASH XTZ IOTA NEO QNT SHIB PEPE BONK FLOKI WIF HYPE""".split()
-VOLUME_MINIMUM = 1_000_000  # dollars échangés en 24 h
+VOLUME_MINIMUM = 1_000_000  # dollars échangés en 24 h, pour chercher des opportunités
+CACHE = 8  # secondes : plusieurs écrans ouverts ne multiplient pas les demandes
 
 
 class Binance:
     nom = "Binance"
+
+    def __init__(self):
+        self._verrou, self._cache, self._ouvertes = threading.Lock(), {}, {}
 
     def _get(self, mode, chemin, **parametres):
         url = f"{BASES[mode]}/{chemin}?{urllib.parse.urlencode(parametres)}"
@@ -95,16 +96,26 @@ class Binance:
     def marche(self, symbole, mode):
         return self._marche(self._get(mode, "ticker/24hr", symbol=symbole))
 
+    def connues(self, mode):
+        """Cryptos connues ouvertes à l'échange, avec leur prix, par volume décroissant."""
+        with self._verrou:
+            date, liste = self._cache.get(mode, (0, None))
+            if liste is None or time.monotonic() - date > CACHE:
+                if time.monotonic() - self._ouvertes.get(mode, (-1e9,))[0] > 3600:
+                    options = ({"permissions": "SPOT", "showPermissionSets": "false"}
+                               if mode == "spot" else {})
+                    self._ouvertes[mode] = time.monotonic(), {
+                        x["symbol"] for x in self._get(mode, "exchangeInfo", **options)["symbols"]
+                        if x["status"] == "TRADING"}
+                voulues = {f"{s}USDT" for s in NOMS} & self._ouvertes[mode][1]
+                liste = sorted((self._marche(x) for x in self._get(mode, "ticker/24hr")
+                                if x["symbol"] in voulues), key=lambda m: -m["volume"])
+                self._cache[mode] = time.monotonic(), liste
+            return liste
+
     def candidats(self, mode):
-        """Cryptos établies, ouvertes à l'échange et assez échangées, par volume décroissant."""
-        options = {"permissions": "SPOT", "showPermissionSets": "false"} if mode == "spot" else {}
-        ouvertes = {x["symbol"] for x in self._get(mode, "exchangeInfo", **options)["symbols"]
-                    if x["status"] == "TRADING"}
-        voulues = {f"{s}USDT" for s in ETABLIES} & ouvertes
-        volumes = {x["symbol"]: float(x["quoteVolume"]) for x in self._get(mode, "ticker/24hr")
-                   if x["symbol"] in voulues}
-        return sorted((s for s, v in volumes.items() if v >= VOLUME_MINIMUM),
-                      key=lambda s: -volumes[s])
+        """Cryptos connues et assez échangées, où chercher des opportunités."""
+        return [m["symbole"] for m in self.connues(mode) if m["volume"] >= VOLUME_MINIMUM]
 
     def prix(self, symbole, mode):
         return float(self._get(mode, "ticker/price", symbol=symbole)["price"])
@@ -176,7 +187,10 @@ class Simulation:
                 "volume": sum(b.volume * b.cloture for b in jour)}
 
     def candidats(self, mode):
-        return [f"{s}USDT" for s in ETABLIES[:20]]
+        return [m["symbole"] for m in self.connues(mode)]
+
+    def connues(self, mode):
+        return self.marches([f"{s}USDT" for s in list(NOMS)[:20]])
 
     def marches(self, symboles):
         return [self.marche(s, "spot") for s in symboles]

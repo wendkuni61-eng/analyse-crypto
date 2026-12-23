@@ -1,9 +1,9 @@
 {
-  "version": "1.16.0",
-  "fichier": "analyse-crypto-1.16.0.zip",
-  "sha256": "c0732551d2c5a1d7a518a6a20a014b94e39187ea1cda7d5e1a291398119a530d",
+  "version": "1.17.0",
+  "fichier": "analyse-crypto-1.17.0.zip",
+  "sha256": "7b440987d426a3132ed104dce94d2d3c8b370f4c6f2201bd628e3784dff74aea",
   "notes": [
-    "Alertes : l'application vous prévient quand un trade est validé et quand le prix atteint l'entrée.",
-    "Nouvel affichage sur téléphone, avec un menu en bas de l'écran."
+    "Environ 170 cryptos dans l'onglet « Toutes », avec leur prix en direct.",
+    "Recherche par nom ou par symbole, et étoile pour composer votre liste."
   ]
 }

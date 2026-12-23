@@ -47,8 +47,8 @@ header{grid-area:tete;display:flex;align-items:center;gap:26px;padding:8px 16px;
 #liste .m:hover{background:var(--relief)}
 #liste .m[aria-current=true]{background:var(--relief);border-left-color:var(--accent)}
 #liste b{font-weight:600}#liste .m>:nth-child(even){text-align:right}#liste small{font-size:12px;color:var(--ink2)}#liste small.up{color:var(--hausse-txt)}#liste small.down{color:var(--baisse-txt)}
-#liste .x{position:absolute;right:2px;top:2px;width:22px;height:22px;border-radius:4px;background:var(--relief);color:var(--ink2);opacity:0}
-#liste li:hover .x,#liste .x:focus-visible{opacity:1}
+#liste .x{position:absolute;right:3px;top:50%;margin-top:-14px;width:24px;height:28px;border-radius:4px;color:var(--ink2);font-size:15px}#liste .x.oui{color:var(--alerte)}#liste .x:hover{background:#333d4a}
+#liste .m{padding-right:30px!important}#liste .rien{padding:10px 12px}#quoiOnglets{margin:0 10px 8px}#quoiOnglets label{flex:1}#quoiOnglets span{padding:5px 4px}
 #ouvrirScan{height:36px;border-radius:6px;background:var(--accent);color:#07121f;font-weight:650;margin:0 10px 10px}#ouvrirScan:hover{filter:brightness(1.1)}
 #scan{grid-area:centre;display:flex;flex-direction:column;z-index:2}
 #scan .outils{min-height:47px}#scan h2{font-size:16px;color:var(--ink);margin:0}
@@ -171,7 +171,7 @@ header{position:sticky;top:0;z-index:4;margin:0 -6px;border-radius:0;border-bott
 #centre{display:contents}#centre[hidden]>*{display:none!important}
 body:not([data-vue=marches]) #marches,body:not([data-vue=analyse]) #panneau,body:not([data-vue=analyse]) #indicateurs,body:not([data-vue=graphique]) #zone,body:not([data-vue=graphique]) #resume{display:none}
 /* marchés */
-#ouvrirScan,#ouvrirDemo,#ouvrirAlertes{display:none}#marches form{padding:10px}#liste{overflow:visible}#liste .m{padding:11px 14px;font-size:15px}#liste .x{opacity:1;top:50%;margin-top:-14px;right:4px;width:28px;height:28px}#liste li:has(.x) .m{padding-right:42px}
+#ouvrirScan,#ouvrirDemo,#ouvrirAlertes{display:none}#marches form{padding:10px}#liste{overflow:visible}#liste .m{padding:11px 14px;font-size:15px}#liste .x{margin-top:-20px;right:4px;width:40px;height:40px;font-size:20px}#liste .m{padding-right:48px!important}.titres{padding-right:48px}#quoiOnglets span{padding:10px 4px}
 /* graphique : toute la hauteur disponible */
 body[data-vue=graphique] #app{height:100dvh}#zone{flex:1;min-height:230px}#zone .outils{padding:6px;gap:6px}.unites{width:100%;overflow-x:auto;scrollbar-width:none}.unites label{flex:1}.unites span{padding:9px 5px;font-size:13px}
 #zone .droite{width:100%;margin:0;justify-content:space-between;gap:5px}#zone .outil{flex:1 1 auto;height:36px;font-size:13px;padding:0 3px!important;white-space:nowrap}.legende{display:none}#moins,#plus{flex:0 1 38px!important;font-size:18px!important;background:var(--relief)}
@@ -214,11 +214,12 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
   <div id="etat" role="status">Connexion…</div>
 </header>
 <nav id="marches" class="carte" aria-label="Marchés">
-  <form id="recherche"><input type="text" id="cherche" placeholder="Chercher, ex. PEPE" aria-label="Chercher une crypto, puis Entrée" maxlength="20" autocomplete="off" spellcheck="false"></form>
+  <form id="recherche"><input type="text" id="cherche" placeholder="Chercher, ex. Solana" aria-label="Chercher une crypto, puis Entrée" maxlength="20" autocomplete="off" spellcheck="false"></form>
   <button id="ouvrirScan">Trouver des opportunités</button>
   <button id="ouvrirDemo" aria-expanded="false"><span>Compte démo</span><span id="demoCourt" class="gris"></span></button>
   <button id="ouvrirAlertes"><span>Alertes</span><span id="alCourt" class="gris"></span></button>
-  <div class="titres"><span>Marché (spot)</span><span>Prix / 24 h</span></div>
+  <div class="onglets" id="quoiOnglets" role="radiogroup" aria-label="Cryptos affichées"><label><input type="radio" name="quoi" value="liste"><span>★ Ma liste</span></label><label><input type="radio" name="quoi" value="toutes"><span>Toutes</span></label></div>
+  <div class="titres"><span id="combien" role="status"></span><span>Prix / 24 h</span></div>
   <ul id="liste"></ul>
 </nav>
 <main id="centre">
@@ -348,15 +349,15 @@ const court = s => s.replace(/USDT$/, "");
 const ENTREE = {court: "1h", moyen: "4h", long: "1d"};
 const UNITES = {"1m": "1 minute", "5m": "5 minutes", "15m": "15 minutes", "30m": "30 minutes", "1h": "1 heure", "4h": "4 heures", "1d": "1 jour", "1w": "1 semaine", "1M": "1 mois"};
 const NOMS = {BTC: "Bitcoin", ETH: "Ethereum", SOL: "Solana", BNB: "BNB", XRP: "XRP", ADA: "Cardano", DOGE: "Dogecoin", TRX: "Tron", LINK: "Chainlink", AVAX: "Avalanche", LTC: "Litecoin", DOT: "Polkadot"};
-const BASE = Object.keys(NOMS).map(s => s + "USDT");
+const BASE = Object.keys(NOMS).map(s => s + "USDT"), SUIVI_MAX = 30;
 const date = (t, h) => new Date(t).toLocaleString("fr-FR", h ? {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"} : {day: "numeric", month: "short", year: "numeric"});
 
 /* ---- choix, gardés d'une fois à l'autre ---- */
 const CLE = "analyse-crypto";
-const etat = {symbole: "BTCUSDT", mode: "spot", horizon: "moyen", strategie: "repli", auto: ["repli"], unite: "4h", capital: "1000", risque: "1", lignes: "oui", cles: "oui", grand: "non", vue: "graphique", ordre: "limite", levier: "3", mise: "", ajouts: []};
+const etat = {symbole: "BTCUSDT", mode: "spot", horizon: "moyen", strategie: "repli", auto: ["repli"], unite: "4h", capital: "1000", risque: "1", lignes: "oui", cles: "oui", grand: "non", vue: "graphique", ordre: "limite", levier: "3", mise: "", quoi: "liste", ajouts: [], retraits: []};
 try { const s = JSON.parse(localStorage.getItem(CLE)); for (const k in etat) if (s && typeof s[k] === typeof etat[k]) etat[k] = s[k]; } catch {}
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch {} };
-const cocher = () => { for (const n of ["mode", "horizon", "unite", "ordre"]) for (const r of document.getElementsByName(n)) r.checked = r.value === etat[n]; };
+const cocher = () => { for (const n of ["mode", "horizon", "unite", "ordre", "quoi"]) for (const r of document.getElementsByName(n)) r.checked = r.value === etat[n]; };
 
 /* ---- stratégies ---- */
 const STRATEGIES = {repli: "Repli", cassure: "Cassure", croisement: "Croisement", rebond: "Rebond"};
@@ -399,22 +400,51 @@ function resumer(a, d) {
 
 /* ---- marchés en direct ---- */
 let cours = {}, actif = null;
-const symboles = () => [...BASE, ...etat.ajouts];
+const symboles = () => [...BASE.filter(s => !etat.retraits.includes(s)), ...etat.ajouts];
 function el(nom, texte, classe) { const e = document.createElement(nom); if (texte !== undefined) e.textContent = texte; if (classe) e.className = classe; return e; }
 const teinte = v => v > 0 ? "up" : v < 0 ? "down" : "";
 const fleche = v => v > 0 ? "▲ " : v < 0 ? "▼ " : "";
+let toutes = [], minuteurToutes; const noms = {...NOMS};
+/* La recherche regarde dans toutes les cryptos connues, par symbole ou par nom. */
+const texteCherche = () => $("cherche").value.trim().toUpperCase().replace(/\/?USDT$/, "");
+function visibles() {
+  const q = texteCherche(), connues = [...new Set([...symboles(), ...toutes])];
+  if (q) return connues.filter(s => court(s).includes(q) || (noms[court(s)] || "").toUpperCase().includes(q)).sort((a, b) => (court(b) === q) - (court(a) === q) || court(b).startsWith(q) - court(a).startsWith(q));
+  return etat.quoi === "toutes" ? (toutes.length ? toutes : symboles()) : symboles();
+}
 function construireListe() {
-  $("liste").replaceChildren(...symboles().map(s => {
-    const li = el("li"), b = el("button", undefined, "m"); b.dataset.s = s;
-    b.append(el("b", court(s)), el("span", "–"), el("small", NOMS[court(s)] || "USDT"), el("small", ""));
-    b.onclick = () => { fermerDemo(); if (!$("scan").hidden) fermerScan(); choisir({symbole: s}); montrer("graphique"); }; li.append(b);
-    if (etat.ajouts.includes(s)) {
-      const x = el("button", "×", "x"); x.setAttribute("aria-label", "Retirer " + court(s));
-      x.onclick = () => { etat.ajouts = etat.ajouts.filter(a => a !== s); garder(); construireListe(); }; li.append(x);
-    }
+  const l = visibles(), q = texteCherche();
+  $("liste").replaceChildren(...l.map(s => {
+    const li = el("li"), b = el("button", undefined, "m"), x = el("button", "", "x"), suivie = symboles().includes(s); b.dataset.s = s;
+    b.append(el("b", court(s)), el("span", "–"), el("small", noms[court(s)] || "USDT"), el("small", ""));
+    b.onclick = () => ouvrirCrypto(s); li.append(b);
+    x.textContent = suivie ? "★" : "☆"; x.classList.toggle("oui", suivie); x.setAttribute("aria-pressed", suivie); x.setAttribute("aria-label", (suivie ? "Retirer de ma liste : " : "Ajouter à ma liste : ") + court(s)); x.title = suivie ? "Retirer de ma liste" : "Ajouter à ma liste";
+    x.onclick = () => basculerSuivi(s); li.append(x);
     return li;
   }));
+  if (!l.length) $("liste").append(el("li", `Appuyez sur Entrée pour chercher ${q} sur Binance.`, "gris rien"));
+  $("combien").textContent = q ? `${l.length} résultat${l.length > 1 ? "s" : ""}` : etat.quoi === "toutes" ? `${l.length} cryptos (spot)` : `${l.length} sur ${SUIVI_MAX} (spot)`;
   majListe();
+}
+function ouvrirCrypto(s) { $("cherche").value = ""; fermerDemo(); if (!$("scan").hidden) fermerScan(); choisir({symbole: s}); construireListe(); montrer("graphique"); }
+function basculerSuivi(s) {
+  const l = symboles();
+  if (l.includes(s)) { if (l.length === 1) return; if (BASE.includes(s)) etat.retraits = [...etat.retraits, s]; else etat.ajouts = etat.ajouts.filter(a => a !== s); }
+  else if (l.length >= SUIVI_MAX) { $("combien").textContent = `Liste pleine : ${SUIVI_MAX} au maximum`; return; }
+  else if (BASE.includes(s)) etat.retraits = etat.retraits.filter(a => a !== s); else etat.ajouts = [...etat.ajouts, s];
+  garder(); const y = $("liste").scrollTop; construireListe(); $("liste").scrollTop = y; suivre();
+}
+async function suivreToutes() {
+  clearTimeout(minuteurToutes); let delai = 60000;
+  if (etat.quoi === "toutes" || $("cherche").value || !toutes.length) {
+    delai = 10000;
+    try {
+      const r = await fetch("/api/cryptos"), d = await r.json(); if (!r.ok) throw new Error(d.erreur);
+      for (const m of d.liste) { cours[m.symbole] = m; if (m.nom) noms[court(m.symbole)] = m.nom; }
+      const avant = toutes.length; toutes = d.liste.map(m => m.symbole); if (avant !== toutes.length) construireListe(); else majListe(); // l'ordre ne bouge pas sous le doigt
+    } catch {}
+  }
+  minuteurToutes = setTimeout(suivreToutes, delai);
 }
 function majListe() {
   for (const b of $("liste").querySelectorAll(".m")) {
@@ -587,7 +617,7 @@ async function analyser(discret) {
     const d = await r.json(); if (n !== demande) return;
     if (!r.ok) throw new Error(d.erreur);
     courant = d; $("erreur").hidden = true; afficher(d); dessiner();
-    if (!symboles().includes(d.symbole)) { etat.ajouts = [...etat.ajouts, d.symbole].slice(-15); construireListe(); }
+    if (!symboles().includes(d.symbole) && !toutes.includes(d.symbole) && toutes.length && !BASE.includes(d.symbole) && symboles().length < SUIVI_MAX) { etat.ajouts = [...etat.ajouts, d.symbole]; construireListe(); }
     garder();
   } catch (e) {
     if (n !== demande) return;
@@ -857,7 +887,9 @@ $("voirCles").setAttribute("aria-pressed", etat.cles === "oui");
 $("voirCles").onclick = () => { etat.cles = etat.cles === "oui" ? "non" : "oui"; $("voirCles").setAttribute("aria-pressed", etat.cles === "oui"); garder(); dessiner(); };
 $("voirTendance").onclick = () => { etat.lignes = etat.lignes === "oui" ? "non" : "oui"; $("voirTendance").setAttribute("aria-pressed", etat.lignes === "oui"); garder(); dessiner(); };
 $("voirTableau").onclick = () => { const v = $("tableau").hidden; $("tableau").hidden = !v; $("voirTableau").setAttribute("aria-pressed", v); remplirTableau(); };
-$("recherche").onsubmit = e => { e.preventDefault(); let s = $("cherche").value.toUpperCase().replace(/[\/\-_\s]/g, ""); if (!s) return; if (!s.endsWith("USDT")) s += "USDT"; $("cherche").value = ""; fermerDemo(); if (!$("scan").hidden) fermerScan(); choisir({symbole: s}); };
+$("recherche").onsubmit = e => { e.preventDefault(); const q = texteCherche().replace(/[\/\-_\s]/g, ""), v = visibles(); if (q) ouvrirCrypto(v.length ? v[0] : q + "USDT"); };
+$("cherche").oninput = () => { construireListe(); $("liste").scrollTop = 0; };
+for (const r of document.getElementsByName("quoi")) r.onchange = () => { etat.quoi = r.value; $("cherche").value = ""; garder(); construireListe(); $("liste").scrollTop = 0; suivreToutes(); };
 for (const r of document.getElementsByName("unite")) r.onchange = () => { etat.unite = r.value; charger(); };
 for (const n of ["mode", "horizon"]) for (const r of document.getElementsByName(n)) r.onchange = () => { choisir({[n]: r.value, ...(n === "horizon" && {unite: ENTREE[r.value]})}); if (!$("scan").hidden) scannerListe(); };
 $("retourSpot").onclick = () => choisir({mode: "spot"});
@@ -1084,7 +1116,7 @@ async function suivreMaj() {
 suivreMaj();
 new EventSource("/api/presence");
 new ResizeObserver(dessiner).observe($("cadre"));
-cocher(); construireListe(); majTete(); prudence(); charger(); analyser(); suivre();
+cocher(); construireListe(); majTete(); prudence(); charger(); analyser(); suivre(); suivreToutes();
 </script>
 </body>
 </html>

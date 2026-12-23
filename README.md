@@ -47,7 +47,8 @@ téléphone du même Wi-Fi, à l'adresse IP de l'ordinateur (à éviter sur un r
   « scénario non validé » et ne sont pas un signal
 - Compte démo (argent fictif, vrais prix) : trades manuels ou stratégie automatique, avec les
   règles de `backtest.py`, ouverture à l'entrée prévue ou au prix du marché, levier de x1 à x50 en futures avec liquidation simulée ; enregistré dans `%LOCALAPPDATA%\AnalyseCrypto\demo.json`
-- « Trouver des opportunités » : environ 60 cryptos établies (`ETABLIES` dans `donnees.py`) ou votre liste
+- « Trouver des opportunités » : les cryptos connues (`cryptos.py`) assez échangées, ou votre liste
+- Marchés : « Ma liste » (30 au plus, suivie par les alertes et la démo) et « Toutes » (environ 170 cryptos), recherche par nom ou symbole
 - Le bouton « Scanner ma liste » analyse toutes les cryptos de la liste sur les trois horizons
 - `analyse_crypto/bureau.py` : application de bureau (fenêtre dédiée)
 - `analyse_crypto/page.html` : écran de type plateforme (marchés, graphique, analyse)
