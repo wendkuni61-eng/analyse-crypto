@@ -13,9 +13,16 @@ async function prendre(nom, empreinte) {
 }
 self.addEventListener("install", e => e.waitUntil(Promise.all(Object.entries(FICHIERS).map(f => prendre(...f))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(n => n.startsWith("analyse-crypto-") && n !== CACHE && n !== MOTEUR).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+/* Alerte envoyée par GitHub, application ouverte ou fermée. La page la ramassera dans « alertes-recues ». */
+self.addEventListener("push", e => e.waitUntil((async () => {
+  let m; try { m = e.data.json(); } catch { return; }
+  const c = await caches.open("alertes-recues"); await c.put("recue-" + (m.id || m.date + "-" + Math.random()), new Response(JSON.stringify({titre: m.titre, texte: m.texte, x: m.x, id: m.id, date: m.date})));
+  await self.registration.showNotification(m.titre, {body: m.texte, tag: m.titre, renotify: true, data: m.x, icon: "icone-192.png", vibrate: [200, 100, 200]});
+  for (const f of await self.clients.matchAll({type: "window"})) f.postMessage({recue: true});
+})()));
 self.addEventListener("notificationclick", e => {
   e.notification.close(); const x = e.notification.data;
-  e.waitUntil(self.clients.matchAll({type: "window"}).then(l => l.length ? (l[0].postMessage({voir: x}), l[0].focus().catch(() => {})) : self.clients.openWindow("./")));
+  e.waitUntil(self.clients.matchAll({type: "window"}).then(l => l.length ? (l[0].postMessage({voir: x}), l[0].focus().catch(() => {})) : self.clients.openWindow(x && x.s ? "./#voir=" + encodeURIComponent(JSON.stringify(x)) : "./")));
 });
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url), portee = new URL(self.registration.scope);

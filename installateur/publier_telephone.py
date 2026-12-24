@@ -26,7 +26,8 @@ def page(texte):
             ('href="/icone.svg">', 'href="icone.svg">\n<link rel="manifest" href="manifest.webmanifest">\n'
                                    '<link rel="apple-touch-icon" href="icone-180.png">'),
             ('src="/icone.svg"', 'src="icone.svg"'),
-            ("\n<script>\n", '\n<script src="pont.js"></script>\n<script>\n')):
+            ("\n<script>\n", '\n<script src="pont.js"></script>\n<script>\n'),
+            ("</script>\n</body>", '</script>\n<script src="distance.js"></script>\n</body>')):
         if texte.count(avant) != 1:
             raise SystemExit(f"Page inattendue : {avant!r}")
         texte = texte.replace(avant, apres)
@@ -43,7 +44,7 @@ def construire(sortie=RACINE / "docs", pyodide=None):
     (sortie / "index.html").write_text(page((source / "page.html").read_text(encoding="utf-8")),
                                        encoding="utf-8")
     shutil.copyfile(source / "icone.svg", sortie / "icone.svg")
-    for nom in ("pont.js", "travail.js", "LISEZMOI.txt", "icone-180.png", "icone-192.png",
+    for nom in ("pont.js", "distance.js", "travail.js", "LISEZMOI.txt", "icone-180.png", "icone-192.png",
                 "icone-512.png"):
         shutil.copyfile(tel / nom, sortie / nom)
     (sortie / ".nojekyll").write_text("")
@@ -59,7 +60,7 @@ def construire(sortie=RACINE / "docs", pyodide=None):
             # Date fixe : le même contenu donne toujours le même fichier.
             z.writestr(zipfile.ZipInfo(f.relative_to(RACINE).as_posix()), f.read_bytes(),
                        zipfile.ZIP_DEFLATED)
-    noms = ["index.html", "pont.js", "travail.js", "moteur.zip", "manifest.webmanifest", "icone.svg",
+    noms = ["index.html", "pont.js", "distance.js", "travail.js", "moteur.zip", "manifest.webmanifest", "icone.svg",
             "icone-180.png", "icone-192.png", "icone-512.png"] + [f"{PYODIDE}/{n}" for n in FICHIERS_PYODIDE]
     empreintes = {n: hashlib.sha256((sortie / n).read_bytes()).hexdigest() for n in noms}
     (sortie / "sw.js").write_text((tel / "sw.js").read_text(encoding="utf-8")

@@ -176,7 +176,7 @@ print(json.dumps(neuf.demo.etat == app.demo.etat))""")
         with zipfile.ZipFile(docs / "moteur.zip") as z:
             for nom in z.namelist():
                 self.assertEqual(z.read(nom), (RACINE / nom).read_bytes(), nom)
-        for nom in ("pont.js", "travail.js"):
+        for nom in ("pont.js", "distance.js", "travail.js"):
             self.assertEqual((docs / nom).read_bytes(), (RACINE / "telephone" / nom).read_bytes())
 
 

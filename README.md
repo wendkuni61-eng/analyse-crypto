@@ -50,6 +50,7 @@ téléphone du même Wi-Fi, à l'adresse IP de l'ordinateur (à éviter sur un r
   règles de `backtest.py`, ouverture à l'entrée prévue ou au prix du marché, levier de x1 à x50 en futures avec liquidation simulée ; enregistré dans `%LOCALAPPDATA%\AnalyseCrypto\demo.json`
 - Version téléphone sans PC (dossier `docs/`, publiée par GitHub Pages) : le même moteur Python, exécuté dans le navigateur par Pyodide ; construite par `python3 installateur/publier_telephone.py`
 - Alertes de prix, de positions démo (ordre exécuté, stop loss, take profit) et de signaux, tant que l'application est ouverte ; sur Android, les notifications passent par le service worker
+- Alertes application fermée : `.github/workflows/alertes.yml` lance `distance/veille.py` toutes les 10 minutes si le secret `ALERTES` existe ; le téléphone crée ses clés, envoie ses réglages chiffrés par ntfy.sh et reçoit des notifications Web Push
 - « Copier vers le téléphone » (dans « Mes positions ») : le compte démo du PC passe au téléphone par le Wi-Fi, sans passer par internet
 - « Mes positions » : cryptos achetées, ordres en attente et trades en cours, avec leur gain ou perte
 - « Acheter » : achat spot du montant voulu, au marché, en buy limit ou en stop limit, puis vente au marché, en sell limit, en stop limit ou par stop loss et take profit, avec l'argent fictif du compte démo

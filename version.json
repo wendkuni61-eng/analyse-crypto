@@ -1,10 +1,8 @@
 {
-  "version": "1.28.0",
-  "fichier": "analyse-crypto-1.28.0.zip",
-  "sha256": "2cfadc0bbf1d0360aa8394408c38716880aa7f777234b0e087a86b921bc015ea",
+  "version": "1.29.0",
+  "fichier": "analyse-crypto-1.29.0.zip",
+  "sha256": "77e4a94c8c9242facd2433a068e6d60fc4b3a6005b88e3bff456c40dcb0708be",
   "notes": [
-    "Alertes de prix : soyez prévenu quand une crypto atteint le prix de votre choix.",
-    "Alertes sur vos positions démo : ordre exécuté, stop loss ou take profit touché.",
-    "Sur Android, les notifications s'affichent maintenant."
+    "Téléphone : alertes de prix et signaux même quand l'application est fermée (fenêtre « Alertes »)."
   ]
 }

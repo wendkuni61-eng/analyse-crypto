@@ -1,0 +1,33 @@
+# Alertes quand l'application du téléphone est fermée. Ne fait rien sans le secret ALERTES.
+name: Alertes
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: alertes
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ALERTES: ${{ secrets.ALERTES }}
+    steps:
+      - if: env.ALERTES != ''
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: env.ALERTES != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: env.ALERTES != ''
+        uses: actions/cache@v4
+        with:
+          path: .veille
+          key: veille-${{ github.run_id }}
+          restore-keys: veille-
+      - if: env.ALERTES != ''
+        run: pip install -q -r distance/requirements.txt && python distance/veille.py

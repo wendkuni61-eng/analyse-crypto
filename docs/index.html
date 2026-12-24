@@ -1521,7 +1521,7 @@ function afficherAl() {
   $("cloche").classList.toggle("on", al.actif);
   $("alBascule").textContent = al.actif ? "Couper" : "Activer"; $("alBascule").classList.toggle("sobre", al.actif); $("alSon").checked = al.son;
   const p = notifs(); $("alEtat").textContent = al.actif ? "Signaux activés. " + alInfo : "Signaux coupés.";
-  $("alNotif").textContent = (p === "granted" ? "Notifications autorisées." : p === "denied" ? "Les notifications sont bloquées : seuls le message à l'écran et le son fonctionnent. Autorisez-les dans les réglages du navigateur." : p === "absent" ? surTel ? "Pour recevoir des notifications, ajoutez l'application à l'écran d'accueil et ouvrez-la avec son icône." : "Sur cet appareil, les alertes s'affichent seulement dans cette page, tant qu'elle reste ouverte." : "Touchez « Essayer », puis « Autoriser », pour recevoir les notifications.") + (surTel ? " Gardez l'application ouverte : le téléphone arrête les alertes peu après l'avoir quittée." : "");
+  $("alNotif").textContent = (p === "granted" ? "Notifications autorisées." : p === "denied" ? "Les notifications sont bloquées : seuls le message à l'écran et le son fonctionnent. Autorisez-les dans les réglages du navigateur." : p === "absent" ? surTel ? "Pour recevoir des notifications, ajoutez l'application à l'écran d'accueil et ouvrez-la avec son icône." : "Sur cet appareil, les alertes s'affichent seulement dans cette page, tant qu'elle reste ouverte." : "Touchez « Essayer », puis « Autoriser », pour recevoir les notifications.") + (surTel ? " Quand vous quittez l'application, le téléphone arrête ses alertes : installez plus bas « Même quand l'application est fermée »." : "");
   $("alCrypto").textContent = court(etat.symbole); $("alPositions").checked = al.positions; $("alEcran").checked = al.ecran; $("alEcranLigne").hidden = !(surTel && "wakeLock" in navigator);
   $("alPrixListe").replaceChildren(...al.prix.map(a => { const l = el("li"), b = el("button", "×"); b.setAttribute("aria-label", "Supprimer cette alerte"); b.onclick = () => { al.prix = al.prix.filter(y => y !== a); garderAl(); afficherAl(); }; l.append(el("span", `${court(a.s)} ${a.sens === 1 ? "monte" : "descend"} à ${prix(a.cible)} (${PLATEFORMES[a.pf]}${a.mode === "futures" ? ", Futures" : ""})`), b); return l; }));
   $("alHistorique").replaceChildren(...al.historique.map(h => { const l = el("li"), b = el("button"); b.append(el("b", h.titre), el("small", `${new Date(h.date).toLocaleString("fr-FR", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})} · ${h.texte}`)); b.onclick = () => voirAlerte(h.x); l.append(b); return l; }));
@@ -1554,7 +1554,7 @@ $("alPrixForm").onsubmit = async e => {
   e.preventDefault(); const erreur = t => { $("alPrixErreur").hidden = !t; $("alPrixErreur").textContent = t || ""; }; erreur();
   const cible = nombreDe($("alPrix").value), a = {s: etat.symbole, pf: etat.plateforme, mode: etat.mode}; if (!cible) return erreur("Tapez un prix, par exemple 50000.");
   if (al.prix.length >= 20) return erreur("20 alertes de prix au maximum : supprimez-en une."); demander();
-  try { const p = (await prixDe(a.pf, a.mode, [a.s]))[a.s]; if (!p) throw new Error("Prix introuvable pour cette crypto."); if (p === cible) return erreur("Le prix est déjà à ce niveau."); al.prix = [...al.prix, {...a, cible, sens: cible > p ? 1 : -1}]; $("alPrix").value = ""; garderAl(); afficherAl(); } catch (x) { erreur(x.message); }
+  try { const p = (await prixDe(a.pf, a.mode, [a.s]))[a.s]; if (!p) throw new Error("Prix introuvable pour cette crypto."); if (p === cible) return erreur("Le prix est déjà à ce niveau."); al.prix = [...al.prix, {...a, cible, sens: cible > p ? 1 : -1, date: Date.now()}]; $("alPrix").value = ""; garderAl(); afficherAl(); } catch (x) { erreur(x.message); }
 };
 /* ---- alertes sur les positions démo : ce qui a changé depuis la dernière fois, même application fermée ---- */
 function surveillerCompte() {
@@ -1675,5 +1675,6 @@ $("majBouton").onclick = chercherMaj; suivreMaj(15000);
 new ResizeObserver(dessiner).observe($("cadre"));
 cocher(); construireListe(); majTete(); prudence(); charger(); analyser(); suivre(); suivreToutes();
 </script>
+<script src="distance.js"></script>
 </body>
 </html>
