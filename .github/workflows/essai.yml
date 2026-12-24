@@ -1,0 +1,36 @@
+# Essai temporaire : ce qui est joignable depuis GitHub, pour les alertes à distance.
+name: Essai des connexions
+on:
+  push:
+    paths: [".github/workflows/essai.yml"]
+permissions: {}
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - id: ntfy
+        run: echo "code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' 'https://ntfy.sh/ac-essai-7f3k2/json?poll=1')" >> "$GITHUB_OUTPUT"
+      - name: joignable ntfy
+        if: steps.ntfy.outputs.code == '200'
+        run: "true"
+      - id: binance-spot
+        run: echo "code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' 'https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT')" >> "$GITHUB_OUTPUT"
+      - name: joignable binance-spot
+        if: steps.binance-spot.outputs.code == '200'
+        run: "true"
+      - id: binance-futures
+        run: echo "code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' 'https://fapi.binance.com/fapi/v1/ticker/price?symbol=BTCUSDT')" >> "$GITHUB_OUTPUT"
+      - name: joignable binance-futures
+        if: steps.binance-futures.outputs.code == '200'
+        run: "true"
+      - id: okx
+        run: echo "code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' 'https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT-SWAP')" >> "$GITHUB_OUTPUT"
+      - name: joignable okx
+        if: steps.okx.outputs.code == '200'
+        run: "true"
+      - id: bybit
+        run: echo "code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' 'https://api.bybit.com/v5/market/tickers?category=spot&symbol=BTCUSDT')" >> "$GITHUB_OUTPUT"
+      - name: joignable bybit
+        if: steps.bybit.outputs.code == '200'
+        run: "true"
