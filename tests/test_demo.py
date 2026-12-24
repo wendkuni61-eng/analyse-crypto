@@ -390,12 +390,81 @@ class Achats(unittest.TestCase):
         with self.assertRaises(ValueError):
             d.vendre(n, limite=120)
 
+    def suite(self, sl, tp, *bougies, **achat):
+        plat = (100, 100, 100, 100)
+        self.fichier.unlink(missing_ok=True)  # un compte neuf à chaque essai
+        m, d = self.neuf([plat, plat, *bougies])
+        d.acheter("BTC", 100, sl=sl, tp=tp, **achat)
+        self.aller(m, d, 2 + len(bougies))
+        return d, d.etat["achats"][0]
+
+    def test_stop_loss(self):
+        d, a = self.suite(95, 110, (100, 104, 96, 97), (97, 97, 94, 96))
+        self.assertEqual((a["statut"], a["motif"]), ("vendu", "stop loss touché"))
+        self.assertAlmostEqual(a["prix_vente"], 95 * .9998)
+        self.assertAlmostEqual(d.resume()["valeur"], 900 + a["quantite"] * 95 * .9998 * .999)
+        _, a = self.suite(95, 110, (90, 92, 89, 91))  # saut : vendu quand même, plus bas
+        self.assertAlmostEqual(a["prix_vente"], 90 * .9998)
+
+    def test_take_profit(self):
+        _, a = self.suite(95, 110, (100, 111, 99, 105))
+        self.assertEqual((a["prix_vente"], a["motif"]), (110, "take profit touché"))
+        _, a = self.suite(None, 110, (100, 105, 50, 60), (115, 116, 90, 95))
+        self.assertEqual(a["prix_vente"], 115)
+        _, a = self.suite(95, None, (100, 500, 96, 400))
+        self.assertEqual(a["statut"], "detenu")
+
+    def test_sl_et_tp_dans_la_meme_bougie(self):
+        _, a = self.suite(95, 110, (100, 120, 90, 100))
+        self.assertEqual(a["motif"], "stop loss touché")
+
+    def test_sltp_apres_un_buy_limit(self):
+        # Achat à 98, puis stop loss dans la même bougie ; le haut de cette bougie ne compte pas.
+        _, a = self.suite(95, 110, (100, 111, 97, 100), (100, 111, 99, 111), limite=98)
+        self.assertEqual((a["prix_achat"], a["prix_vente"]), (98, 110))
+        self.assertEqual(a["fin"], DEBUT + 4 * MINUTE)
+        _, a = self.suite(95, 110, (100, 111, 94, 100), limite=98)
+        self.assertEqual((a["prix_achat"], a["motif"]), (98, "stop loss touché"))
+
+    def test_proteger(self):
+        m, d = self.neuf([(100, 100, 100, 100)] * 2 + [(100, 100, 94, 95), (95, 96, 91, 92)])
+        n = d.acheter("BTC", 100)
+        for sl, tp in ((None, None), (100, None), (101, 110), (95, 100), (95, 99)):
+            with self.assertRaises(ValueError):
+                d.proteger(n, sl, tp)
+        d.proteger(n, 95, 110)
+        d.proteger(n, 92, 120)  # modifiable
+        self.aller(m, d, 3)
+        a = d.etat["achats"][0]
+        self.assertEqual(a["statut"], "detenu")
+        d.annuler_vente(n)
+        self.aller(m, d, 4)
+        self.assertEqual(a["statut"], "detenu")
+        d.proteger(n, 80)
+        d.vendre(n, limite=130)  # un autre ordre remplace la protection
+        self.assertEqual((a["vente"]["limite"], d._est_sltp(a["vente"])), (130, False))
+        with self.assertRaises(ValueError):
+            d.proteger(n, 80)
+        d.vendre(n)
+        self.assertEqual(a["motif"], "vendu à la main")
+
+    def test_sltp_mal_places_a_l_achat(self):
+        _, d = self.neuf([(100, 100, 100, 100)])
+        for o in ({"sl": 100}, {"tp": 100}, {"sl": 96, "limite": 95}, {"tp": 94, "limite": 95},
+                  {"sl": 105, "limite": 106, "stop": 105}, {"tp": 106, "limite": 106, "stop": 105}):
+            with self.assertRaises(ValueError, msg=o):
+                d.acheter("BTC", 100, **o)
+        self.assertEqual(d.etat["achats"], [])
+        d.acheter("BTC", 100, 95, sl=90, tp=99)  # au-dessus du prix d'achat : valable
+        with self.assertRaises(ValueError):
+            d.proteger(1, 90)
+
     def test_achat_de_la_version_1_23(self):
         m, d = self.neuf([(100, 100, 100, 100), (100, 100, 100, 100), (100, 100, 89, 90)])
         d.acheter("BTC", 100, 90)
         d.acheter("BTC", 100)
         for a in d.etat["achats"]:
-            del a["stop"], a["vente"]
+            del a["stop"], a["vente"], a["sl"], a["tp"], a["motif"]
         d._enregistrer()
         d = Demo(m, self.fichier, horloge=lambda: m.maintenant)
         self.aller(m, d, 3)

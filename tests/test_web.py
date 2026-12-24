@@ -124,9 +124,15 @@ class Web(unittest.TestCase):
         self.assertEqual((code, c["achats"][0]["vente"]["stop"], c["achats"][0]["vente"]["limite"]), (200, 2, 1.5))
         code, c = self.demo(action="annuler_vente", id=n)
         self.assertIsNone(c["achats"][0]["vente"])
+        for faux in ({}, {"sl": "x"}, {"sl": "9e8"}, {"tp": "1"}):
+            self.assertEqual(self.demo(action="proteger", id=n, **faux)[0], 400, faux)
+        code, c = self.demo(action="proteger", id=n, sl="1,5", tp="9e8")
+        self.assertEqual((code, c["achats"][0]["vente"]["sl"], c["achats"][0]["vente"]["tp"]), (200, 1.5, 9e8))
+        self.assertEqual(self.demo(**o, montant="20", sl="1", tp="")[1]["achats"][2]["vente"]["sl"], 1)
+        c = self.demo(action="vendre", id=n + 2)[1]
         for a in c["achats"]:
             code, c = self.demo(action="vendre", id=a["id"])
-        self.assertEqual((code, c["achats"], len(c["vendus"])), (200, [], 1))
+        self.assertEqual((code, c["achats"], len(c["vendus"])), (200, [], 2))
         self.demo(action="reinitialiser", capital="1000")
 
     def test_compte_demo(self):

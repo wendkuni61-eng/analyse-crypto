@@ -180,6 +180,12 @@ def lire_prix_ordre(d):
     return (None if genre == "marche" else lire("limite", "Prix limite ($)")), stop
 
 
+def lire_sltp(d):
+    """Stop loss et take profit, tous deux facultatifs."""
+    return [lire_nombre(str(d[cle]), nom, 1e-12, 1e9) if str(d.get(cle) or "").strip() else None
+            for cle, nom in (("sl", "Stop loss ($)"), ("tp", "Take profit ($)"))]
+
+
 def agir_demo(demo, d):
     """Actions sur le compte démo (argent fictif)."""
     action = d.get("action")
@@ -189,7 +195,9 @@ def agir_demo(demo, d):
         montant = lire_nombre(str(d.get("montant", "")), "Montant ($)", TAILLE_MINIMUM, 1e9)
         limite, stop = lire_prix_ordre(d)
         demo.acheter(str(d.get("symbole", "")), montant, limite, d.get("plateforme") or "binance",
-                     stop)
+                     stop, *lire_sltp(d))
+    elif action == "proteger":
+        demo.proteger(d.get("id"), *lire_sltp(d))
     elif action == "vendre":
         demo.vendre(d.get("id"), *lire_prix_ordre(d))
     elif action == "annuler_vente":

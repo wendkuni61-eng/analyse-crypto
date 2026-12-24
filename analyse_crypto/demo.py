@@ -65,8 +65,8 @@ class Demo:
                 # Avant la version 1.14, il n'y avait qu'une stratégie.
                 self.etat["auto"].setdefault("strategies", ["repli"])
                 self.etat.setdefault("achats", [])  # avant la 1.23
-                for a in self.etat["achats"]:  # avant la 1.24
-                    for cle in ("stop", "vente"):
+                for a in self.etat["achats"]:  # avant les versions 1.24 et 1.25
+                    for cle in ("stop", "vente", "sl", "tp", "motif"):
                         a.setdefault(cle, None)
                 self.etat["auto"].setdefault("plateforme", "binance")  # seule avant la 1.18
                 for t in self.etat["trades"]:
@@ -248,15 +248,47 @@ class Demo:
             return meilleur(b.ouverture, o["limite"])
         return None
 
-    def acheter(self, symbole, montant, limite=None, plateforme="binance", stop=None):
+    @staticmethod
+    def _verifier_sltp(sl, tp, bas, haut):
+        """`bas` et `haut` : prix d'achat le plus bas et le plus haut possibles."""
+        if sl is not None and sl >= bas:
+            raise ValueError("Le stop loss doit être en dessous du prix.")
+        if tp is not None and tp <= haut:
+            raise ValueError("Le take profit doit être au-dessus du prix.")
+
+    @staticmethod
+    def _protection(sl, tp, temps, suivi):
+        return {"sl": sl, "tp": tp, "stop": None, "limite": None, "cree": temps, "suivi": suivi}
+
+    @staticmethod
+    def _sortie_sltp(o, b, glissement, entree=False):
+        """(prix, motif) si le stop loss ou le take profit est touché, sinon None.
+
+        Dans la même bougie, le stop loss est supposé touché en premier. `entree` : bougie de
+        l'achat, où l'on ne sait pas si le plus haut est venu après ; seul le stop loss compte.
+        """
+        sl, tp = o["sl"], o["tp"]
+        if not entree and tp is not None and b.ouverture >= tp:
+            return b.ouverture, "take profit touché"
+        if sl is not None and b.bas <= sl:
+            return min(b.ouverture, sl) * (1 - glissement), "stop loss touché"
+        if not entree and tp is not None and b.haut >= tp:
+            return tp, "take profit touché"
+        return None
+
+    def acheter(self, symbole, montant, limite=None, plateforme="binance", stop=None,
+                sl=None, tp=None):
         """Paie `montant` dollars, frais compris. `limite` : prix maximum accepté.
 
         Avec `stop`, l'ordre limite ne part que si le prix monte jusqu'au stop.
+        `sl` et `tp` se mettent en place dès que la crypto est achetée.
         """
         symbole = normaliser_symbole(symbole)
         prix = source_de(self.source, plateforme).prix(symbole, "spot")
         config = lire_config()
         self._verifier_ordre(1, prix, limite, stop)
+        entree = min(prix, limite or prix)
+        self._verifier_sltp(sl, tp, stop or entree, limite if stop else entree)
         with self.verrou:
             if montant > self._disponible() + 1e-9:
                 raise ValueError(f"Il reste seulement {max(0, self._disponible()):.2f} $ disponibles "
@@ -267,7 +299,7 @@ class Demo:
                  "montant": montant, "limite": limite, "stop": stop, "statut": "attente",
                  "cree": maintenant, "suivi": debut_bougie(maintenant, MINUTE) + MINUTE,
                  "prix_achat": None, "quantite": None, "achete_le": None, "vente": None,
-                 "prix_vente": None, "fin": None, "gain": 0}
+                 "sl": sl, "tp": tp, "motif": None, "prix_vente": None, "fin": None, "gain": 0}
             self.etat["achats"].append(a)
             if stop is None and (limite is None or limite >= prix):
                 immediat = prix * (1 + config["glissement_stop_pct"] / 100)
@@ -275,14 +307,15 @@ class Demo:
             self._enregistrer()
             return a["id"]
 
-    @staticmethod
-    def _acheter_a(a, prix, temps, config):
+    def _acheter_a(self, a, prix, temps, config):
         a.update(statut="detenu", prix_achat=prix, achete_le=temps,
                  quantite=a["montant"] * (1 - config["frais_pct"]["spot"] / 100) / prix)
+        if a["sl"] is not None or a["tp"] is not None:
+            a["vente"] = self._protection(a["sl"], a["tp"], temps, a["suivi"])
 
     @staticmethod
-    def _vendre_a(a, prix, temps, config):
-        a.update(statut="vendu", prix_vente=prix, fin=temps, gain=a["quantite"] * prix
+    def _vendre_a(a, prix, temps, config, motif=None):
+        a.update(statut="vendu", motif=motif, prix_vente=prix, fin=temps, gain=a["quantite"] * prix
                  * (1 - config["frais_pct"]["spot"] / 100) - a["montant"])
 
     def _achat_en_cours(self, numero):
@@ -303,7 +336,7 @@ class Demo:
                     a.update(statut="annule", fin=self.horloge())
                     self._enregistrer()
                 return
-            if ordre and a["vente"]:
+            if ordre and a["vente"] and not self._est_sltp(a["vente"]):
                 raise ValueError("Un ordre de vente est déjà en place : annulez-le d'abord.")
             prix = source_de(self.source, a["plateforme"]).prix(a["symbole"], "spot")
             config = lire_config()
@@ -312,10 +345,32 @@ class Demo:
                 maintenant = self.horloge()
                 if stop is None and (limite is None or limite <= prix):
                     immediat = prix * (1 - config["glissement_stop_pct"] / 100)
-                    self._vendre_a(a, max(immediat, limite or 0), maintenant, config)
+                    self._vendre_a(a, max(immediat, limite or 0), maintenant, config,
+                                   "vendu à la main")
                 else:
                     a["vente"] = {"limite": limite, "stop": stop, "cree": maintenant,
                                   "suivi": debut_bougie(maintenant, MINUTE) + MINUTE}
+                self._enregistrer()
+
+    @staticmethod
+    def _est_sltp(o):
+        return o.get("sl") is not None or o.get("tp") is not None
+
+    def proteger(self, numero, sl=None, tp=None):
+        """Place ou modifie le stop loss et le take profit d'une crypto achetée."""
+        with self.passage:
+            a = self._achat_en_cours(numero)
+            if a["statut"] != "detenu":
+                raise ValueError("Cette crypto n'est pas encore achetée.")
+            if sl is None and tp is None:
+                raise ValueError("Indiquez un stop loss, un take profit, ou les deux.")
+            if a["vente"] and not self._est_sltp(a["vente"]):
+                raise ValueError("Un ordre de vente est déjà en place : annulez-le d'abord.")
+            prix = source_de(self.source, a["plateforme"]).prix(a["symbole"], "spot")
+            self._verifier_sltp(sl, tp, prix, prix)
+            with self.verrou:
+                t = self.horloge()
+                a["vente"] = self._protection(sl, tp, t, debut_bougie(t, MINUTE) + MINUTE)
                 self._enregistrer()
 
     def annuler_vente(self, numero):
@@ -327,17 +382,34 @@ class Demo:
             a["vente"] = None
             self._enregistrer()
 
+    def _avancer_achat(self, a, o, b, glissement, config):
+        """Applique une bougie terminée à un ordre d'achat ou de vente."""
+        fin, sortie = o["suivi"], None
+        if o is a:
+            prix = self._execution(o, b, 1, glissement)
+            if prix is None:
+                return
+            self._acheter_a(a, prix, fin, config)
+            if a["vente"]:
+                sortie = self._sortie_sltp(a["vente"], b, glissement, entree=True)
+        elif self._est_sltp(o):
+            sortie = self._sortie_sltp(o, b, glissement)
+        else:
+            prix = self._execution(o, b, -1, glissement)
+            sortie = prix and (prix, "stop limit exécuté" if o["stop"] else "sell limit exécuté")
+        if sortie:
+            self._vendre_a(a, sortie[0], fin, config, sortie[1])
+
     def suivre_achats(self):
         """Exécute les ordres d'achat et de vente touchés, même application fermée."""
         config, panne = lire_config(), None
         glissement = config["glissement_stop_pct"] / 100
         with self.verrou:
-            ordres = [(a, a, 1) if a["statut"] == "attente" else (a, a["vente"], -1)
-                      for a in self.etat["achats"]
-                      if a["statut"] == "attente" or a["statut"] == "detenu" and a["vente"]]
-        for a, o, sens in ordres:
-            statut = a["statut"]
-            while a["statut"] == statut and o["suivi"] + MINUTE <= self.horloge():
+            achats = [a for a in self.etat["achats"] if a["statut"] in ("attente", "detenu")]
+        # Un achat exécuté peut enchaîner sur son stop loss dans les bougies suivantes.
+        ordre = lambda a: a if a["statut"] == "attente" else a["vente"] if a["statut"] == "detenu" else None
+        for a in achats:
+            while (o := ordre(a)) and o["suivi"] + MINUTE <= self.horloge():
                 unite, debut, fin = self._tranche(o, self.horloge())
                 try:
                     bougies = source_de(self.source, a["plateforme"]).depuis(
@@ -347,13 +419,12 @@ class Demo:
                     break
                 with self.verrou:
                     for b in bougies:
-                        if a["statut"] != statut or b.temps < o["suivi"]:
-                            continue
-                        o["suivi"] = b.temps + DUREES[unite]
-                        prix = self._execution(o, b, sens, glissement)
-                        if prix is not None:
-                            (self._acheter_a if sens == 1 else self._vendre_a)(
-                                a, prix, o["suivi"], config)
+                        o = ordre(a)
+                        if not o:
+                            break
+                        if b.temps >= o["suivi"]:
+                            o["suivi"] = b.temps + DUREES[unite]
+                            self._avancer_achat(a, o, b, glissement, config)
                     self._enregistrer()
                 if not bougies:
                     break

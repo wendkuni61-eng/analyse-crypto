@@ -1,9 +1,9 @@
 {
-  "version": "1.24.0",
-  "fichier": "analyse-crypto-1.24.0.zip",
-  "sha256": "94b154c233573109189b6cc9013bea2fb0c3bbc10959a72a3bb672ac6287a657",
+  "version": "1.25.0",
+  "fichier": "analyse-crypto-1.25.0.zip",
+  "sha256": "791ef5261ea465c51bf02972e0eb955092b0c92b4445ab67045862a74e0d5358",
   "notes": [
-    "« Acheter » propose maintenant trois ordres : Marché, Buy limit et Stop limit.",
-    "« Vendre » aussi : Marché, Sell limit pour prendre un gain, Stop limit pour limiter une perte."
+    "Stop loss et take profit : à cocher en achetant, ou à ajouter ensuite sur une crypto déjà achetée.",
+    "Nouveau bouton « Mes positions » : vos achats, vos ordres en attente et vos trades en cours."
   ]
 }

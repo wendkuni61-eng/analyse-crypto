@@ -48,7 +48,8 @@ téléphone du même Wi-Fi, à l'adresse IP de l'ordinateur (à éviter sur un r
   « scénario non validé » et ne sont pas un signal
 - Compte démo (argent fictif, vrais prix) : trades manuels ou stratégie automatique, avec les
   règles de `backtest.py`, ouverture à l'entrée prévue ou au prix du marché, levier de x1 à x50 en futures avec liquidation simulée ; enregistré dans `%LOCALAPPDATA%\AnalyseCrypto\demo.json`
-- « Acheter » : achat spot du montant voulu, au marché, en buy limit ou en stop limit, puis vente au marché, en sell limit ou en stop limit, avec l'argent fictif du compte démo
+- « Mes positions » : cryptos achetées, ordres en attente et trades en cours, avec leur gain ou perte
+- « Acheter » : achat spot du montant voulu, au marché, en buy limit ou en stop limit, puis vente au marché, en sell limit, en stop limit ou par stop loss et take profit, avec l'argent fictif du compte démo
 - Gestes sur le graphique (téléphone, tablette) : un doigt pour remonter le temps, deux doigts pour zoomer, appui pour lire une bougie
 - « Outils d'analyse » (à gauche, ou bouton bleu « Outils » au-dessus du graphique) : indicateurs (EMA, Bollinger, VWAP, Fibonacci, RSI, MACD, stochastique) et tracés à la main (toucher un tracé pour le déplacer, le modifier ou le supprimer), gardés par crypto dans le navigateur ; affichage seulement, sans effet sur les stratégies
 - « Trouver des opportunités » : les cryptos connues (`cryptos.py`) assez échangées, ou votre liste
