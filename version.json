@@ -1,10 +1,9 @@
 {
-  "version": "1.22.0",
-  "fichier": "analyse-crypto-1.22.0.zip",
-  "sha256": "7c0a8ce6f8c2d8c48b2c0aa58b8f11d904385a8f073f4a36bf1c7dac75f65894",
+  "version": "1.23.0",
+  "fichier": "analyse-crypto-1.23.0.zip",
+  "sha256": "bf4b751dbf896e3876bb016fa2d610f9cc34d427cc10333b39cbb198cf1ee4cc",
   "notes": [
-    "Sur téléphone, le graphique se manipule au doigt : un doigt pour glisser dans le temps, deux doigts pour zoomer.",
-    "Touchez une bougie pour lire ses prix ; laissez le doigt appuyé pour suivre les bougies.",
-    "Bouton « Dernier prix » pour revenir au présent."
+    "Nouveau bouton « Acheter » : choisissez le montant, puis un achat au marché ou un ordre limite, avec l'argent fictif du compte démo.",
+    "Vos cryptos achetées, leur gain ou perte et le bouton « Vendre » sont dans « Compte démo »."
   ]
 }

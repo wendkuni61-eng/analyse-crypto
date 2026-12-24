@@ -64,6 +64,7 @@ class Demo:
                 self.etat = json.loads(fichier.read_text(encoding="utf-8"))
                 # Avant la version 1.14, il n'y avait qu'une stratégie.
                 self.etat["auto"].setdefault("strategies", ["repli"])
+                self.etat.setdefault("achats", [])  # avant la 1.23
                 self.etat["auto"].setdefault("plateforme", "binance")  # seule avant la 1.18
                 for t in self.etat["trades"]:
                     t.setdefault("strategie", "repli")
@@ -72,7 +73,7 @@ class Demo:
                 os.replace(fichier, fichier.with_suffix(".abime.json"))
 
     def _neuf(self, capital):
-        return {"capital_initial": capital, "debut": self.horloge(), "numero": 0, "trades": [],
+        return {"capital_initial": capital, "debut": self.horloge(), "numero": 0, "trades": [], "achats": [],
                 "auto": {"actif": False, "mode": "spot", "symboles": [], "risque": 1.0, "strategies": ["repli"],
                          "plateforme": "binance", "scans": {}}}
 
@@ -91,11 +92,13 @@ class Demo:
     # ---- compte ----
     def solde(self):
         return self.etat["capital_initial"] + sum(
-            t["position"]["gain"] * t["quantite"] for t in self.etat["trades"] if t["position"])
+            t["position"]["gain"] * t["quantite"] for t in self.etat["trades"] if t["position"]) + sum(
+            a["gain"] for a in self.etat["achats"] if a["statut"] == "vendu")
 
     def _disponible(self):
         engagee = sum(t["marge"] * (t["position"]["reste"] if t["position"] else 1)
                       for t in self.etat["trades"] if t["statut"] in ("attente", "ouvert"))
+        engagee += sum(a["montant"] for a in self.etat["achats"] if a["statut"] in ("attente", "detenu"))
         return self.solde() - engagee
 
     def _actif(self, symbole, mode, horizon, strategie):
@@ -208,6 +211,79 @@ class Demo:
                 else:
                     self._terminer(t, "annule", "annulé à la main", self.horloge())
                 self._enregistrer()
+
+    # ---- achats libres (spot) : un montant, au marché ou à un prix limite ----
+    def acheter(self, symbole, montant, limite=None, plateforme="binance"):
+        """Paie `montant` dollars, frais compris. `limite` : prix maximum accepté."""
+        symbole = normaliser_symbole(symbole)
+        prix = source_de(self.source, plateforme).prix(symbole, "spot")
+        config = lire_config()
+        with self.verrou:
+            if montant > self._disponible() + 1e-9:
+                raise ValueError(f"Il reste seulement {max(0, self._disponible()):.2f} $ disponibles "
+                                 "sur le compte démo.".replace(".", ",", 1))
+            maintenant = self.horloge()
+            self.etat["numero"] += 1
+            a = {"id": self.etat["numero"], "symbole": symbole, "plateforme": plateforme,
+                 "montant": montant, "limite": limite, "statut": "attente", "cree": maintenant,
+                 "suivi": debut_bougie(maintenant, MINUTE) + MINUTE, "prix_achat": None,
+                 "quantite": None, "achete_le": None, "prix_vente": None, "fin": None, "gain": 0}
+            self.etat["achats"].append(a)
+            if limite is None or limite >= prix:
+                immediat = prix * (1 + config["glissement_stop_pct"] / 100)
+                self._acheter_a(a, min(immediat, limite or immediat), maintenant, config)
+            self._enregistrer()
+            return a["id"]
+
+    @staticmethod
+    def _acheter_a(a, prix, temps, config):
+        a.update(statut="detenu", prix_achat=prix, achete_le=temps,
+                 quantite=a["montant"] * (1 - config["frais_pct"]["spot"] / 100) / prix)
+
+    def vendre(self, numero):
+        """Vend toute la quantité au prix du moment, ou annule un ordre limite en attente."""
+        with self.passage:
+            a = next((a for a in self.etat["achats"] if a["id"] == numero), None)
+            if not a or a["statut"] not in ("attente", "detenu"):
+                raise ValueError("Cet achat n'est plus en cours.")
+            if a["statut"] == "detenu":
+                prix = source_de(self.source, a["plateforme"]).prix(a["symbole"], "spot")
+                config = lire_config()
+                prix *= 1 - config["glissement_stop_pct"] / 100
+            with self.verrou:
+                if a["statut"] == "detenu":
+                    a.update(statut="vendu", prix_vente=prix, fin=self.horloge(), gain=a["quantite"]
+                             * prix * (1 - config["frais_pct"]["spot"] / 100) - a["montant"])
+                else:
+                    a.update(statut="annule", fin=self.horloge())
+                self._enregistrer()
+
+    def suivre_achats(self):
+        """Exécute les ordres limites dont le prix a été touché, même application fermée."""
+        config, panne = lire_config(), None
+        with self.verrou:
+            attente = [a for a in self.etat["achats"] if a["statut"] == "attente"]
+        for a in attente:
+            while a["statut"] == "attente" and a["suivi"] + MINUTE <= self.horloge():
+                unite, debut, fin = self._tranche(a, self.horloge())
+                try:
+                    bougies = source_de(self.source, a["plateforme"]).depuis(
+                        a["symbole"], unite, "spot", debut, fin)
+                except ErreurDonnees as e:
+                    panne = e
+                    break
+                with self.verrou:
+                    for b in bougies:
+                        if a["statut"] != "attente" or b.temps < a["suivi"]:
+                            continue
+                        a["suivi"] = b.temps + DUREES[unite]
+                        if b.bas <= a["limite"]:
+                            self._acheter_a(a, min(b.ouverture, a["limite"]), a["suivi"], config)
+                    self._enregistrer()
+                if not bougies:
+                    break
+        if panne:
+            raise panne
 
     def regler_auto(self, actif, mode, symboles, risque, strategies=("repli",),
                     plateforme="binance"):
@@ -384,12 +460,13 @@ class Demo:
 
     def passer(self):
         with self.passage:
-            try:
-                self.erreur = None
-                self.suivre()
-                self.strategie()
-            except ErreurDonnees as e:
-                self.erreur = str(e)
+            self.erreur = None
+            # Une plateforme en panne n'empêche pas de suivre les autres ordres.
+            for etape in (self.suivre, self.suivre_achats, self.strategie):
+                try:
+                    etape()
+                except ErreurDonnees as e:
+                    self.erreur = str(e)
 
     def demarrer(self):
         def boucle():
@@ -408,6 +485,8 @@ class Demo:
             etat, solde, disponible = copy.deepcopy(self.etat), self.solde(), self._disponible()
         ouverts = {(t["plateforme"], t["mode"], t["symbole"]) for t in etat["trades"]
                    if t["statut"] in ("attente", "ouvert")}
+        ouverts |= {(a["plateforme"], "spot", a["symbole"]) for a in etat["achats"]
+                    if a["statut"] in ("attente", "detenu")}
         prix = {}
         for pf in {o[0] for o in ouverts}:
             source = source_de(self.source, pf)
@@ -435,6 +514,15 @@ class Demo:
                 latent += en_cours
                 t["gain"] += en_cours
             t["ouvert_le"] = p["debut"] if p else None
+        frais = lire_config()["frais_pct"]["spot"] / 100
+        for a in etat["achats"]:
+            a["prix"] = prix.get((a["plateforme"], "spot", a["symbole"]))
+            a["valeur"] = None
+            if a["statut"] == "detenu" and a["prix"] is not None:
+                a["valeur"] = a["quantite"] * a["prix"] * (1 - frais)
+                a["gain"] = a["valeur"] - a["montant"]
+                latent += a["gain"]
+        vendus = [a for a in etat["achats"] if a["statut"] == "vendu"]
         fermes = sorted((t for t in etat["trades"] if t["statut"] == "ferme"),
                         key=lambda t: t["fin"])
 
@@ -451,7 +539,7 @@ class Demo:
         suivie = lambda t: t["valide"] and not t.get("liquide_avant_stop")
         strategie = [t for t in fermes if suivie(t)]
         courbe, total = [[etat["debut"], etat["capital_initial"]]], etat["capital_initial"]
-        for t in fermes:
+        for t in sorted(fermes + vendus, key=lambda t: t["fin"]):
             total += t["gain"]
             courbe.append([t["fin"], total])
         retirer = ("position", "quantite", "suivi", "cree")
@@ -463,6 +551,8 @@ class Demo:
                     | {"cryptos": len(etat["auto"]["symboles"])},
             "erreur": self.erreur, "courbe": courbe,
             "en_cours": nettoyer(t for t in etat["trades"] if t["statut"] in ("attente", "ouvert")),
+            "achats": [a for a in etat["achats"] if a["statut"] in ("attente", "detenu")],
+            "vendus": vendus[::-1][:200],
             "fermes": nettoyer(fermes[::-1][:200]),
             "annules": sum(t["statut"] == "annule" for t in etat["trades"]),
             "strategie": bilan(strategie),

@@ -105,6 +105,22 @@ class Web(unittest.TestCase):
         with r:
             return r.status, json.loads(r.read())
 
+    def test_acheter(self):
+        self.demo(action="reinitialiser", capital="1000")
+        o = {"action": "acheter", "symbole": "BTC"}
+        for faux in ({"montant": ""}, {"montant": "5"}, {"montant": "2000"}, {"montant": "-20"},
+                     {"montant": "50", "type": "limite"}, {"montant": "50", "type": "limite", "limite": "0"}):
+            self.assertEqual(self.demo(**o, **faux)[0], 400, faux)
+        self.assertEqual(self.demo(False, **o, montant="50")[0], 403)
+        code, c = self.demo(**o, montant="50,5")
+        self.assertEqual((code, c["achats"][0]["statut"], c["achats"][0]["montant"]), (200, "detenu", 50.5))
+        code, c = self.demo(**o, montant="1 00", type="limite", limite="1")
+        self.assertEqual(c["achats"][1]["statut"], "attente")
+        for a in c["achats"]:
+            code, c = self.demo(action="vendre", id=a["id"])
+        self.assertEqual((code, c["achats"], len(c["vendus"])), (200, [], 1))
+        self.demo(action="reinitialiser", capital="1000")
+
     def test_compte_demo(self):
         self.assertEqual(self.demo(False, action="reinitialiser", capital="500")[0], 403)
         for d in ({"action": "x"}, {"action": "reinitialiser", "capital": "-5"},

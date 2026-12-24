@@ -21,7 +21,7 @@ from . import VERSION
 from .bourses import source_de
 from .cryptos import NOMS_AFFICHES
 from .donnees import DUREES, Binance, ErreurDonnees, Simulation, normaliser_symbole
-from .demo import LEVIER_MAXIMUM, Demo, SUIVI_MAXIMUM
+from .demo import LEVIER_MAXIMUM, SUIVI_MAXIMUM, TAILLE_MINIMUM, Demo
 from .moteur import HORIZONS
 from .service import RACINE, analyser_strategies, dossier_donnees, lire_config
 from .strategies import STRATEGIES
@@ -175,6 +175,13 @@ def agir_demo(demo, d):
     action = d.get("action")
     if action == "fermer":
         demo.fermer(d.get("id"))
+    elif action == "acheter":
+        montant = lire_nombre(str(d.get("montant", "")), "Montant ($)", TAILLE_MINIMUM, 1e9)
+        limite = (lire_nombre(str(d.get("limite", "")), "Prix limite ($)", 1e-12, 1e9)
+                  if d.get("type") == "limite" else None)
+        demo.acheter(str(d.get("symbole", "")), montant, limite, d.get("plateforme") or "binance")
+    elif action == "vendre":
+        demo.vendre(d.get("id"))
     elif action == "reinitialiser":
         demo.reinitialiser(lire_nombre(str(d.get("capital", "")), "Capital de départ", 10, 1e9))
     elif action in ("ordre", "auto"):

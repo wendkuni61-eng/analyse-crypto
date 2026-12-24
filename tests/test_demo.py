@@ -257,5 +257,75 @@ class CompteDemo(unittest.TestCase):
         self.assertEqual((d.solde(), json.loads(self.fichier.read_text())["trades"]), (500, []))
 
 
+class Achats(unittest.TestCase):
+    setUp, tearDown, aller = CompteDemo.setUp, CompteDemo.tearDown, CompteDemo.aller
+
+    def neuf(self, minutes):
+        m = Marche(minutes)
+        m.maintenant = DEBUT + MINUTE
+        return m, Demo(m, self.fichier, horloge=lambda: m.maintenant)
+
+    def test_achat_au_marche_puis_vente(self):
+        m, d = self.neuf([(100, 100, 100, 100), (100, 120, 100, 120)])
+        n = d.acheter("BTC", 200)
+        a = d.etat["achats"][0]
+        self.assertEqual(a["statut"], "detenu")
+        self.assertAlmostEqual(a["prix_achat"], 100 * 1.0002)
+        self.assertAlmostEqual(a["quantite"], 200 * .999 / 100.02)
+        r = d.resume()
+        self.assertAlmostEqual(r["disponible"], 800)
+        self.assertAlmostEqual(r["valeur"], 800 + a["quantite"] * 100 * .999)
+        m.maintenant += MINUTE
+        d.vendre(n)
+        gain = a["quantite"] * 120 * .9998 * .999 - 200
+        self.assertAlmostEqual(a["gain"], gain)
+        r = d.resume()
+        self.assertAlmostEqual(r["valeur"], 1000 + gain)
+        self.assertAlmostEqual(r["disponible"], 1000 + gain)
+        self.assertAlmostEqual(r["courbe"][-1][1], 1000 + gain)
+        self.assertEqual((r["achats"], len(r["vendus"])), ([], 1))
+        with self.assertRaises(ValueError):
+            d.vendre(n)
+
+    def test_ordre_limite(self):
+        m, d = self.neuf([(100, 100, 100, 100), (100, 101, 96, 97), (97, 98, 94, 96), (90, 91, 89, 90)])
+        d.acheter("BTC", 100, 95)
+        d.acheter("BTC", 100, 92)
+        a, b = d.etat["achats"]
+        self.assertEqual((a["statut"], d.resume()["disponible"]), ("attente", 800))
+        self.aller(m, d, 2)
+        self.assertEqual(a["statut"], "attente")
+        self.aller(m, d, 3)
+        self.assertEqual((a["statut"], a["prix_achat"], b["statut"]), ("detenu", 95, "attente"))
+        self.aller(m, d, 4)
+        self.assertEqual(b["prix_achat"], 90)  # le marché a sauté sous la limite : meilleur prix
+        relu = Demo(m, self.fichier, horloge=lambda: m.maintenant)
+        self.assertEqual(relu.etat["achats"], d.etat["achats"])
+
+    def test_limite_au_dessus_du_prix(self):
+        _, d = self.neuf([(100, 100, 100, 100)])
+        d.acheter("BTC", 100, 150)
+        d.acheter("BTC", 100, 100)
+        self.assertAlmostEqual(d.etat["achats"][0]["prix_achat"], 100.02)
+        self.assertEqual(d.etat["achats"][1]["prix_achat"], 100)  # jamais plus cher que la limite
+
+    def test_annuler_et_argent_insuffisant(self):
+        _, d = self.neuf([(100, 100, 100, 100)])
+        n = d.acheter("BTC", 700, 90)
+        with self.assertRaises(ValueError):
+            d.acheter("BTC", 301)
+        d.vendre(n)
+        self.assertEqual((d.resume()["disponible"], d.resume()["valeur"]), (1000, 1000))
+        d.acheter("BTC", 1000)
+        self.assertAlmostEqual(d.resume()["disponible"], 0)
+
+    def test_ancien_fichier(self):
+        _, d = self.neuf([(100, 100, 100, 100)])
+        del d.etat["achats"]
+        d._enregistrer()
+        _, d = self.neuf([(100, 100, 100, 100)])
+        self.assertEqual(d.resume()["achats"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

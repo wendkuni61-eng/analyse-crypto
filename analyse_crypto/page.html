@@ -156,12 +156,12 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 #autoChoix{flex-basis:100%!important;display:flex;flex-wrap:wrap;gap:6px 16px}#autoChoix label{display:flex;gap:6px;align-items:center;cursor:pointer}#autoChoix input{width:16px;height:16px;accent-color:var(--accent)}
 /* alertes */
 #ouvrirAlertes,#ouvrirOutils2{display:flex;justify-content:space-between;align-items:center;height:36px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;margin:0 10px 10px;padding:0 10px;font-weight:600}#ouvrirAlertes:hover,#ouvrirOutils2:hover{border-color:var(--accent)}#zone #ouvrirOutils{background:var(--accent);border-color:var(--accent);color:#07121f;font-weight:650}#zone #ouvrirOutils:hover{filter:brightness(1.1)}
-#outilsDlg,#alertesDlg{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(480px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#outilsDlg::backdrop,#alertesDlg::backdrop{background:rgba(0,0,0,.65)}#outilsDlg h2,#alertesDlg h2{font-size:18px;color:var(--ink);margin:0 0 6px}#alertesDlg h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 6px}#alertesDlg p{margin:6px 0}
+#outilsDlg,#alertesDlg,#achatDlg{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(480px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#outilsDlg::backdrop,#alertesDlg::backdrop,#achatDlg::backdrop{background:rgba(0,0,0,.65)}#acheter{width:100%;margin:12px 0 0;height:40px}.avecBouton{display:flex;align-items:center;justify-content:space-between;gap:10px}#achatDlg{width:min(420px,calc(100vw - 28px))}#achatDlg .onglets{margin:12px 0 4px}#achatDlg .onglets label{flex:1}#achatDlg .onglets span{display:block;text-align:center}#achatDlg td{padding:6px 0;white-space:normal}#achatDlg td+td{padding-left:10px}#achatDlg table{width:100%}#achatDlg p.gris{margin:4px 0}#achatDlg .rapide{gap:6px;margin:6px 0 0}#achatDlg .rapide button{flex:1;height:34px;border-radius:6px;background:var(--relief);font-weight:600}#achatDlg table{margin-top:12px}#achatDlg .champs{grid-template-columns:1fr;margin-top:10px}#achatOk{flex:1}#achatOk:disabled{opacity:.45}#achatFaitTexte{font-size:15px;line-height:1.5}#outilsDlg h2,#alertesDlg h2,#achatDlg h2{font-size:18px;color:var(--ink);margin:0 0 6px}#alertesDlg h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 6px}#alertesDlg p{margin:6px 0}
 .cases{display:flex;flex-wrap:wrap;gap:6px 16px}.cases label{display:flex;gap:6px;align-items:center;cursor:pointer}.cases input{width:16px;height:16px;accent-color:var(--accent)}
 #alHistorique{list-style:none;margin:0 0 14px;padding:0}#alHistorique button{display:block;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid var(--trait)}#alHistorique button:hover b{color:var(--accent)}#alHistorique small{display:block;color:var(--ink2);font-size:12px}
 #bulle{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;width:min(440px,calc(100vw - 28px));background:var(--relief);border:1px solid var(--accent);border-radius:8px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}#bulle p{margin:4px 0 10px;font-size:13px}
 /* téléphone et fenêtre étroite : un écran à la fois, menu fixe en bas */
-#menu,#cloche,#modeTel,#resume{display:none}#paire i{font-style:normal}
+#menu,#cloche,#modeTel,#bas{display:none}#paire i{font-style:normal}
 @media (max-width:900px){
 :root{--menu:calc(58px + env(safe-area-inset-bottom))}
 html,body{height:auto;overflow-x:hidden}
@@ -175,14 +175,14 @@ header{position:sticky;top:0;z-index:4;margin:0 -6px;border-radius:0;border-bott
 #menu button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--ink2);border-top:2px solid transparent;overflow:hidden}#menu svg{width:22px;height:22px}#menu button[aria-current=page]{color:var(--ink);font-weight:650;border-top-color:var(--accent)}#menu button[aria-current=page] svg{color:var(--accent)}
 #menu svg,#cloche svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #centre{display:contents}#centre[hidden]>*{display:none!important}
-body:not([data-vue=marches]) #marches,body:not([data-vue=analyse]) #panneau,body:not([data-vue=analyse]) #indicateurs,body:not([data-vue=graphique]) #zone,body:not([data-vue=graphique]) #resume{display:none}
+body:not([data-vue=marches]) #marches,body:not([data-vue=analyse]) #panneau,body:not([data-vue=analyse]) #indicateurs,body:not([data-vue=graphique]) #zone,body:not([data-vue=graphique]) #bas{display:none}
 /* marchés */
 #ouvrirScan,#ouvrirDemo,#ouvrirAlertes,#ouvrirOutils2{display:none}#marches form{padding:10px}#liste{overflow:visible}#liste .m{padding:11px 14px;font-size:15px}#liste .x{margin-top:-20px;right:4px;width:40px;height:40px;font-size:20px}#liste .m{padding-right:48px!important}.titres{padding-right:48px}#quoiOnglets span{padding:10px 4px}.plateforme{font-size:14px}.plateforme select{padding:10px 8px;font-size:16px}
 /* graphique : toute la hauteur disponible */
 body[data-vue=graphique] #app{height:100dvh}#zone{flex:1;min-height:230px}#zone .outils{padding:6px;gap:6px}.unites{width:100%;overflow-x:auto;scrollbar-width:none}.unites label{flex:1}.unites span{padding:9px 5px;font-size:13px}
 #zone .droite{width:100%;margin:0;justify-content:space-between;gap:5px}#zone .outil{flex:1 1 auto;height:36px;font-size:13px;padding:0 3px!important;white-space:nowrap}.legende{display:none}#moins,#plus{flex:0 1 38px!important;font-size:18px!important;background:var(--relief)}
 #lecture,#valeurs{font-size:11px}#tetes{left:6px;top:5px;max-width:calc(100% - 12px)}#zone #voirTendance,#zone #voirCles{display:none}#hors{font-size:11px;left:6px}#graphique text{font-size:11px}
-#resume{display:flex;align-items:center;gap:10px;min-height:50px;padding:7px 14px;text-align:left;border-left:3px solid var(--ink2)}#resume.long{border-left-color:var(--hausse)}#resume.short{border-left-color:var(--baisse)}#resume span{flex:1;min-width:0}#resume b,#resume small{display:block}#resume small{font-size:12px;color:var(--ink2)}#resume i{font-style:normal;color:var(--accent);font-weight:600;white-space:nowrap}
+#bas{display:flex;gap:6px}#acheterBas{height:auto;min-height:50px;padding:0 18px;border-radius:8px}#resume{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:50px;padding:7px 14px;text-align:left;border-left:3px solid var(--ink2)}#resume.long{border-left-color:var(--hausse)}#resume.short{border-left-color:var(--baisse)}#resume span{flex:1;min-width:0}#resume b,#resume small{display:block}#resume small{font-size:12px;color:var(--ink2)}#resume i{font-style:normal;color:var(--accent);font-weight:600;white-space:nowrap}
 /* analyse */
 #panneau{overflow:visible}#indicateurs{display:grid;grid-template-columns:1fr 1fr;gap:12px 0}#indicateurs{order:3}#indicateurs>div{border:0!important;padding-left:14px}#indicateurs>div:first-child{grid-column:1/-1}
 input[type=text],.champs input{font-size:16px;height:44px}.onglets span{padding:10px 12px}.unites.onglets span{padding:9px 5px}.bouton{min-height:42px}#strategies span{padding:9px 11px}.cases{gap:12px 20px}.cases input,#autoChoix input{width:20px;height:20px}
@@ -190,9 +190,9 @@ input[type=text],.champs input{font-size:16px;height:44px}.onglets span{padding:
 #scan .outils,#demo .outils{flex-wrap:wrap;padding:10px 12px}#scan .onglets{flex:1}#scan .onglets label{flex:1}#scan .onglets span{padding:9px 6px}#scanEtat{flex:1}#fermerScan,#fermerDemo{display:none}#rescan{height:36px}#scanCorps,#demoCorps{overflow:visible}
 #remise label{width:100%}
 /* « Agrandir » : graphique seul */
-body.grand header,body.grand #menu,body.grand #resume{display:none!important}body.grand #app{padding:0}body.grand #zone{border-radius:0}
+body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.grand #app{padding:0}body.grand #zone{border-radius:0}
 }
-@media (max-width:900px) and (max-height:480px){:root{--menu:calc(44px + env(safe-area-inset-bottom))}header{min-height:42px;padding:2px 12px}#modeTel,#cloche{height:34px}#menu svg{display:none}#menu button{font-size:12px}#resume{display:none!important}.unites{width:auto;flex:1}#zone .droite{width:auto}#zone .outils{flex-wrap:nowrap}#zone .outil{flex:none;height:32px;padding:0 6px}.unites.onglets span{padding:6px 5px}}
+@media (max-width:900px) and (max-height:480px){:root{--menu:calc(44px + env(safe-area-inset-bottom))}header{min-height:42px;padding:2px 12px}#modeTel,#cloche{height:34px}#menu svg{display:none}#menu button{font-size:12px}#bas{display:none!important}.unites{width:auto;flex:1}#zone .droite{width:auto}#zone .outils{flex-wrap:nowrap}#zone .outil{flex:none;height:32px;padding:0 6px}.unites.onglets span{padding:6px 5px}}
 @media (max-width:430px){#paire i{display:none}}
 @media (max-width:640px){#trait{display:none}
 /* tableaux en fiches : plus besoin de faire défiler sur le côté */
@@ -201,7 +201,7 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
 #scan td,#demo td{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:5px 0!important;border:0;white-space:normal;text-align:right}
 #scan td::before,#demo td::before{content:attr(data-l);color:var(--ink2);font-size:13px;text-align:left;flex:none}
 #scan td:first-child,#demo td:first-child{font-size:16px;font-weight:650}#scan td:first-child::before,#demo td:first-child::before{content:none}#demo td:first-child{flex-direction:column;gap:0;align-items:flex-start;text-align:left}#demoCours td:first-child small{max-width:none;font-weight:400}#demo td:not(:first-child){flex-wrap:wrap;row-gap:0}#demo td:not(:first-child) small{width:100%}#demo td .bouton{height:38px;width:100%}
-#outilsDlg,#alertesDlg,#tel{padding:16px}}
+#outilsDlg,#alertesDlg,#achatDlg,#tel{padding:16px}}
 </style>
 </head>
 <body>
@@ -269,17 +269,20 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
     <p class="note ko" id="demoErreur" role="alert" hidden></p>
     <div class="chiffres" id="demoChiffres"></div>
     <div id="auto"><div><b id="autoTitre"></b><p id="autoTexte"></p></div><button class="bouton" id="autoBouton"></button><div id="autoChoix" role="group" aria-label="Stratégies à tester"></div></div>
+    <h2 class="avecBouton">Mes cryptos achetées <button class="bouton achat" id="acheterDemo"></button></h2><div class="defile" id="demoAchats"></div>
     <h2>Trades en cours</h2><div class="defile" id="demoCours"></div>
     <h2>Résultat des stratégies</h2><div id="demoBilan"></div>
     <h2>Trades terminés</h2><div class="defile" id="demoFermes"></div>
+    <h2>Cryptos vendues</h2><div class="defile" id="demoVendus"></div>
     <div id="remise"><label>Capital de départ ($)<input type="text" id="demoCapital" inputmode="decimal" value="1000"></label><button class="bouton sobre" id="remettre">Recommencer à zéro</button><span class="gris" id="remiseTexte"></span></div>
   </div>
 </section>
-<button id="resume" class="carte"><span><b id="resumeTitre">…</b><small id="resumeTexte"></small></span><i>Analyse ›</i></button>
+<div id="bas"><button id="resume" class="carte"><span><b id="resumeTitre">…</b><small id="resumeTexte"></small></span><i>Analyse ›</i></button><button class="bouton achat" id="acheterBas">Acheter</button></div>
 <aside id="panneau" class="carte" aria-label="Analyse">
   <div class="onglets" role="radiogroup" aria-label="Mode">
     <label><input type="radio" name="mode" value="spot"><span>Spot</span></label>
     <label><input type="radio" name="mode" value="futures"><span>Futures</span></label></div>
+  <button class="bouton achat" id="acheter"></button>
   <h2>Stratégie</h2>
   <div id="strategies" role="radiogroup" aria-label="Stratégie"></div><p id="strategieTexte"></p>
   <h2>Horizon de l'analyse</h2>
@@ -329,6 +332,16 @@ body.grand header,body.grand #menu,body.grand #resume{display:none!important}bod
   <button data-v="scan"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>Trouver</button>
   <button data-v="demo"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l11-3v3M15 13h2"/></svg>Démo</button></nav>
 <div id="bulle" role="alert" hidden><strong id="bulleTitre"></strong><p id="bulleTexte"></p><div class="rangee"><button class="bouton" id="bulleVoir">Voir</button><button class="bouton sobre" id="bulleFermer">Fermer</button></div></div>
+<dialog id="achatDlg" aria-labelledby="achatTitre"><h2 id="achatTitre"></h2><p class="gris" id="achatInfo"></p>
+  <form id="achatForm">
+    <div class="onglets" role="radiogroup" aria-label="Type d'ordre"><label><input type="radio" name="typeAchat" value="marche" checked><span>Au marché</span></label><label><input type="radio" name="typeAchat" value="limite"><span>Ordre limite</span></label></div>
+    <p class="gris" id="achatAide"></p>
+    <div id="achatLimite" hidden><div class="champs"><label>Prix d'achat souhaité ($)<input type="text" id="limite" inputmode="decimal" autocomplete="off"></label></div><div class="rangee rapide" id="achatEcarts"></div></div>
+    <div class="champs"><label>Montant à payer ($)<input type="text" id="montant" inputmode="decimal" autocomplete="off" placeholder="ex. 100"></label></div><div class="rangee rapide" id="achatParts"></div>
+    <table><tbody id="achatApercu"></tbody></table>
+    <p class="note" id="achatNote" role="status" hidden></p>
+    <div class="rangee"><button class="bouton achat" id="achatOk"></button><button type="button" class="bouton sobre" id="achatFermer">Fermer</button></div></form>
+  <div id="achatFait" hidden><p id="achatFaitTexte" role="status"></p><div class="rangee"><button class="bouton" id="achatVoir">Voir mes cryptos</button><button class="bouton sobre" id="achatEncore">Fermer</button></div></div></dialog>
 <dialog id="outilsDlg" aria-labelledby="outilsTitre"><h2 id="outilsTitre">Outils d'analyse</h2><p class="gris" id="outilsUnite"></p>
   <h3>Tracer vous-même</h3><p class="gris">Ensuite, touchez un tracé sur le graphique pour le modifier ou le supprimer.</p><div class="rangee" id="tracer"></div>
   <h3 id="titreTraces" hidden></h3><ul id="mesTraces"></ul><button class="bouton sobre" id="effacerTout" hidden>Tout effacer</button>
@@ -471,6 +484,7 @@ function majListe() {
   }
 }
 function majTete() {
+  $("acheter").textContent = $("acheterDemo").textContent = `Acheter ${court(etat.symbole)}`;
   $("paire").replaceChildren(court(etat.symbole), el("i", " / USDT")); $("modeTitre").textContent = `${etat.mode === "spot" ? "Spot" : "Futures"} · ${PLATEFORMES[etat.plateforme]}`;
   const m = actif;
   $("prix").textContent = m ? prix(m.prix) : "–"; $("prix").className = m ? teinte(m.variation) : "";
@@ -547,14 +561,14 @@ function afficherLevier() {
     o.classList.toggle("ko", !!trop); $("essayer").disabled = !!trop;
     if (trop) { $("blocLevier").hidden = true; $("essayer").textContent = "Trade impossible"; $("essayer").className = "bouton sobre"; return; }
   }
-  if (p) { const achat = p.stop < p.entree_reference; $("essayer").textContent = achat ? "▲ Acheter en démo" : "▼ Vendre en démo"; $("essayer").className = "bouton " + (achat ? "achat" : "vente"); }
+  if (p) { const achat = p.stop < p.entree_reference; $("essayer").textContent = achat ? "▲ Essayer cet achat" : "▼ Essayer cette vente"; $("essayer").className = "bouton " + (achat ? "achat" : "vente"); }
   if (!futures || !compte) return;
   const s = p.stop < p.entree_reference ? 1 : -1, L = +etat.levier, g = courant.reglages, fr = g.frais_pct / 100, mt = g.maintenance_pct / 100;
   const lire = x => parseFloat(x.replace(/\s/g, "").replace(",", ".")), perteU = (Math.abs(E - p.stop) + fr * (E + p.stop)) / E, liq = Math.max(0, E * (1 - s * (1 / L - mt))), avant = s * (liq - p.stop) >= 0;
   const conseil = Math.max(1, Math.min(g.levier_conseille_max, Math.floor(1 / (2 * Math.abs(E - p.stop) / E + mt))));
   const voulue = etat.mise.trim() ? lire(etat.mise) : null, auto = Math.min(compte.valeur * (lire(etat.risque) || 0) / 100 / perteU, compte.valeur * L) / L, mise = voulue ?? Math.min(auto, compte.disponible);
   $("levierValeur").textContent = "x" + L; $("levier").setAttribute("aria-valuetext", "levier " + L); $("levierConseil").textContent = `conseillé : x${conseil} au plus`;
-  $("essayer").textContent = `${s === 1 ? "▲ Acheter" : "▼ Vendre"} en démo, levier x${L}`;
+  $("essayer").textContent = `${s === 1 ? "▲ Essayer cet achat" : "▼ Essayer cette vente"}, levier x${L}`;
   const t = $("levierApercu"), n = $("levierNote"); t.replaceChildren(); n.hidden = true;
   if (!(mise > 0)) return;
   const taille = mise * L, perte = avant ? mise : Math.min(mise, taille * perteU), gain = taille * sorties.reduce((x, o) => x + s * (o.prix - E) - fr * (E + o.prix), 0) / sorties.length / E;
@@ -1242,7 +1256,17 @@ function afficherDemo() {
       cellule(t.prochaine ? prix(t.prochaine) : "–", `${t.atteintes} sur ${t.objectifs.length} atteinte${t.atteintes > 1 ? "s" : ""}`),
       attente ? cellule("En attente", "jusqu'au " + date(t.expire, true)) : cellule(t.prix == null ? "–" : argent(t.gain, true), t.mode === "futures" ? `mise ${argent(t.marge)} · x${t.levier}` : `position ${argent(t.taille)}`, teinte(t.gain)), f);
     return l;
-  }), "Aucun trade en cours. Démarrez la stratégie, ou ouvrez une crypto et cliquez sur « Acheter en démo ».");
+  }), "Aucun trade en cours. Démarrez la stratégie, ou ouvrez une crypto et cliquez sur « Essayer cet achat ».");
+  const qte = a => `${nb(a.quantite, a.quantite >= 1000 ? 0 : a.quantite >= 1 ? 4 : 8)} ${court(a.symbole)}`;
+  tableauDemo($("demoAchats"), ["Crypto", "Payé", "Prix d'achat", "Prix actuel", "Valeur", "Gain ou perte", ""], c.achats.map(a => {
+    const l = el("tr"), attente = a.statut === "attente", b = el("button", attente ? "Annuler" : "Vendre", "bouton " + (attente ? "sobre" : "vente")), f = el("td"); f.append(b);
+    b.onclick = async () => { b.disabled = true; try { await agir({action: "vendre", id: a.id}); } catch (e) { signaler(e); b.disabled = false; } };
+    l.append(cellule(attente ? court(a.symbole) : qte(a), PLATEFORMES[a.plateforme]), cellule(argent(a.montant), attente ? "réservé" : "frais compris"), attente ? cellule(prix(a.limite), "prix limite") : cellule(prix(a.prix_achat), date(a.achete_le, true)), cellule(a.prix == null ? "–" : prix(a.prix)),
+      attente ? cellule("En attente", "depuis le " + date(a.cree, true)) : cellule(a.valeur == null ? "–" : argent(a.valeur), "si vous vendez"), attente ? cellule("–") : cellule(a.valeur == null ? "–" : argent(a.gain, true), a.valeur == null ? "" : signe(100 * a.gain / a.montant, 2) + " %", teinte(a.gain)), f); return l;
+  }), "Vous n'avez encore rien acheté. Choisissez une crypto, puis cliquez sur « Acheter ».");
+  tableauDemo($("demoVendus"), ["Crypto", "Payé", "Prix d'achat", "Prix de vente", "Gain ou perte"], c.vendus.map(a => {
+    const l = el("tr"); l.append(cellule(qte(a), PLATEFORMES[a.plateforme]), cellule(argent(a.montant)), cellule(prix(a.prix_achat), date(a.achete_le, true)), cellule(prix(a.prix_vente), date(a.fin, true)), cellule(argent(a.gain, true), signe(100 * a.gain / a.montant, 2) + " %", teinte(a.gain))); return l;
+  }), "Aucune vente.");
   const s = c.strategie, bilan = [];
   if (!s.trades) bilan.push(el("p", "Aucun trade validé n'est encore terminé.", "gris"));
   else {
@@ -1280,6 +1304,47 @@ $("autoBouton").onclick = async () => {
   try { await agir({action: "auto", actif: !a.actif, plateforme: a.actif ? a.plateforme : etat.plateforme, mode: a.actif ? a.mode : etat.mode, symboles: symboles(), risque: etat.risque, strategies: a.actif ? a.strategies : etat.auto}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
   b.disabled = false;
 };
+/* ---- acheter une crypto du montant voulu, avec l'argent fictif ---- */
+const FRAIS_SPOT = .001; let achat = null;
+const nombreDe = t => { const x = parseFloat(String(t).replace(/\s/g, "").replace(",", ".")); return x > 0 && /^[\d\s.,]+$/.test(t) ? x : null; };
+const typeAchat = () => document.querySelector("[name=typeAchat]:checked").value;
+async function ouvrirAchat() {
+  achat = {s: etat.symbole, pf: etat.plateforme, prix: (cours[etat.symbole] || {}).prix || null}; const moi = achat, c = court(achat.s);
+  $("achatTitre").textContent = `Acheter ${c}`; $("achatForm").hidden = false; $("achatFait").hidden = true; $("montant").value = ""; $("limite").value = ""; $("achatNote").hidden = true; achat.erreur = null;
+  afficherAchat(); $("achatDlg").showModal(); $("montant").focus(); if (!compte) suivreDemo();
+  while (achat === moi && $("achatDlg").open) {
+    try { const d = await (await fetch(`/api/marches?plateforme=${moi.pf}&symboles=${encodeURIComponent(moi.s)}`)).json(); if (achat !== moi) return; const m = (d.liste || []).find(x => x.symbole === moi.s); moi.prix = m ? m.prix : null; moi.absent = !!d.liste && !m; afficherAchat(); } catch {}
+    await attendre(3000);
+  }
+}
+function afficherAchat() {
+  const c = court(achat.s), limite = typeAchat() === "limite", p = achat.prix, m = nombreDe($("montant").value), l = nombreDe($("limite").value), dispo = compte ? compte.disponible : null, direct = limite && l && p && l >= p, base = !limite || direct ? p : l;
+  $("achatInfo").textContent = `Argent fictif du compte démo · Spot · ${PLATEFORMES[achat.pf]}`; $("achatLimite").hidden = !limite;
+  $("achatAide").textContent = limite ? `L'achat se fera seulement si ${c} descend au prix que vous choisissez.` : "L'achat se fait tout de suite, au prix du moment.";
+  const t = $("achatApercu"); t.replaceChildren(); const ligne = (a, b) => { const r = el("tr"); r.append(el("td", a), el("td", b)); t.append(r); };
+  ligne("Prix actuel", p ? prix(p) + " $" : "…"); if (dispo !== null) ligne("Argent disponible", argent(dispo));
+  if (m && base) { const q = m * (1 - FRAIS_SPOT) / base; ligne("Vous recevez environ", `${nb(q, q >= 1000 ? 0 : q >= 1 ? 4 : 8)} ${c}`); ligne("Dont frais", argent(m * FRAIS_SPOT)); }
+  const note = achat.erreur || (achat.absent ? `${c} n'est pas vendue sur ${PLATEFORMES[achat.pf]}.` : m && m < 10 ? "Le montant minimum est de 10 $." : m && dispo !== null && m > dispo + .005 ? `Vous n'avez que ${argent(dispo)} disponibles.` : direct ? "Votre prix est au-dessus du prix actuel : l'achat se fera tout de suite." : limite && l && p && l < p * .7 ? "Ce prix est très loin du prix actuel : l'ordre risque de ne jamais être exécuté." : "");
+  $("achatNote").textContent = note; $("achatNote").hidden = !note;
+  $("achatOk").disabled = achat.envoi || achat.absent || !m || m < 10 || dispo === null || m > dispo + .005 || limite && !l;
+  $("achatOk").textContent = achat.envoi ? "Un instant…" : m ? (limite && !direct ? `Placer l'ordre de ${argent(m)}` : `Acheter pour ${argent(m)}`) : "Acheter";
+}
+for (const [n, k] of [["25 %", .25], ["50 %", .5], ["Tout", 1]]) { const b = el("button", n); b.type = "button"; b.onclick = () => { if (!compte) return; $("montant").value = nb(Math.floor(compte.disponible * k * 100 + 1e-6) / 100, 2); achat.erreur = null; afficherAchat(); }; $("achatParts").append(b); }
+for (const k of [1, 3, 5]) { const b = el("button", `−${k} %`); b.type = "button"; b.onclick = () => { if (!achat.prix) return; $("limite").value = prix(achat.prix * (1 - k / 100)); achat.erreur = null; afficherAchat(); }; $("achatEcarts").append(b); }
+for (const i of [$("montant"), $("limite"), ...document.querySelectorAll("[name=typeAchat]")]) i.oninput = () => { achat.erreur = null; afficherAchat(); };
+$("achatForm").onsubmit = async e => {
+  e.preventDefault(); if ($("achatOk").disabled) return; const moi = achat; moi.envoi = true; moi.erreur = null; afficherAchat();
+  try {
+    await agir({action: "acheter", plateforme: moi.pf, symbole: moi.s, montant: $("montant").value, type: typeAchat(), limite: $("limite").value});
+    const a = compte.achats.at(-1), c = court(a.symbole); $("achatForm").hidden = true; $("achatFait").hidden = false;
+    $("achatFaitTexte").textContent = a.statut === "attente" ? `Ordre placé : ${argent(a.montant)} de ${c} seront achetés si le prix descend à ${prix(a.limite)} $. L'argent est réservé jusque-là.` : `C'est fait : vous avez acheté ${nb(a.quantite, a.quantite >= 1000 ? 0 : a.quantite >= 1 ? 4 : 8)} ${c} pour ${argent(a.montant)}, au prix de ${prix(a.prix_achat)} $.`;
+  } catch (x) { moi.erreur = x instanceof TypeError ? "L'application ne répond plus. Fermez-la puis relancez-la." : x.message; }
+  moi.envoi = false; if (achat === moi) afficherAchat();
+};
+for (const b of ["achatFermer", "achatEncore"]) $(b).onclick = () => $("achatDlg").close();
+$("achatDlg").addEventListener("close", () => { achat = null; });
+$("achatVoir").onclick = () => { $("achatDlg").close(); ouvrirDemo(); $("demoAchats").scrollIntoView({block: "center"}); };
+for (const b of ["acheter", "acheterBas", "acheterDemo"]) $(b).onclick = ouvrirAchat;
 $("essayer").onclick = async () => {
   const b = $("essayer"), m = $("essaiEtat"), sc = courant && scenario(courant.analyse); if (!courant) return; b.disabled = true;
   try {
@@ -1295,7 +1360,7 @@ for (const r of document.getElementsByName("ordre")) r.onchange = () => { etat.o
 let confirme = false;
 function annulerRemise() { confirme = false; $("remettre").textContent = "Recommencer à zéro"; $("remiseTexte").textContent = ""; }
 $("remettre").onclick = async () => {
-  if (!confirme) { confirme = true; $("remettre").textContent = "Oui, tout effacer"; $("remiseTexte").textContent = "Tous les trades démo seront effacés."; return; }
+  if (!confirme) { confirme = true; $("remettre").textContent = "Oui, tout effacer"; $("remiseTexte").textContent = "Tous les trades et achats démo seront effacés."; return; }
   annulerRemise(); try { await agir({action: "reinitialiser", capital: $("demoCapital").value}); } catch (e) { signaler(e); }
 };
 suivreDemo();
