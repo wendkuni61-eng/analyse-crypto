@@ -1,9 +1,9 @@
 {
-  "version": "1.25.0",
-  "fichier": "analyse-crypto-1.25.0.zip",
-  "sha256": "791ef5261ea465c51bf02972e0eb955092b0c92b4445ab67045862a74e0d5358",
+  "version": "1.26.0",
+  "fichier": "analyse-crypto-1.26.0.zip",
+  "sha256": "aadce56bf8b37ddd964ad07af8675176a2285e11ffb6069124fa2d902486ad39",
   "notes": [
-    "Stop loss et take profit : à cocher en achetant, ou à ajouter ensuite sur une crypto déjà achetée.",
-    "Nouveau bouton « Mes positions » : vos achats, vos ordres en attente et vos trades en cours."
+    "Nouvelle version pour téléphone, qui marche même quand le PC est éteint. L'adresse est dans la fenêtre « Téléphone ».",
+    "Les clics ne se perdent plus quand la page se rafraîchit."
   ]
 }

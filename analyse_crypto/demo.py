@@ -614,6 +614,10 @@ class Demo:
                 except ErreurDonnees as e:
                     self.erreur = str(e)
 
+    def relancer(self):
+        """Un passage tout de suite, sans faire attendre l'écran."""
+        threading.Thread(target=self.passer, daemon=True).start()
+
     def demarrer(self):
         def boucle():
             while True:

@@ -48,6 +48,7 @@ téléphone du même Wi-Fi, à l'adresse IP de l'ordinateur (à éviter sur un r
   « scénario non validé » et ne sont pas un signal
 - Compte démo (argent fictif, vrais prix) : trades manuels ou stratégie automatique, avec les
   règles de `backtest.py`, ouverture à l'entrée prévue ou au prix du marché, levier de x1 à x50 en futures avec liquidation simulée ; enregistré dans `%LOCALAPPDATA%\AnalyseCrypto\demo.json`
+- Version téléphone sans PC (dossier `docs/`, publiée par GitHub Pages) : le même moteur Python, exécuté dans le navigateur par Pyodide ; construite par `python3 installateur/publier_telephone.py`
 - « Mes positions » : cryptos achetées, ordres en attente et trades en cours, avec leur gain ou perte
 - « Acheter » : achat spot du montant voulu, au marché, en buy limit ou en stop limit, puis vente au marché, en sell limit, en stop limit ou par stop loss et take profit, avec l'argent fictif du compte démo
 - Gestes sur le graphique (téléphone, tablette) : un doigt pour remonter le temps, deux doigts pour zoomer, appui pour lire une bougie

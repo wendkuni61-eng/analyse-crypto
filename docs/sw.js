@@ -1,0 +1,21 @@
+/* Garde l'application dans le téléphone. FICHIERS et VERSION sont écrits par publier_telephone.py. */
+"use strict";
+const VERSION = "1.26.0", FICHIERS = {"index.html": "f093cdcbcd8f3fd63f01be9b07c26e658cab32524c99205bdd7bb2410ba6bf9b", "pont.js": "d52b4274ba8501105a5e4a8a1b7a0dfff2f965a9d7b2dab3cd1dc94e5a98df32", "travail.js": "04250cd99224c934a2b40fc27c8854f0a23d25279425927244d6ea96ed8bc1e3", "moteur.zip": "e8f58113782b25053e9e66be3f3fc959f53a23a6437a0b0557813794c7f33be8", "manifest.webmanifest": "350fec1b2211067cebe25a8ecf49043d12514ea0f03b1a161442c37a2bd72a90", "icone.svg": "4855665327b2b8dd449599530cc170a82afa5039e0f563bc21aae80ed23ee3b8", "icone-180.png": "2d3e329dd06e5de114e8fbb84321b2593e82a37c233c5e93d2896cfaab530cd6", "icone-192.png": "15c79964bea1377b45be81c6e30d26b1fa1c4ab5573ec84677423e63510b7548", "icone-512.png": "97059e3f1696c82082170be9dbf353202d10c30c77dcf212e5c3909c2ff8147d", "pyodide-0.27.7/pyodide.js": "b4cb23a53aba19c221659b9fb40a2f18281d685691dc06647fb0afd0681baf98", "pyodide-0.27.7/pyodide.asm.js": "6b4c90de5b7172873f04f21884d0e9d2274e305fe32116558fe3e4fbe3618d51", "pyodide-0.27.7/pyodide.asm.wasm": "a50dd1843f805a0b7c45b61037ee0d7b26dfe85efe0e18ef95a34ad24e401f5f", "pyodide-0.27.7/python_stdlib.zip": "16611534726e5d8ac2bd8f926410b2dcb8d6f49aa24913463533b457a2115c16", "pyodide-0.27.7/pyodide-lock.json": "9c45b916001a750f4102fc287494f3eab215909c7535c626a20db80fd6333e2c"}, MOTEUR = "analyse-crypto-pyodide-0.27.7", CACHE = "analyse-crypto-" + VERSION;
+const casier = nom => nom.startsWith("pyodide-") ? MOTEUR : CACHE;
+
+async function prendre(nom, empreinte) {
+  const c = await caches.open(casier(nom)); if (casier(nom) === MOTEUR && await c.match(nom)) return;
+  const r = await fetch(nom, {cache: casier(nom) === MOTEUR ? "default" : "reload"}), corps = await r.arrayBuffer();
+  const lue = [...new Uint8Array(await crypto.subtle.digest("SHA-256", corps))].map(x => x.toString(16).padStart(2, "0")).join("");
+  // GitHub peut servir quelques minutes un ancien fichier : on ne mélange jamais deux versions.
+  if (!r.ok || lue !== empreinte) throw new Error("fichier incomplet : " + nom);
+  await c.put(nom, new Response(corps, {headers: {"Content-Type": r.headers.get("Content-Type") || ""}}));
+}
+self.addEventListener("install", e => e.waitUntil(Promise.all(Object.entries(FICHIERS).map(f => prendre(...f))).then(() => self.skipWaiting())));
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(n => n.startsWith("analyse-crypto-") && n !== CACHE && n !== MOTEUR).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", e => {
+  const u = new URL(e.request.url), portee = new URL(self.registration.scope);
+  if (e.request.method !== "GET" || u.origin !== portee.origin || !u.pathname.startsWith(portee.pathname)) return;
+  const nom = u.pathname.slice(portee.pathname.length) || "index.html"; if (!(nom in FICHIERS)) return;
+  e.respondWith(caches.open(casier(nom)).then(c => c.match(nom)).then(r => r || fetch(e.request)));
+});

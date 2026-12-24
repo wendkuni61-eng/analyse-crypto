@@ -369,6 +369,7 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
   <p class="note ko" id="telErreur" role="alert" hidden></p>
   <div id="telArret"><p>Votre téléphone affichera l'application par le Wi-Fi de la maison, avec le même compte démo. L'ordinateur doit rester allumé et l'application ouverte.</p><p class="note">À activer seulement sur votre Wi-Fi, jamais sur un Wi-Fi public. Si Windows demande une autorisation, cochez « Réseaux privés », puis « Autoriser l'accès ».</p></div>
   <div id="telMarche"><ol><li>Reliez le téléphone au <b>même Wi-Fi</b> que cet ordinateur.</li><li>Ouvrez son appareil photo et visez ce carré.</li><li>Touchez le lien qui apparaît.</li></ol><div id="telQr"></div><p id="telLien"></p><p class="gris">Ne partagez pas ce carré : il donne accès à votre compte démo.</p></div>
+  <p class="gris">PC éteint ? Une version à part marche seule sur le téléphone, avec son propre compte démo :<br><b>wendkuni61-eng.github.io/analyse-crypto</b></p>
   <div class="rangee"><button class="bouton" id="telBascule"></button><button class="bouton sobre" id="telCode">Changer le code</button><button class="bouton sobre" id="telFermer">Fermer</button></div></dialog>
 <div id="maj" role="status" hidden><strong id="majTitre"></strong><div id="majTexte"></div><button class="bouton" id="majOk">D'accord</button><button class="bouton sobre" id="majPlusTard" hidden>Plus tard</button></div>
 <script>
@@ -1223,15 +1224,19 @@ $("copier").onclick = async () => {
 const HORIZON = {court: "Court", moyen: "Moyen", long: "Long"};
 let compte = null, minuteurDemo = 0;
 const argent = (x, s) => (s ? signe(x, 2) : nb(x, 2)) + " $";
+/* Un rafraîchissement ne doit ni remplacer un bouton pendant qu'on l'enfonce, ni montrer l'état d'avant une action. */
+let actions = 0, appuye = false;
+addEventListener("pointerdown", () => { appuye = true; }, true); for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => setTimeout(() => { appuye = false; }), true);
 async function agir(d) {
+  actions++;
   const r = await fetch("/api/demo", {method: "POST", headers: {"X-Analyse-Crypto": "1", "Content-Type": "application/json"}, body: JSON.stringify(d)}), j = await r.json();
   if (!r.ok) throw new Error(j.erreur);
-  compte = j; afficherDemo();
+  actions++; compte = j; afficherDemo();
 }
 function signaler(e) { $("demoErreur").textContent = e instanceof TypeError ? "L'application ne répond plus. Fermez-la puis relancez-la." : e.message; $("demoErreur").hidden = false; }
 async function suivreDemo() {
   clearTimeout(minuteurDemo);
-  try { const r = await fetch("/api/demo"), j = await r.json(); if (r.ok) { compte = j; afficherDemo(); } } catch {}
+  const n = actions; try { const r = await fetch("/api/demo"), j = await r.json(); if (r.ok && n === actions && !appuye) { compte = j; afficherDemo(); } } catch {}
   minuteurDemo = setTimeout(suivreDemo, $("demo").hidden ? 30000 : 5000);
 }
 function tableauDemo(cible, titres, lignes, vide) {

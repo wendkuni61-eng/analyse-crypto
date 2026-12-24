@@ -1,0 +1,3 @@
+Version téléphone d'Analyse Crypto, construite par installateur/publier_telephone.py.
+Le dossier docs/ est produit automatiquement : ne pas le modifier à la main.
+Pyodide 0.27.7 (Python pour navigateur) : licence MPL-2.0, https://github.com/pyodide/pyodide

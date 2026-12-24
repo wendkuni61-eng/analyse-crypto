@@ -14,7 +14,7 @@ import json
 import os
 import random
 import time
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .donnees import DUREES, Binance, normaliser_symbole
@@ -202,6 +202,7 @@ def main():
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda b: telecharger(*b), besoins))
     taches = [(s, h, debuts[h], strategies, config) for h in horizons for s in symboles]
+    from concurrent.futures import ProcessPoolExecutor  # absent de la version téléphone
     with ProcessPoolExecutor(os.cpu_count()) as pool:
         etudes = [e for lot in pool.map(etude, taches) for e in lot]
 

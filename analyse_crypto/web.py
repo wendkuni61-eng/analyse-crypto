@@ -170,6 +170,33 @@ def suivre_marches(source, parametres):
     return {"liste": liste, "actif": actif}
 
 
+def lectures(source, preuves, chemin, parametres):
+    """Le calcul demandé par une adresse en lecture seule, ou None si elle n'existe pas."""
+    def ici():
+        return source_de(source, parametres.get("plateforme"))
+    return {
+        "/api/marches": lambda: suivre_marches(ici(), parametres),
+        "/api/bougies": lambda: graphique(ici(), parametres),
+        "/api/cryptos": lambda: lister_cryptos(ici()),
+        "/api/candidats": lambda: candidats(ici(), parametres),
+        "/api/scanner": lambda: scanner(ici(), preuves, parametres),
+        "/api/analyse": lambda: etudier(ici(), preuves, parametres),
+    }.get(chemin)
+
+
+def executer(calcul, noter=lambda e: None):
+    """(statut, réponse) : la page doit toujours recevoir une réponse lisible."""
+    try:
+        return 200, calcul()
+    except ErreurDonnees as e:
+        return 502, {"erreur": str(e)}
+    except ValueError as e:
+        return 400, {"erreur": str(e)}
+    except Exception as e:
+        noter(e)
+        return 500, {"erreur": "Erreur interne."}
+
+
 def lire_prix_ordre(d):
     """(limite, stop) selon le type d'ordre ; (None, None) au marché."""
     genre = d.get("type") or "marche"
@@ -225,10 +252,9 @@ def agir_demo(demo, d):
             demo.regler_auto(d.get("actif") is True, d.get("mode"), [str(s) for s in symboles],
                              risque, [str(s) for s in strategies],
                              d.get("plateforme") or "binance")
-            threading.Thread(target=demo.passer, daemon=True).start()
+            demo.relancer()
     else:
         raise ValueError("Action inconnue.")
-    return demo.resume()
 
 
 def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
@@ -291,22 +317,11 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
                 return self._json(200, telephone.resume() if telephone else {"possible": False})
             if url.path == "/api/demo" and demo:
                 return self._traiter(demo.resume)
-            if url.path not in ("/api/analyse", "/api/marches", "/api/scanner",
-                                "/api/bougies", "/api/candidats", "/api/cryptos"):
+            calcul = lectures(source, preuves, url.path,
+                              {k: v[0] for k, v in parse_qs(url.query).items()})
+            if not calcul:
                 return self._json(404, {"erreur": "Page introuvable."})
-            parametres = {k: v[0] for k, v in parse_qs(url.query).items()}
-
-            def ici():
-                return source_de(source, parametres.get("plateforme"))
-            routes = {
-                "/api/marches": lambda: suivre_marches(ici(), parametres),
-                "/api/bougies": lambda: graphique(ici(), parametres),
-                "/api/cryptos": lambda: lister_cryptos(ici()),
-                "/api/candidats": lambda: candidats(ici(), parametres),
-                "/api/scanner": lambda: scanner(ici(), preuves, parametres),
-                "/api/analyse": lambda: etudier(ici(), preuves, parametres),
-            }
-            self._traiter(routes[url.path])
+            self._traiter(calcul)
 
         def do_POST(self):
             if not self._autorise():
@@ -340,20 +355,12 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
                         raise ValueError("Ce réglage se fait sur l'ordinateur.")
                     telephone.activer(d.get("actif") is True, d.get("nouveau_code") is True)
                     return telephone.resume()
-                return agir_demo(demo, d)
+                agir_demo(demo, d)
+                return demo.resume()
             self._traiter(agir)
 
         def _traiter(self, calcul):
-            try:
-                resultat = calcul()
-            except ErreurDonnees as e:
-                return self._json(502, {"erreur": str(e)})
-            except ValueError as e:
-                return self._json(400, {"erreur": str(e)})
-            except Exception as e:  # la page doit toujours recevoir une réponse lisible
-                self.log_error("%r", e)
-                return self._json(500, {"erreur": "Erreur interne."})
-            self._json(200, resultat)
+            self._json(*executer(calcul, lambda e: self.log_error("%r", e)))
 
         def _presence(self):
             """Connexion gardée ouverte par la page : permet de savoir si une fenêtre existe."""
