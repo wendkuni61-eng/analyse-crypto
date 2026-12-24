@@ -170,6 +170,16 @@ def suivre_marches(source, parametres):
     return {"liste": liste, "actif": actif}
 
 
+def lire_prix_ordre(d):
+    """(limite, stop) selon le type d'ordre ; (None, None) au marché."""
+    genre = d.get("type") or "marche"
+    if genre not in ("marche", "limite", "stop"):
+        raise ValueError("Type d'ordre inconnu.")
+    lire = lambda cle, nom: lire_nombre(str(d.get(cle, "")), nom, 1e-12, 1e9)
+    stop = lire("stop", "Prix stop ($)") if genre == "stop" else None
+    return (None if genre == "marche" else lire("limite", "Prix limite ($)")), stop
+
+
 def agir_demo(demo, d):
     """Actions sur le compte démo (argent fictif)."""
     action = d.get("action")
@@ -177,11 +187,13 @@ def agir_demo(demo, d):
         demo.fermer(d.get("id"))
     elif action == "acheter":
         montant = lire_nombre(str(d.get("montant", "")), "Montant ($)", TAILLE_MINIMUM, 1e9)
-        limite = (lire_nombre(str(d.get("limite", "")), "Prix limite ($)", 1e-12, 1e9)
-                  if d.get("type") == "limite" else None)
-        demo.acheter(str(d.get("symbole", "")), montant, limite, d.get("plateforme") or "binance")
+        limite, stop = lire_prix_ordre(d)
+        demo.acheter(str(d.get("symbole", "")), montant, limite, d.get("plateforme") or "binance",
+                     stop)
     elif action == "vendre":
-        demo.vendre(d.get("id"))
+        demo.vendre(d.get("id"), *lire_prix_ordre(d))
+    elif action == "annuler_vente":
+        demo.annuler_vente(d.get("id"))
     elif action == "reinitialiser":
         demo.reinitialiser(lire_nombre(str(d.get("capital", "")), "Capital de départ", 10, 1e9))
     elif action in ("ordre", "auto"):

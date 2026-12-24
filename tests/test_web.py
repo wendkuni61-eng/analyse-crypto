@@ -116,6 +116,14 @@ class Web(unittest.TestCase):
         self.assertEqual((code, c["achats"][0]["statut"], c["achats"][0]["montant"]), (200, "detenu", 50.5))
         code, c = self.demo(**o, montant="1 00", type="limite", limite="1")
         self.assertEqual(c["achats"][1]["statut"], "attente")
+        n = c["achats"][0]["id"]
+        for faux in ({"type": "stop", "limite": "1"}, {"type": "stop", "stop": "1"}, {"type": "x"},
+                     {"type": "stop", "stop": "1", "limite": "2"}):
+            self.assertEqual(self.demo(action="vendre", id=n, **faux)[0], 400, faux)
+        code, c = self.demo(action="vendre", id=n, type="stop", stop="2", limite="1,5")
+        self.assertEqual((code, c["achats"][0]["vente"]["stop"], c["achats"][0]["vente"]["limite"]), (200, 2, 1.5))
+        code, c = self.demo(action="annuler_vente", id=n)
+        self.assertIsNone(c["achats"][0]["vente"])
         for a in c["achats"]:
             code, c = self.demo(action="vendre", id=a["id"])
         self.assertEqual((code, c["achats"], len(c["vendus"])), (200, [], 1))

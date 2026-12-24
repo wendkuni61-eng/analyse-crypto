@@ -1,9 +1,9 @@
 {
-  "version": "1.23.0",
-  "fichier": "analyse-crypto-1.23.0.zip",
-  "sha256": "bf4b751dbf896e3876bb016fa2d610f9cc34d427cc10333b39cbb198cf1ee4cc",
+  "version": "1.24.0",
+  "fichier": "analyse-crypto-1.24.0.zip",
+  "sha256": "94b154c233573109189b6cc9013bea2fb0c3bbc10959a72a3bb672ac6287a657",
   "notes": [
-    "Nouveau bouton « Acheter » : choisissez le montant, puis un achat au marché ou un ordre limite, avec l'argent fictif du compte démo.",
-    "Vos cryptos achetées, leur gain ou perte et le bouton « Vendre » sont dans « Compte démo »."
+    "« Acheter » propose maintenant trois ordres : Marché, Buy limit et Stop limit.",
+    "« Vendre » aussi : Marché, Sell limit pour prendre un gain, Stop limit pour limiter une perte."
   ]
 }

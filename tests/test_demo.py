@@ -319,6 +319,88 @@ class Achats(unittest.TestCase):
         d.acheter("BTC", 1000)
         self.assertAlmostEqual(d.resume()["disponible"], 0)
 
+    def test_stop_limite_achat(self):
+        # (stop 105, limite 106) : touché dans la bougie ; saut au-dessus de la limite, puis retour
+        m, d = self.neuf([(100, 100, 100, 100), (100, 104, 99, 104), (104, 107, 103, 107)])
+        d.acheter("BTC", 100, 106, stop=105)
+        a = d.etat["achats"][0]
+        self.aller(m, d, 2)
+        self.assertEqual((a["statut"], d.resume()["disponible"]), ("attente", 900))
+        self.aller(m, d, 3)
+        self.assertEqual(a["statut"], "detenu")
+        self.assertAlmostEqual(a["prix_achat"], 105 * 1.0002)
+
+    def test_stop_limite_achat_avec_saut(self):
+        m, d = self.neuf([(100, 100, 100, 100), (100, 100, 100, 100), (110, 112, 108, 111), (111, 111, 105.5, 107)])
+        d.acheter("BTC", 100, 106, stop=105)
+        a = d.etat["achats"][0]
+        self.aller(m, d, 3)
+        self.assertEqual((a["statut"], a["declenche"]), ("attente", True))
+        self.aller(m, d, 4)
+        self.assertEqual((a["statut"], a["prix_achat"]), ("detenu", 106))
+
+    def test_vente_limite(self):
+        m, d = self.neuf([(100, 100, 100, 100), (100, 109, 90, 100), (100, 111, 100, 111)])
+        n = d.acheter("BTC", 100)
+        d.vendre(n, limite=110)
+        a = d.etat["achats"][0]
+        with self.assertRaises(ValueError):
+            d.vendre(n, limite=120)
+        self.aller(m, d, 2)
+        self.assertEqual(a["statut"], "detenu")
+        self.aller(m, d, 3)
+        self.assertEqual((a["statut"], a["prix_vente"]), ("vendu", 110))
+        self.assertAlmostEqual(d.resume()["valeur"], 900 + a["quantite"] * 110 * .999)
+
+    def test_stop_limite_vente(self):
+        m, d = self.neuf([(100, 100, 100, 100), (100, 100, 100, 100), (100, 101, 94, 94)])
+        d.vendre(d.acheter("BTC", 100), limite=94, stop=95)
+        self.aller(m, d, 3)
+        a = d.etat["achats"][0]
+        self.assertAlmostEqual(a["prix_vente"], 95 * .9998)
+        self.assertLess(a["gain"], -5)
+
+    def test_stop_limite_vente_avec_saut(self):
+        m, d = self.neuf([(100, 100, 100, 100), (100, 100, 100, 100), (90, 92, 88, 91), (91, 91, 80, 85), (85, 96, 85, 96)])
+        n = d.acheter("BTC", 100)
+        d.vendre(n, limite=94, stop=95)
+        a = d.etat["achats"][0]
+        self.aller(m, d, 4)
+        self.assertEqual(a["statut"], "detenu")  # sous la limite : pas vendu
+        self.aller(m, d, 5)
+        self.assertEqual((a["statut"], a["prix_vente"]), ("vendu", 94))
+
+    def test_ordres_mal_places(self):
+        _, d = self.neuf([(100, 100, 100, 100)])
+        for limite, stop in ((96, 95), (104, 105), (None, 105)):
+            with self.assertRaises(ValueError):
+                d.acheter("BTC", 100, limite, stop=stop)
+        n = d.acheter("BTC", 100)
+        for limite, stop in ((104, 105), (96, 95), (None, 95)):
+            with self.assertRaises(ValueError):
+                d.vendre(n, limite, stop)
+        d.vendre(n, limite=94, stop=95)
+        d.annuler_vente(n)
+        with self.assertRaises(ValueError):
+            d.annuler_vente(n)
+        self.assertIsNone(d.etat["achats"][0]["vente"])
+        d.vendre(n, limite=50)  # sous le prix : vendu tout de suite, au prix du marché
+        self.assertAlmostEqual(d.etat["achats"][0]["prix_vente"], 99.98)
+        n = d.acheter("BTC", 100, 90)
+        with self.assertRaises(ValueError):
+            d.vendre(n, limite=120)
+
+    def test_achat_de_la_version_1_23(self):
+        m, d = self.neuf([(100, 100, 100, 100), (100, 100, 100, 100), (100, 100, 89, 90)])
+        d.acheter("BTC", 100, 90)
+        d.acheter("BTC", 100)
+        for a in d.etat["achats"]:
+            del a["stop"], a["vente"]
+        d._enregistrer()
+        d = Demo(m, self.fichier, horloge=lambda: m.maintenant)
+        self.aller(m, d, 3)
+        self.assertEqual([a["statut"] for a in d.resume()["achats"]], ["detenu", "detenu"])
+
     def test_ancien_fichier(self):
         _, d = self.neuf([(100, 100, 100, 100)])
         del d.etat["achats"]

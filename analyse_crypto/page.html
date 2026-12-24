@@ -156,7 +156,7 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 #autoChoix{flex-basis:100%!important;display:flex;flex-wrap:wrap;gap:6px 16px}#autoChoix label{display:flex;gap:6px;align-items:center;cursor:pointer}#autoChoix input{width:16px;height:16px;accent-color:var(--accent)}
 /* alertes */
 #ouvrirAlertes,#ouvrirOutils2{display:flex;justify-content:space-between;align-items:center;height:36px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;margin:0 10px 10px;padding:0 10px;font-weight:600}#ouvrirAlertes:hover,#ouvrirOutils2:hover{border-color:var(--accent)}#zone #ouvrirOutils{background:var(--accent);border-color:var(--accent);color:#07121f;font-weight:650}#zone #ouvrirOutils:hover{filter:brightness(1.1)}
-#outilsDlg,#alertesDlg,#achatDlg{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(480px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#outilsDlg::backdrop,#alertesDlg::backdrop,#achatDlg::backdrop{background:rgba(0,0,0,.65)}#acheter{width:100%;margin:12px 0 0;height:40px}.avecBouton{display:flex;align-items:center;justify-content:space-between;gap:10px}#achatDlg{width:min(420px,calc(100vw - 28px))}#achatDlg .onglets{margin:12px 0 4px}#achatDlg .onglets label{flex:1}#achatDlg .onglets span{display:block;text-align:center}#achatDlg td{padding:6px 0;white-space:normal}#achatDlg td+td{padding-left:10px}#achatDlg table{width:100%}#achatDlg p.gris{margin:4px 0}#achatDlg .rapide{gap:6px;margin:6px 0 0}#achatDlg .rapide button{flex:1;height:34px;border-radius:6px;background:var(--relief);font-weight:600}#achatDlg table{margin-top:12px}#achatDlg .champs{grid-template-columns:1fr;margin-top:10px}#achatOk{flex:1}#achatOk:disabled{opacity:.45}#achatFaitTexte{font-size:15px;line-height:1.5}#outilsDlg h2,#alertesDlg h2,#achatDlg h2{font-size:18px;color:var(--ink);margin:0 0 6px}#alertesDlg h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 6px}#alertesDlg p{margin:6px 0}
+#outilsDlg,#alertesDlg,#achatDlg{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(480px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#outilsDlg::backdrop,#alertesDlg::backdrop,#achatDlg::backdrop{background:rgba(0,0,0,.65)}#acheter{width:100%;margin:12px 0 0;height:40px}.avecBouton{display:flex;align-items:center;justify-content:space-between;gap:10px}#achatDlg{width:min(420px,calc(100vw - 28px))}#achatDlg .onglets{margin:12px 0 4px}#achatDlg .onglets label{flex:1}#achatDlg .onglets span{display:block;text-align:center}#achatDlg td{padding:6px 0;white-space:normal}#achatDlg td+td{padding-left:10px}#achatDlg table{width:100%}#achatDlg p.gris{margin:4px 0}#achatDlg .rapide{gap:6px;margin:6px 0 0}#achatDlg .rapide button{flex:1;height:34px;border-radius:6px;background:var(--relief);font-weight:600}#achatDlg table{margin-top:12px}#achatDlg .champs{grid-template-columns:1fr;margin-top:10px}#achatDlg .rangee{flex-wrap:nowrap}#achatDlg .onglets span{padding:5px 4px}#achatDlg .champs span{font-size:inherit}#demoAchats small{white-space:pre-line}#achatFin{position:sticky;bottom:-20px;background:var(--carte,#12161f);margin:8px -4px -20px;padding:10px 4px 20px}#achatOk{flex:1;min-width:0;padding:0 8px}#achatFin .bouton{white-space:normal;line-height:1.2}#achatFermer{padding:0 12px}#achatOk:disabled{opacity:.45}#achatFaitTexte{font-size:15px;line-height:1.5}#outilsDlg h2,#alertesDlg h2,#achatDlg h2{font-size:18px;color:var(--ink);margin:0 0 6px}#alertesDlg h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 6px}#alertesDlg p{margin:6px 0}
 .cases{display:flex;flex-wrap:wrap;gap:6px 16px}.cases label{display:flex;gap:6px;align-items:center;cursor:pointer}.cases input{width:16px;height:16px;accent-color:var(--accent)}
 #alHistorique{list-style:none;margin:0 0 14px;padding:0}#alHistorique button{display:block;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid var(--trait)}#alHistorique button:hover b{color:var(--accent)}#alHistorique small{display:block;color:var(--ink2);font-size:12px}
 #bulle{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;width:min(440px,calc(100vw - 28px));background:var(--relief);border:1px solid var(--accent);border-radius:8px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}#bulle p{margin:4px 0 10px;font-size:13px}
@@ -334,13 +334,14 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
 <div id="bulle" role="alert" hidden><strong id="bulleTitre"></strong><p id="bulleTexte"></p><div class="rangee"><button class="bouton" id="bulleVoir">Voir</button><button class="bouton sobre" id="bulleFermer">Fermer</button></div></div>
 <dialog id="achatDlg" aria-labelledby="achatTitre"><h2 id="achatTitre"></h2><p class="gris" id="achatInfo"></p>
   <form id="achatForm">
-    <div class="onglets" role="radiogroup" aria-label="Type d'ordre"><label><input type="radio" name="typeAchat" value="marche" checked><span>Au marché</span></label><label><input type="radio" name="typeAchat" value="limite"><span>Ordre limite</span></label></div>
+    <div class="onglets" role="radiogroup" aria-label="Type d'ordre"><label><input type="radio" name="typeAchat" value="marche" checked><span>Marché</span></label><label><input type="radio" name="typeAchat" value="limite"><span id="nomLimite">Buy limit</span></label><label><input type="radio" name="typeAchat" value="stop"><span>Stop limit</span></label></div>
     <p class="gris" id="achatAide"></p>
-    <div id="achatLimite" hidden><div class="champs"><label>Prix d'achat souhaité ($)<input type="text" id="limite" inputmode="decimal" autocomplete="off"></label></div><div class="rangee rapide" id="achatEcarts"></div></div>
-    <div class="champs"><label>Montant à payer ($)<input type="text" id="montant" inputmode="decimal" autocomplete="off" placeholder="ex. 100"></label></div><div class="rangee rapide" id="achatParts"></div>
+    <div id="achatStop" hidden><div class="champs"><label><span id="nomStop"></span><input type="text" id="stop" inputmode="decimal" autocomplete="off"></label></div><div class="rangee rapide" id="achatEcartsStop"></div></div>
+    <div id="achatLimite" hidden><div class="champs"><label><span id="nomPrix"></span><input type="text" id="limite" inputmode="decimal" autocomplete="off"></label></div><div class="rangee rapide" id="achatEcarts"></div></div>
+    <div id="achatMontant"><div class="champs"><label>Montant à payer ($)<input type="text" id="montant" inputmode="decimal" autocomplete="off" placeholder="ex. 100"></label></div><div class="rangee rapide" id="achatParts"></div></div>
     <table><tbody id="achatApercu"></tbody></table>
     <p class="note" id="achatNote" role="status" hidden></p>
-    <div class="rangee"><button class="bouton achat" id="achatOk"></button><button type="button" class="bouton sobre" id="achatFermer">Fermer</button></div></form>
+    <div class="rangee" id="achatFin"><button class="bouton achat" id="achatOk"></button><button type="button" class="bouton sobre" id="achatFermer">Fermer</button></div></form>
   <div id="achatFait" hidden><p id="achatFaitTexte" role="status"></p><div class="rangee"><button class="bouton" id="achatVoir">Voir mes cryptos</button><button class="bouton sobre" id="achatEncore">Fermer</button></div></div></dialog>
 <dialog id="outilsDlg" aria-labelledby="outilsTitre"><h2 id="outilsTitre">Outils d'analyse</h2><p class="gris" id="outilsUnite"></p>
   <h3>Tracer vous-même</h3><p class="gris">Ensuite, touchez un tracé sur le graphique pour le modifier ou le supprimer.</p><div class="rangee" id="tracer"></div>
@@ -1257,15 +1258,15 @@ function afficherDemo() {
       attente ? cellule("En attente", "jusqu'au " + date(t.expire, true)) : cellule(t.prix == null ? "–" : argent(t.gain, true), t.mode === "futures" ? `mise ${argent(t.marge)} · x${t.levier}` : `position ${argent(t.taille)}`, teinte(t.gain)), f);
     return l;
   }), "Aucun trade en cours. Démarrez la stratégie, ou ouvrez une crypto et cliquez sur « Essayer cet achat ».");
-  const qte = a => `${nb(a.quantite, a.quantite >= 1000 ? 0 : a.quantite >= 1 ? 4 : 8)} ${court(a.symbole)}`;
   tableauDemo($("demoAchats"), ["Crypto", "Payé", "Prix d'achat", "Prix actuel", "Valeur", "Gain ou perte", ""], c.achats.map(a => {
-    const l = el("tr"), attente = a.statut === "attente", b = el("button", attente ? "Annuler" : "Vendre", "bouton " + (attente ? "sobre" : "vente")), f = el("td"); f.append(b);
-    b.onclick = async () => { b.disabled = true; try { await agir({action: "vendre", id: a.id}); } catch (e) { signaler(e); b.disabled = false; } };
-    l.append(cellule(attente ? court(a.symbole) : qte(a), PLATEFORMES[a.plateforme]), cellule(argent(a.montant), attente ? "réservé" : "frais compris"), attente ? cellule(prix(a.limite), "prix limite") : cellule(prix(a.prix_achat), date(a.achete_le, true)), cellule(a.prix == null ? "–" : prix(a.prix)),
-      attente ? cellule("En attente", "depuis le " + date(a.cree, true)) : cellule(a.valeur == null ? "–" : argent(a.valeur), "si vous vendez"), attente ? cellule("–") : cellule(a.valeur == null ? "–" : argent(a.gain, true), a.valeur == null ? "" : signe(100 * a.gain / a.montant, 2) + " %", teinte(a.gain)), f); return l;
+    const l = el("tr"), attente = a.statut === "attente", o = attente ? a : a.vente, f = el("td"), b = el("button", attente ? "Annuler" : o ? "Annuler l'ordre" : "Vendre", "bouton " + (o ? "sobre" : "vente")); f.append(b);
+    b.onclick = o ? async () => { b.disabled = true; try { await agir({action: attente ? "vendre" : "annuler_vente", id: a.id}); } catch (e) { signaler(e); b.disabled = false; } } : () => ouvrirAchat(a);
+    const nature = !o ? "" : o.stop ? (o.declenche ? `stop touché\nlimite ${prix(o.limite)}` : `stop ${prix(o.stop)}\nlimite ${prix(o.limite)}`) : `limite ${prix(o.limite)}`;
+    l.append(cellule(attente ? court(a.symbole) : qteTexte(a.quantite, a.symbole), PLATEFORMES[a.plateforme]), cellule(argent(a.montant), attente ? "réservé" : "frais compris"), attente ? cellule(o.stop ? "Stop limit" : "Buy limit", nature) : cellule(prix(a.prix_achat), date(a.achete_le, true)), cellule(a.prix == null ? "–" : prix(a.prix), !attente && o ? `${o.stop ? "Stop limit" : "Sell limit"}\n${nature}` : ""),
+      attente ? cellule("En attente", date(a.cree, true)) : cellule(a.valeur == null ? "–" : argent(a.valeur), "si vous vendez"), attente ? cellule("–") : cellule(a.valeur == null ? "–" : argent(a.gain, true), a.valeur == null ? "" : signe(100 * a.gain / a.montant, 2) + " %", teinte(a.gain)), f); return l;
   }), "Vous n'avez encore rien acheté. Choisissez une crypto, puis cliquez sur « Acheter ».");
   tableauDemo($("demoVendus"), ["Crypto", "Payé", "Prix d'achat", "Prix de vente", "Gain ou perte"], c.vendus.map(a => {
-    const l = el("tr"); l.append(cellule(qte(a), PLATEFORMES[a.plateforme]), cellule(argent(a.montant)), cellule(prix(a.prix_achat), date(a.achete_le, true)), cellule(prix(a.prix_vente), date(a.fin, true)), cellule(argent(a.gain, true), signe(100 * a.gain / a.montant, 2) + " %", teinte(a.gain))); return l;
+    const l = el("tr"); l.append(cellule(qteTexte(a.quantite, a.symbole), PLATEFORMES[a.plateforme]), cellule(argent(a.montant)), cellule(prix(a.prix_achat), date(a.achete_le, true)), cellule(prix(a.prix_vente), date(a.fin, true)), cellule(argent(a.gain, true), signe(100 * a.gain / a.montant, 2) + " %", teinte(a.gain))); return l;
   }), "Aucune vente.");
   const s = c.strategie, bilan = [];
   if (!s.trades) bilan.push(el("p", "Aucun trade validé n'est encore terminé.", "gris"));
@@ -1308,43 +1309,71 @@ $("autoBouton").onclick = async () => {
 const FRAIS_SPOT = .001; let achat = null;
 const nombreDe = t => { const x = parseFloat(String(t).replace(/\s/g, "").replace(",", ".")); return x > 0 && /^[\d\s.,]+$/.test(t) ? x : null; };
 const typeAchat = () => document.querySelector("[name=typeAchat]:checked").value;
-async function ouvrirAchat() {
-  achat = {s: etat.symbole, pf: etat.plateforme, prix: (cours[etat.symbole] || {}).prix || null}; const moi = achat, c = court(achat.s);
-  $("achatTitre").textContent = `Acheter ${c}`; $("achatForm").hidden = false; $("achatFait").hidden = true; $("montant").value = ""; $("limite").value = ""; $("achatNote").hidden = true; achat.erreur = null;
-  afficherAchat(); $("achatDlg").showModal(); $("montant").focus(); if (!compte) suivreDemo();
+const qteTexte = (q, s) => `${nb(q, q >= 1000 ? 0 : q >= 1 ? 4 : 8)} ${court(s)}`;
+/* `lot` : crypto déjà achetée, à vendre ; sans lui, c'est un achat. */
+async function ouvrirAchat(lot) {
+  achat = lot ? {lot, s: lot.symbole, pf: lot.plateforme, prix: lot.prix} : {s: etat.symbole, pf: etat.plateforme, prix: (cours[etat.symbole] || {}).prix || null}; const moi = achat;
+  $("achatTitre").textContent = `${lot ? "Vendre" : "Acheter"} ${court(achat.s)}`; $("achatForm").hidden = false; $("achatFait").hidden = true; for (const i of ["montant", "limite", "stop"]) $(i).value = ""; achat.erreur = null;
+  document.querySelector("[name=typeAchat][value=marche]").checked = true; $("nomLimite").textContent = lot ? "Sell limit" : "Buy limit"; $("achatOk").className = "bouton " + (lot ? "vente" : "achat"); $("achatMontant").hidden = !!lot;
+  ecarts("achatEcarts", lot ? 1 : -1, "limite"); ecarts("achatEcartsStop", lot ? -1 : 1, "stop");
+  afficherAchat(); $("achatDlg").showModal(); if (lot) $("achatOk").focus(); else $("montant").focus(); if (!compte) suivreDemo();
   while (achat === moi && $("achatDlg").open) {
     try { const d = await (await fetch(`/api/marches?plateforme=${moi.pf}&symboles=${encodeURIComponent(moi.s)}`)).json(); if (achat !== moi) return; const m = (d.liste || []).find(x => x.symbole === moi.s); moi.prix = m ? m.prix : null; moi.absent = !!d.liste && !m; afficherAchat(); } catch {}
     await attendre(3000);
   }
 }
+/* Stop limit : une limite proche du stop est proposée tant qu'on ne l'a pas tapée soi-même. */
+function proposerLimite() { const s = nombreDe($("stop").value); if (typeAchat() === "stop" && !achat.limiteTapee) $("limite").value = s ? prix(s * (achat.lot ? .995 : 1.005)) : ""; }
+function ecarts(cible, sens, champ) {
+  $(cible).replaceChildren(...[1, 3, 5].map(k => { const b = el("button", `${sens > 0 ? "+" : "−"}${k} %`); b.type = "button"; b.onclick = () => { if (!achat.prix) return; $(champ).value = prix(achat.prix * (1 + sens * k / 100)); achat.erreur = null; proposerLimite(); afficherAchat(); }; return b; }));
+}
 function afficherAchat() {
-  const c = court(achat.s), limite = typeAchat() === "limite", p = achat.prix, m = nombreDe($("montant").value), l = nombreDe($("limite").value), dispo = compte ? compte.disponible : null, direct = limite && l && p && l >= p, base = !limite || direct ? p : l;
-  $("achatInfo").textContent = `Argent fictif du compte démo · Spot · ${PLATEFORMES[achat.pf]}`; $("achatLimite").hidden = !limite;
-  $("achatAide").textContent = limite ? `L'achat se fera seulement si ${c} descend au prix que vous choisissez.` : "L'achat se fait tout de suite, au prix du moment.";
-  const t = $("achatApercu"); t.replaceChildren(); const ligne = (a, b) => { const r = el("tr"); r.append(el("td", a), el("td", b)); t.append(r); };
-  ligne("Prix actuel", p ? prix(p) + " $" : "…"); if (dispo !== null) ligne("Argent disponible", argent(dispo));
-  if (m && base) { const q = m * (1 - FRAIS_SPOT) / base; ligne("Vous recevez environ", `${nb(q, q >= 1000 ? 0 : q >= 1 ? 4 : 8)} ${c}`); ligne("Dont frais", argent(m * FRAIS_SPOT)); }
-  const note = achat.erreur || (achat.absent ? `${c} n'est pas vendue sur ${PLATEFORMES[achat.pf]}.` : m && m < 10 ? "Le montant minimum est de 10 $." : m && dispo !== null && m > dispo + .005 ? `Vous n'avez que ${argent(dispo)} disponibles.` : direct ? "Votre prix est au-dessus du prix actuel : l'achat se fera tout de suite." : limite && l && p && l < p * .7 ? "Ce prix est très loin du prix actuel : l'ordre risque de ne jamais être exécuté." : "");
+  const c = court(achat.s), lot = achat.lot, s = lot ? -1 : 1, type = typeAchat(), limite = type === "limite", stop = type === "stop", p = achat.prix, m = nombreDe($("montant").value), l = nombreDe($("limite").value), st = nombreDe($("stop").value), dispo = compte ? compte.disponible : null, direct = limite && l && p && s * (l - p) >= 0, base = type === "marche" || direct ? p : stop ? st : l;
+  $("achatInfo").textContent = `Argent fictif du compte démo · Spot · ${PLATEFORMES[achat.pf]}`; $("achatLimite").hidden = type === "marche"; $("achatStop").hidden = !stop; $("achatEcarts").hidden = stop;
+  $("nomStop").textContent = "Prix stop, qui déclenche l'ordre ($)"; $("nomPrix").textContent = stop ? `Prix limite, le ${lot ? "minimum" : "maximum"} accepté ($)` : `Prix ${lot ? "de vente" : "d'achat"} souhaité ($)`;
+  $("achatAide").textContent = type === "marche" ? `${lot ? "La vente" : "L'achat"} se fait tout de suite, au prix du moment.`
+    : limite ? (lot ? `La vente se fera seulement si ${c} monte au prix que vous choisissez. Utile pour prendre un gain.` : `L'achat se fera seulement si ${c} descend au prix que vous choisissez.`)
+    : lot ? `Si ${c} descend au prix stop, la vente part, sans descendre sous le prix limite. Utile pour limiter une perte.` : `Si ${c} monte au prix stop, l'achat part, sans dépasser le prix limite. Utile pour acheter une hausse qui se confirme.`;
+  const t = $("achatApercu"); t.replaceChildren(); const ligne = (a, b, k) => { const r = el("tr"); r.append(el("td", a), el("td", b, k)); t.append(r); };
+  ligne("Prix actuel", p ? prix(p) + " $" : "…");
+  if (lot) { ligne("Vous vendez", qteTexte(lot.quantite, lot.symbole)); if (base) { const v = lot.quantite * base * (1 - FRAIS_SPOT); ligne("Vous recevez environ", argent(v)); ligne("Gain ou perte", argent(v - lot.montant, true), teinte(v - lot.montant)); } }
+  else { if (dispo !== null) ligne("Argent disponible", argent(dispo)); if (m && base) { ligne("Vous recevez environ", qteTexte(m * (1 - FRAIS_SPOT) / base, achat.s)); ligne("Dont frais", argent(m * FRAIS_SPOT)); } }
+  const malStop = stop && st && p && s * (st - p) <= 0, malLimite = stop && st && l && s * (l - st) < 0;
+  const note = achat.erreur || (achat.absent ? `${c} n'est pas disponible sur ${PLATEFORMES[achat.pf]}.` : !lot && m && m < 10 ? "Le montant minimum est de 10 $." : !lot && m && dispo !== null && m > dispo + .005 ? `Vous n'avez que ${argent(dispo)} disponibles.`
+    : malStop ? `Le stop doit être ${lot ? "en dessous" : "au-dessus"} du prix actuel. ${lot ? "Pour vendre plus haut, choisissez « Sell limit »." : "Pour acheter plus bas, choisissez « Buy limit »."}` : malLimite ? `Le prix limite doit être égal ou ${lot ? "inférieur" : "supérieur"} au stop.`
+    : direct ? `Votre prix est ${lot ? "en dessous" : "au-dessus"} du prix actuel : ${lot ? "la vente" : "l'achat"} se fera tout de suite.` : base && p && Math.abs(base / p - 1) > .3 ? "Ce prix est très loin du prix actuel : l'ordre risque de ne jamais être exécuté."
+    : stop && st && l ? `Si le prix saute d'un coup au-delà de la limite, l'ordre reste en attente${lot ? " et la crypto n'est pas vendue" : ""}.` : "");
   $("achatNote").textContent = note; $("achatNote").hidden = !note;
-  $("achatOk").disabled = achat.envoi || achat.absent || !m || m < 10 || dispo === null || m > dispo + .005 || limite && !l;
-  $("achatOk").textContent = achat.envoi ? "Un instant…" : m ? (limite && !direct ? `Placer l'ordre de ${argent(m)}` : `Acheter pour ${argent(m)}`) : "Acheter";
+  $("achatOk").disabled = !!(achat.envoi || achat.absent || !lot && (!m || m < 10 || dispo === null || m > dispo + .005) || type !== "marche" && !l || stop && (!st || malStop || malLimite));
+  const place = type !== "marche" && !direct; $("achatOk").textContent = achat.envoi ? "Un instant…" : lot ? (place ? "Placer l'ordre de vente" : "Vendre maintenant") : m ? (place ? `Placer l'ordre de ${argent(m)}` : `Acheter pour ${argent(m)}`) : "Acheter";
 }
 for (const [n, k] of [["25 %", .25], ["50 %", .5], ["Tout", 1]]) { const b = el("button", n); b.type = "button"; b.onclick = () => { if (!compte) return; $("montant").value = nb(Math.floor(compte.disponible * k * 100 + 1e-6) / 100, 2); achat.erreur = null; afficherAchat(); }; $("achatParts").append(b); }
-for (const k of [1, 3, 5]) { const b = el("button", `−${k} %`); b.type = "button"; b.onclick = () => { if (!achat.prix) return; $("limite").value = prix(achat.prix * (1 - k / 100)); achat.erreur = null; afficherAchat(); }; $("achatEcarts").append(b); }
-for (const i of [$("montant"), $("limite"), ...document.querySelectorAll("[name=typeAchat]")]) i.oninput = () => { achat.erreur = null; afficherAchat(); };
+for (const i of [$("montant"), $("limite"), $("stop"), ...document.querySelectorAll("[name=typeAchat]")]) i.oninput = () => {
+  achat.erreur = null; if (i.name === "typeAchat") { $("limite").value = ""; achat.limiteTapee = false; } if (i.id === "limite") achat.limiteTapee = !!i.value.trim(); else if (i.id !== "montant") proposerLimite(); afficherAchat();
+};
 $("achatForm").onsubmit = async e => {
-  e.preventDefault(); if ($("achatOk").disabled) return; const moi = achat; moi.envoi = true; moi.erreur = null; afficherAchat();
+  e.preventDefault(); if ($("achatOk").disabled) return; const moi = achat, lot = moi.lot, c = court(moi.s), type = typeAchat(); moi.envoi = true; moi.erreur = null; afficherAchat();
+  const ordre = {type, limite: $("limite").value, stop: $("stop").value};
   try {
-    await agir({action: "acheter", plateforme: moi.pf, symbole: moi.s, montant: $("montant").value, type: typeAchat(), limite: $("limite").value});
-    const a = compte.achats.at(-1), c = court(a.symbole); $("achatForm").hidden = true; $("achatFait").hidden = false;
-    $("achatFaitTexte").textContent = a.statut === "attente" ? `Ordre placé : ${argent(a.montant)} de ${c} seront achetés si le prix descend à ${prix(a.limite)} $. L'argent est réservé jusque-là.` : `C'est fait : vous avez acheté ${nb(a.quantite, a.quantite >= 1000 ? 0 : a.quantite >= 1 ? 4 : 8)} ${c} pour ${argent(a.montant)}, au prix de ${prix(a.prix_achat)} $.`;
+    await agir(lot ? {action: "vendre", id: lot.id, ...ordre} : {action: "acheter", plateforme: moi.pf, symbole: moi.s, montant: $("montant").value, ...ordre});
+    let texte;
+    if (lot) {
+      const v = compte.vendus.find(a => a.id === lot.id), a = compte.achats.find(a => a.id === lot.id);
+      texte = v ? `C'est fait : vous avez vendu ${qteTexte(v.quantite, v.symbole)} au prix de ${prix(v.prix_vente)} $. Résultat : ${argent(v.gain, true)}.`
+        : a.vente.stop ? `Ordre placé : vos ${c} seront vendus si le prix descend à ${prix(a.vente.stop)} $, à ${prix(a.vente.limite)} $ au minimum.` : `Ordre placé : vos ${c} seront vendus si le prix monte à ${prix(a.vente.limite)} $.`;
+    } else {
+      const a = compte.achats.at(-1);
+      texte = a.statut !== "attente" ? `C'est fait : vous avez acheté ${qteTexte(a.quantite, a.symbole)} pour ${argent(a.montant)}, au prix de ${prix(a.prix_achat)} $.`
+        : `Ordre placé : ${argent(a.montant)} de ${c} seront achetés si le prix ${a.stop ? `monte à ${prix(a.stop)} $, à ${prix(a.limite)} $ au maximum` : `descend à ${prix(a.limite)} $`}. L'argent est réservé jusque-là.`;
+    }
+    $("achatForm").hidden = true; $("achatFait").hidden = false; $("achatFaitTexte").textContent = texte;
   } catch (x) { moi.erreur = x instanceof TypeError ? "L'application ne répond plus. Fermez-la puis relancez-la." : x.message; }
   moi.envoi = false; if (achat === moi) afficherAchat();
 };
 for (const b of ["achatFermer", "achatEncore"]) $(b).onclick = () => $("achatDlg").close();
 $("achatDlg").addEventListener("close", () => { achat = null; });
 $("achatVoir").onclick = () => { $("achatDlg").close(); ouvrirDemo(); $("demoAchats").scrollIntoView({block: "center"}); };
-for (const b of ["acheter", "acheterBas", "acheterDemo"]) $(b).onclick = ouvrirAchat;
+for (const b of ["acheter", "acheterBas", "acheterDemo"]) $(b).onclick = () => ouvrirAchat();
 $("essayer").onclick = async () => {
   const b = $("essayer"), m = $("essaiEtat"), sc = courant && scenario(courant.analyse); if (!courant) return; b.disabled = true;
   try {
