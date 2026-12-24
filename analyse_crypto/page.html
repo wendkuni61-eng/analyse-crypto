@@ -63,8 +63,8 @@ header{grid-area:tete;display:flex;align-items:center;gap:26px;padding:8px 16px;
 #sens span{font-weight:650}#sens [value="1"]+span{color:var(--hausse-txt)}#sens [value="-1"]+span{color:var(--baisse-txt)}
 #sens [value="1"]:checked+span{background:var(--hausse);color:#07121f}#sens [value="-1"]:checked+span{background:var(--baisse);color:#07121f}
 #ordreInfo{margin:6px 0 0}
-#tel{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(420px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#tel::backdrop{background:rgba(0,0,0,.65)}
-#tel h2{font-size:18px;color:var(--ink);margin:0 0 6px}#tel ol{padding-left:20px;margin:10px 0}#tel li{margin:4px 0}#tel svg{width:230px;height:230px;margin:12px auto;background:#fff;border-radius:8px}#telLien{font-size:12px;color:var(--ink2);text-align:center;overflow-wrap:anywhere;user-select:all;margin:0 0 8px}
+#copieDlg,#tel{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(420px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#copieDlg::backdrop,#tel::backdrop{background:rgba(0,0,0,.65)}
+#copieDlg h2,#tel h2{font-size:18px;color:var(--ink);margin:0 0 6px}#copieDlg ol,#tel ol{padding-left:20px;margin:10px 0}#copieDlg li,#tel li{margin:4px 0}#copieDlg svg,#tel svg{width:230px;height:230px;margin:12px auto;background:#fff;border-radius:8px}#telLien{font-size:12px;color:var(--ink2);text-align:center;overflow-wrap:anywhere;user-select:all;margin:0 0 8px}
 .rangee{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 #maj{position:fixed;left:14px;bottom:14px;z-index:5;width:min(360px,calc(100vw - 28px));background:var(--relief);border:1px solid var(--accent);border-radius:8px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:13px}#maj strong{font-size:15px}#maj ul{margin:6px 0 10px;padding-left:18px}#maj p{margin:4px 0 10px}
 /* levier */
@@ -201,7 +201,7 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
 #scan td,#demo td{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:5px 0!important;border:0;white-space:normal;text-align:right}
 #scan td::before,#demo td::before{content:attr(data-l);color:var(--ink2);font-size:13px;text-align:left;flex:none}
 #scan td:first-child,#demo td:first-child{font-size:16px;font-weight:650}#scan td:first-child::before,#demo td:first-child::before{content:none}#demo td:first-child{flex-direction:column;gap:0;align-items:flex-start;text-align:left}#demoCours td:first-child small{max-width:none;font-weight:400}#demo td:not(:first-child){flex-wrap:wrap;row-gap:0}#demo td:not(:first-child) small{width:100%}#demo td .bouton{height:38px;width:100%}
-#outilsDlg,#alertesDlg,#achatDlg,#tel{padding:16px}}
+#outilsDlg,#alertesDlg,#achatDlg,#copieDlg,#tel{padding:16px}}
 </style>
 </head>
 <body>
@@ -265,7 +265,7 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
 </section>
 <section id="demo" class="carte" aria-label="Compte démo" hidden>
   <div class="outils"><h2 id="demoTitre">Compte démo</h2><span class="gris">Argent fictif, vrais prix</span>
-    <div class="droite"><button class="outil" id="fermerDemo">Fermer ×</button></div></div>
+    <div class="droite"><button class="bouton sobre" id="copierCompte" hidden></button><button class="outil" id="fermerDemo">Fermer ×</button></div></div>
   <div id="demoCorps">
     <p class="note ko" id="demoErreur" role="alert" hidden></p>
     <div class="chiffres" id="demoChiffres"></div>
@@ -371,6 +371,12 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
   <div id="telMarche"><ol><li>Reliez le téléphone au <b>même Wi-Fi</b> que cet ordinateur.</li><li>Ouvrez son appareil photo et visez ce carré.</li><li>Touchez le lien qui apparaît.</li></ol><div id="telQr"></div><p id="telLien"></p><p class="gris">Ne partagez pas ce carré : il donne accès à votre compte démo.</p></div>
   <p class="gris">PC éteint ? Une version à part marche seule sur le téléphone, avec son propre compte démo :<br><b>wendkuni61-eng.github.io/analyse-crypto</b></p>
   <div class="rangee"><button class="bouton" id="telBascule"></button><button class="bouton sobre" id="telCode">Changer le code</button><button class="bouton sobre" id="telFermer">Fermer</button></div></dialog>
+<dialog id="copieDlg" aria-labelledby="copieTitre"><h2 id="copieTitre"></h2>
+  <p class="note ko" id="copieErreur" role="alert" hidden></p>
+  <div id="copiePc"><ol><li>Reliez le téléphone au <b>même Wi-Fi</b> que cet ordinateur.</li><li>Visez ce carré avec son appareil photo.</li><li>Touchez le lien, puis suivez la page qui s'ouvre.</li></ol><div id="copieQr"></div><p class="gris">C'est une copie : ensuite, chaque compte évolue de son côté. La stratégie automatique n'est pas mise en marche sur le téléphone. Si Windows demande une autorisation, cochez « Réseaux privés », puis « Autoriser l'accès ».</p></div>
+  <div id="copieTel"><p>Sur le PC, ouvrez « Mes positions », cliquez sur « Copier vers le téléphone » et scannez le carré. Collez ici le code copié :</p><textarea id="copieTexte" rows="3" aria-label="Code copié depuis l'ordinateur"></textarea></div>
+  <p id="copieResume" hidden></p>
+  <div class="rangee"><button class="bouton" id="copieOk"></button><button class="bouton sobre" id="copieFermer">Fermer</button></div></dialog>
 <div id="maj" role="status" hidden><strong id="majTitre"></strong><div id="majTexte"></div><button class="bouton" id="majOk">D'accord</button><button class="bouton sobre" id="majPlusTard" hidden>Plus tard</button></div>
 <script>
 "use strict";
@@ -1428,16 +1434,46 @@ $("remettre").onclick = async () => {
 };
 suivreDemo();
 /* ---- téléphone ---- */
+function dessinerQr(ou, d, t, nom) { $(ou).replaceChildren(); if (!d) return; const s = f("svg", {viewBox: `0 0 ${t.cote} ${t.cote}`, role: "img", "aria-label": nom, "shape-rendering": "crispEdges"}); s.append(f("path", {d, fill: "#000"})); $(ou).append(s); }
+/* ---- copie du compte démo, du PC vers le téléphone ---- */
+let copieSeule = false, copieRecue = null, surTel = false;
+const erreurCopie = e => { $("copieErreur").hidden = !e; $("copieErreur").textContent = e || ""; };
+const envoyer = async (chemin, d) => { const r = await fetch(chemin, {method: "POST", headers: {"X-Analyse-Crypto": "1"}, body: JSON.stringify(d)}), j = await r.json(); if (!r.ok) throw new Error(j.erreur); return j; };
+async function ouvrirCopie() {
+  erreurCopie(); copieRecue = null; $("copiePc").hidden = surTel; $("copieTel").hidden = !surTel; $("copieResume").hidden = true; $("copieTexte").value = ""; $("copieQr").replaceChildren();
+  $("copieTitre").textContent = surTel ? "Recevoir les positions du PC" : "Copier vers le téléphone"; $("copieOk").hidden = !surTel; $("copieOk").textContent = "Continuer"; $("copieFermer").textContent = surTel ? "Annuler" : "Fermer";
+  if (!$("copieDlg").open) $("copieDlg").showModal(); if (surTel) return;
+  try {
+    let t = await (await fetch("/api/telephone")).json(); if (!t.actif) { copieSeule = true; t = await envoyer("/api/telephone", {actif: true}); }
+    if (!$("copieDlg").open) return finirCopie();  // fermée entre-temps
+    dessinerQr("copieQr", t.qr_copie, t, "Carré à scanner avec le téléphone"); if (!t.qr_copie) erreurCopie("Aucun réseau trouvé. Reliez cet ordinateur au Wi-Fi, puis rouvrez cette fenêtre.");
+  } catch (e) { erreurCopie(e.message); }
+}
+/* L'accès au Wi-Fi n'a été ouvert que pour cette copie : on le referme. */
+function finirCopie() { if (copieSeule) { copieSeule = false; envoyer("/api/telephone", {actif: false}).catch(() => {}); } }
+async function lireCopie(texte) {
+  erreurCopie();
+  try {
+    const j = await envoyer("/api/copie", {texte}); copieRecue = texte; $("copieTel").hidden = true; $("copieResume").hidden = false;
+    $("copieResume").textContent = `Compte du PC : ${j.recu}. ` + (j.ici ? `Il remplacera le compte démo de ce téléphone (${j.ici}), qui sera effacé.` : "Il remplacera le compte démo vide de ce téléphone.");
+    $("copieOk").textContent = "Remplacer";
+  } catch (e) { erreurCopie(e.message); }
+}
+window.recevoirCompte = async texte => { surTel = true; for (const d of document.querySelectorAll("dialog[open]")) d.close(); await ouvrirCopie(); lireCopie(texte); };
+$("copierCompte").onclick = ouvrirCopie; $("copieFermer").onclick = () => $("copieDlg").close(); $("copieDlg").addEventListener("close", finirCopie);
+$("copieOk").onclick = async () => {
+  if (!copieRecue) return lireCopie($("copieTexte").value);
+  try { await envoyer("/api/copie", {texte: copieRecue, confirmer: true}); actions++; $("copieDlg").close(); await suivreDemo(); ouvrirDemo(true); } catch (e) { erreurCopie(e.message); }
+};
 function afficherTel(t) {
   $("telArret").hidden = t.actif; $("telMarche").hidden = !t.actif; $("telCode").hidden = !t.actif; $("telBascule").textContent = t.actif ? "Désactiver" : "Activer"; $("telBascule").classList.toggle("sobre", t.actif); $("telBascule").dataset.actif = t.actif;
   $("telErreur").hidden = !(t.actif && !t.lien); $("telErreur").textContent = "Aucun réseau trouvé. Reliez cet ordinateur au Wi-Fi, puis rouvrez cette fenêtre.";
-  $("telQr").replaceChildren(); $("telLien").textContent = t.lien || "";
-  if (t.qr) { const s = f("svg", {viewBox: `0 0 ${t.cote} ${t.cote}`, role: "img", "aria-label": "QR code à scanner avec le téléphone", "shape-rendering": "crispEdges"}); s.append(f("path", {d: t.qr, fill: "#000"})); $("telQr").append(s); }
+  $("telLien").textContent = t.lien || ""; dessinerQr("telQr", t.qr, t, "QR code à scanner avec le téléphone");
 }
 async function reglerTel(d) {
   try {
     const r = await fetch("/api/telephone", d && {method: "POST", headers: {"X-Analyse-Crypto": "1"}, body: JSON.stringify(d)}), j = await r.json();
-    if (!r.ok) throw new Error(j.erreur); if (j.possible) { $("ouvrirTel").hidden = false; afficherTel(j); }
+    if (!r.ok) throw new Error(j.erreur); surTel = !!j.recevoir; $("copierCompte").hidden = !(j.possible || surTel); $("copierCompte").textContent = surTel ? "Recevoir du PC" : "Copier vers le téléphone"; if (j.possible) { $("ouvrirTel").hidden = false; afficherTel(j); }
   } catch (e) { $("telErreur").textContent = e.message; $("telErreur").hidden = false; }
 }
 $("ouvrirTel").onclick = () => { reglerTel(); $("tel").showModal(); };

@@ -138,6 +138,26 @@ print(json.dumps([x["statut"], demande, app.passage_demande(), p["statut"], app.
                   sorted(app.demo.etat["auto"]["scans"]), len(app.demo.etat["trades"]), tours]))""")
         self.assertEqual(r[:6], [200, True, False, 200, None, ["court", "long", "moyen"]])
 
+    def test_copie_recue_du_pc(self):
+        r = telephone("""
+from analyse_crypto import copie
+demander("/api/demo", dict(action="acheter", symbole="BTC", montant="100", type="marche"))
+demander("/api/demo", dict(action="ordre", symbole="ETH", mode="spot", horizon="moyen", sens=1, risque="1", marche=True))
+code = copie.emballer(app.demo.etat)
+neuf = autonome.Application(tempfile.mkdtemp())
+ancienne, app = app, neuf
+vu = demander("/api/copie", dict(texte="#compte=" + code))
+intact = neuf.demo.etat["achats"] == [] and neuf.compte_a_garder() is None
+faux = demander("/api/copie", dict(texte="abc", confirmer=True))
+fait = demander("/api/copie", dict(texte=code, confirmer=True))
+print(json.dumps([vu, intact, faux["statut"], fait["statut"], neuf.demo.etat == ancienne.demo.etat,
+                  neuf.compte_a_garder() is not None, neuf.passage_demande(), demander("passer")["statut"],
+                  len(demander("/api/demo")["corps"]["achats"])]))""")
+        self.assertEqual(r[0]["statut"], 200)
+        self.assertIn("1 crypto achetée", r[0]["corps"]["recu"])
+        self.assertIsNone(r[0]["corps"]["ici"])
+        self.assertEqual(r[1:], [True, 400, 200, True, True, True, 200, 1])
+
     def test_compte_relu(self):
         r = telephone("""
 demander("/api/demo", dict(action="acheter", symbole="BTC", montant="100", type="limite", limite="1"))

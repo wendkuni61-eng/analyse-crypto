@@ -1,9 +1,8 @@
 {
-  "version": "1.26.0",
-  "fichier": "analyse-crypto-1.26.0.zip",
-  "sha256": "aadce56bf8b37ddd964ad07af8675176a2285e11ffb6069124fa2d902486ad39",
+  "version": "1.27.0",
+  "fichier": "analyse-crypto-1.27.0.zip",
+  "sha256": "7be01ad0096b2767265028fac0435de5b5f29b89f42af75dfc8ab44011686406",
   "notes": [
-    "Nouvelle version pour téléphone, qui marche même quand le PC est éteint. L'adresse est dans la fenêtre « Téléphone ».",
-    "Les clics ne se perdent plus quand la page se rafraîchit."
+    "Copiez vos positions du PC vers le téléphone : bouton « Copier vers le téléphone », dans « Mes positions »."
   ]
 }

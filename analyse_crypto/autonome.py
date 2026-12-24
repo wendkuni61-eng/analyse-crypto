@@ -100,9 +100,9 @@ def desinstaller():
 
 class Application:
     def __init__(self, dossier, compte=None):
-        from . import VERSION, donnees, web
+        from . import VERSION, copie, donnees, web
         from .demo import Demo
-        self.version, self.web = VERSION, web
+        self.version, self.web, self.copie = VERSION, web, copie
         donnees.CACHE = 30  # la liste complète est lourde pour un forfait mobile
         fichier = Path(dossier) / "demo.json"
         if compte:
@@ -132,7 +132,10 @@ class Application:
         if url.path == "/api/maj":
             return lambda: {"active": False}
         if url.path == "/api/telephone":
-            return lambda: {"possible": False}
+            return lambda: {"possible": False, "recevoir": True}
+        if url.path == "/api/copie":
+            d = json.loads(corps)
+            return lambda: self._recevoir(d)
         if url.path == "/api/demo":
             if methode == "POST":
                 d = json.loads(corps)
@@ -140,6 +143,18 @@ class Application:
             return self.demo.resume
         return self.web.lectures(self.demo.source, self.preuves, url.path,
                                  {k: v[0] for k, v in parse_qs(url.query).items()})
+
+    def _recevoir(self, d):
+        """Remplace le compte du téléphone par celui du PC ; sans `confirmer`, le décrit seulement."""
+        copie = self.copie
+        etat = copie.deballer(d.get("texte"))
+        ici = copie.compter(self.demo.etat)
+        if d.get("confirmer") is True:
+            self.demo.etat = etat
+            self.demo._enregistrer()
+            self.demo.relancer()
+        return {"recu": copie.phrase(copie.compter(etat)),
+                "ici": copie.phrase(ici) if any(ici.values()) else None}
 
     def commencer(self, numero, methode, chemin, corps=None):
         """Renvoie {"statut", "corps"}, ou {"manque": [adresses]} à passer à `continuer`."""

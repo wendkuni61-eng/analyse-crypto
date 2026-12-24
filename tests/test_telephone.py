@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import threading
 import unittest
@@ -6,6 +7,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from analyse_crypto import copie
 from analyse_crypto.demo import Demo
 from analyse_crypto.donnees import Simulation
 from analyse_crypto.telephone import Telephone
@@ -69,6 +71,46 @@ class AccesTelephone(unittest.TestCase):
         self.tel.activer(True)
         autre = self.nouveau()
         self.assertEqual((autre.code, autre.voulu), (code, True))
+
+    def test_copie_du_compte(self):
+        self.demo.acheter("BTC", 100, sl=1)
+        self.demo.acheter("ETH", 50, limite=1)
+        self.demo.etat["auto"]["actif"] = True
+        self.tel.activer(True)
+        self.assertEqual(self.lire("/t")[0], 403)
+        self.assertEqual(self.lire("/t?c=faux")[0], 403)
+        statut, cookie, corps = self.lire("/t?c=" + self.tel.code)
+        self.assertEqual((statut, cookie), (200, None))
+        texte = corps.decode()
+        self.assertIn("1 crypto achetée, 1 ordre en attente", texte)
+        lien = re.search(r'id="lien" href="([^"]+)"', texte)[1]
+        self.assertTrue(lien.startswith("https://wendkuni61-eng.github.io/analyse-crypto/#compte="))
+        code = re.search(r'aria-label="Code à copier">([^<]+)<', texte)[1]
+        attendu = json.loads(json.dumps(self.demo.etat))
+        attendu["auto"]["actif"] = False
+        self.assertEqual(copie.deballer(lien), attendu)
+        self.assertEqual(copie.deballer(f" {code[:30]}\n{code[30:]} "), attendu)
+        self.assertTrue(self.demo.etat["auto"]["actif"])  # le compte du PC n'a pas changé
+        for abime in ("", "bonjour", code[:-9], code[:40] + "AAAA" + code[44:], None):
+            with self.assertRaises(ValueError, msg=abime):
+                copie.deballer(abime)
+
+    def test_copie_piegee_refusee(self):
+        self.demo.acheter("BTC", 100)
+
+        def piege(changer):
+            e = json.loads(json.dumps(self.demo.etat))
+            changer(e)
+            with self.assertRaises(ValueError):
+                copie.deballer(copie.emballer(e))
+        piege(lambda e: e["achats"][0].update(symbole="<img src=x>"))
+        piege(lambda e: e["achats"][0].update(motif="<b>"))
+        piege(lambda e: e["achats"][0].update(montant="100"))
+        piege(lambda e: e["achats"][0].update(montant=float("inf")))
+        piege(lambda e: e["achats"][0].update(plateforme="ailleurs"))
+        piege(lambda e: e["achats"][0].pop("suivi"))
+        piege(lambda e: e.update(trades=[1]))
+        piege(lambda e: e.pop("achats"))
 
 
 if __name__ == "__main__":

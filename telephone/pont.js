@@ -15,7 +15,7 @@
   function lancer() {
     moteur = new Worker("travail.js");
     moteur.onmessage = ({data: d}) => {
-      if (d.pret) { clearTimeout(lent); voile.style.display = "none"; installer(); return; }
+      if (d.pret) { clearTimeout(lent); voile.style.display = "none"; installer(); recevoir(); return; }
       if (d.echec) { clearTimeout(lent); console.error(d.echec); dire(navigator.onLine ? "L'application n'a pas pu démarrer. Vérifiez internet, puis réessayez. Si cela continue, mettez à jour votre navigateur." : "Pas de connexion internet. Reconnectez-vous, puis réessayez.", "Réessayer", () => location.reload()); return; }
       const suite = attente.get(d.id); attente.delete(d.id);
       if (suite) suite(new Response(JSON.stringify(d.corps ?? {}), {status: d.statut, headers: {"Content-Type": "application/json"}}));
@@ -34,6 +34,11 @@
 
   /* Deux fenêtres écriraient chacune leur compte démo : seule la dernière ouverte reste active. */
   if (navigator.locks) navigator.locks.request("analyse-crypto", {steal: true}, () => new Promise(() => {})).catch(() => { if (moteur) moteur.terminate(); clearTimeout(lent); dire("L'application est ouverte dans une autre fenêtre.", "Reprendre ici", () => location.reload()); });
+  /* Compte envoyé par l'ordinateur dans l'adresse : retiré tout de suite de la barre et de l'historique. */
+  let recu = null;
+  const prendre = () => { if (!location.hash.startsWith("#compte=")) return; recu = location.hash; history.replaceState(null, "", location.pathname); };
+  const recevoir = () => { if (recu) { const t = recu; recu = null; window.recevoirCompte(t); } };
+  prendre(); addEventListener("hashchange", () => { prendre(); if (voile.style.display === "none") recevoir(); });
   lancer();
 
   function installer() {

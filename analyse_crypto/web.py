@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import VERSION
+from . import VERSION, copie
 from .bourses import source_de
 from .cryptos import NOMS_AFFICHES
 from .donnees import DUREES, Binance, ErreurDonnees, Simulation, normaliser_symbole
@@ -257,6 +257,12 @@ def agir_demo(demo, d):
         raise ValueError("Action inconnue.")
 
 
+def adresse_en_ligne():
+    """Adresse de la version téléphone, publiée par GitHub Pages."""
+    proprietaire, depot = (Path(__file__).parent / "depot.txt").read_text(encoding="utf-8").strip().split("/")[3:5]
+    return f"https://{proprietaire}.github.io/{depot}/"
+
+
 def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
                   telephone=None, code=None):
     """`code` : secret exigé de chaque demande, pour le serveur ouvert au téléphone."""
@@ -305,6 +311,10 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
             url = urlsplit(self.path)
             if url.path == "/":
                 return self._repondre(200, PAGE.read_bytes(), "text/html", True)
+            if url.path == "/t" and code is not None and demo:
+                with demo.verrou:
+                    contenu = copie.page(demo.etat, adresse_en_ligne())
+                return self._repondre(200, contenu.encode(), "text/html")
             if url.path == "/icone.svg":
                 return self._repondre(200, ICONE.read_bytes(), "image/svg+xml")
             if url.path == "/api/identite":

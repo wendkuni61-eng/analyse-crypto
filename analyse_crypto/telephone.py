@@ -83,5 +83,6 @@ class Telephone:
     def resume(self):
         ip = adresse_locale() if self.serveur else None
         lien = f"http://{ip}:{self.port}/?c={self.code}" if ip else None
-        return {"possible": True, "actif": self.serveur is not None, "lien": lien,
+        copie = f"http://{ip}:{self.port}/t?c={self.code}" if ip else None
+        return {"qr_copie": trace(copie) if copie else None, "possible": True, "actif": self.serveur is not None, "lien": lien,
                 "qr": trace(lien) if lien else None, "cote": TAILLE + 8}
