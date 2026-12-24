@@ -13,6 +13,10 @@ async function prendre(nom, empreinte) {
 }
 self.addEventListener("install", e => e.waitUntil(Promise.all(Object.entries(FICHIERS).map(f => prendre(...f))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(n => n.startsWith("analyse-crypto-") && n !== CACHE && n !== MOTEUR).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener("notificationclick", e => {
+  e.notification.close(); const x = e.notification.data;
+  e.waitUntil(self.clients.matchAll({type: "window"}).then(l => l.length ? (l[0].postMessage({voir: x}), l[0].focus().catch(() => {})) : self.clients.openWindow("./")));
+});
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url), portee = new URL(self.registration.scope);
   if (e.request.method !== "GET" || u.origin !== portee.origin || !u.pathname.startsWith(portee.pathname)) return;

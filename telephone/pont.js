@@ -10,7 +10,8 @@
     if (bouton) { const b = document.createElement("button"); b.textContent = bouton; b.onclick = action; voile.append(b); }
   };
   dire("Préparation…"); const lent = setTimeout(() => dire("Préparation… La première ouverture télécharge environ 15 Mo et peut prendre une minute. Les suivantes seront plus rapides."), 2500);
-  const visible = () => document.hidden ? new Promise(ok => document.addEventListener("visibilitychange", function f() { if (!document.hidden) { document.removeEventListener("visibilitychange", f); ok(); } })) : Promise.resolve();
+  const veille = () => !!(window.enAlerte && window.enAlerte());
+  const visible = () => document.hidden && !veille() ? new Promise(ok => document.addEventListener("visibilitychange", function f() { if (!document.hidden) { document.removeEventListener("visibilitychange", f); ok(); } })) : Promise.resolve();
 
   function lancer() {
     moteur = new Worker("travail.js");
@@ -21,7 +22,7 @@
       if (suite) suite(new Response(JSON.stringify(d.corps ?? {}), {status: d.statut, headers: {"Content-Type": "application/json"}}));
     };
     moteur.onerror = e => { clearTimeout(lent); console.error(e.message); if (attente.size) dire("L'application s'est arrêtée.", "Rouvrir", () => location.reload()); };
-    setInterval(() => { if (!document.hidden) moteur.postMessage({passer: true}); }, 15000);
+    setInterval(() => { if (!document.hidden || veille()) moteur.postMessage({passer: true}); }, 15000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) moteur.postMessage({passer: true}); });
   }
   window.fetch = async (adresse, options = {}) => {

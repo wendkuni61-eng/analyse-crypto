@@ -158,7 +158,7 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 #ouvrirAlertes,#ouvrirOutils2{display:flex;justify-content:space-between;align-items:center;height:36px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;margin:0 10px 10px;padding:0 10px;font-weight:600}#ouvrirAlertes:hover,#ouvrirOutils2:hover{border-color:var(--accent)}#zone #ouvrirOutils{background:var(--accent);border-color:var(--accent);color:#07121f;font-weight:650}#zone #ouvrirOutils:hover{filter:brightness(1.1)}
 #outilsDlg,#alertesDlg,#achatDlg{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(480px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#outilsDlg::backdrop,#alertesDlg::backdrop,#achatDlg::backdrop{background:rgba(0,0,0,.65)}#acheter{width:100%;margin:12px 0 0;height:40px}.avecBouton{display:flex;align-items:center;justify-content:space-between;gap:10px}#achatDlg{width:min(420px,calc(100vw - 28px))}#achatDlg .onglets{margin:12px 0 4px}#achatDlg .onglets label{flex:1}#achatDlg .onglets span{display:block;text-align:center}#achatDlg td{padding:6px 0;white-space:normal}#achatDlg td+td{padding-left:10px}#achatDlg table{width:100%}#achatDlg p.gris{margin:4px 0}#achatDlg .rapide{gap:6px;margin:6px 0 0}#achatDlg .rapide button{flex:1;height:34px;border-radius:6px;background:var(--relief);font-weight:600}#achatDlg table{margin-top:12px}#achatDlg .champs{grid-template-columns:1fr;margin-top:10px}#achatDlg .rangee{flex-wrap:nowrap}#achatDlg .onglets span{padding:5px 4px}#achatDlg .champs span{font-size:inherit}#demoAchats small,#demoVendus small{white-space:pre-line}#demoAchats td .bouton+.bouton{margin-top:6px}#demoAchats td:last-child .bouton{display:block;width:100%}#caseSltp{display:flex;align-items:center;gap:8px;margin-top:14px;cursor:pointer;min-height:28px}#caseSltp[hidden]{display:none}#caseSltp input{width:18px;height:18px;flex:none}#sltpRetirer{padding:0 12px}#achatFin{position:sticky;bottom:-20px;background:var(--carte,#12161f);margin:8px -4px -20px;padding:10px 4px 20px}#achatOk{flex:1;min-width:0;padding:0 8px}#achatFin .bouton{white-space:normal;line-height:1.2}#achatFermer{padding:0 12px}#achatOk:disabled{opacity:.45}#achatFaitTexte{font-size:15px;line-height:1.5}#outilsDlg h2,#alertesDlg h2,#achatDlg h2{font-size:18px;color:var(--ink);margin:0 0 6px}#alertesDlg h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 6px}#alertesDlg p{margin:6px 0}
 .cases{display:flex;flex-wrap:wrap;gap:6px 16px}.cases label{display:flex;gap:6px;align-items:center;cursor:pointer}.cases input{width:16px;height:16px;accent-color:var(--accent)}
-#alHistorique{list-style:none;margin:0 0 14px;padding:0}#alHistorique button{display:block;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid var(--trait)}#alHistorique button:hover b{color:var(--accent)}#alHistorique small{display:block;color:var(--ink2);font-size:12px}
+#alPrix{flex:1;min-width:0;font-size:16px;color:var(--ink)}#alPrixListe{list-style:none;margin:8px 0 0;padding:0}#alPrixListe li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--trait)}#alPrixListe button{width:40px;height:40px;font-size:20px;color:var(--ink2)}#alHistorique{list-style:none;margin:0 0 14px;padding:0}#alHistorique button{display:block;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid var(--trait)}#alHistorique button:hover b{color:var(--accent)}#alHistorique small{display:block;color:var(--ink2);font-size:12px}
 #bulle{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;width:min(440px,calc(100vw - 28px));background:var(--relief);border:1px solid var(--accent);border-radius:8px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}#bulle p{margin:4px 0 10px;font-size:13px}
 /* téléphone et fenêtre étroite : un écran à la fois, menu fixe en bas */
 #menu,#cloche,#modeTel,#bas{display:none}#paire i{font-style:normal}
@@ -357,14 +357,19 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
   <p class="gris">Ces outils aident à lire le marché. Ils ne changent pas la décision des stratégies et ne prédisent pas le prix.</p>
   <div class="rangee"><button class="bouton" id="outilsFermer">Fermer</button></div></dialog>
 <dialog id="alertesDlg" aria-labelledby="alTitre"><h2 id="alTitre">Alertes</h2>
-  <p>L'application analyse votre liste toutes les 5 minutes. Elle vous prévient quand un trade est validé, puis quand le prix atteint son entrée.</p>
-  <p class="note" id="alEtat" role="status"></p>
+  <p class="note" id="alNotif" role="status"></p>
+  <h3>Prix de <span id="alCrypto"></span></h3><p>Soyez prévenu quand le prix atteint le niveau de votre choix. <span id="alActuel"></span></p>
+  <form class="rangee" id="alPrixForm"><input type="text" id="alPrix" inputmode="decimal" autocomplete="off" aria-label="Prix qui déclenche l'alerte" placeholder="Prix en $"><button class="bouton">Ajouter</button></form>
+  <p class="note ko" id="alPrixErreur" role="alert" hidden></p><ul id="alPrixListe"></ul>
+  <h3>Mes positions démo</h3><div class="cases"><label><input type="checkbox" id="alPositions">Me prévenir quand un ordre est exécuté, ou qu'un stop loss ou un take profit est touché</label></div>
+  <h3>Signaux des stratégies</h3><p>L'application analyse votre liste toutes les 5 minutes. Elle vous prévient quand un trade est validé, puis quand le prix atteint son entrée.</p>
+  <p class="note" id="alEtat" role="status"></p><div class="rangee"><button class="bouton" id="alBascule"></button></div>
   <h3>Marché</h3><div class="cases" id="alModes"></div>
   <h3>Stratégies</h3><div class="cases" id="alStrategies"></div>
   <h3>Horizons</h3><div class="cases" id="alHorizons"></div>
-  <h3>Son</h3><div class="cases"><label><input type="checkbox" id="alSon">Jouer un son</label></div>
+  <h3>Réglages</h3><div class="cases"><label><input type="checkbox" id="alSon">Jouer un son</label><label id="alEcranLigne" hidden><input type="checkbox" id="alEcran">Garder l'écran allumé (téléphone branché)</label></div>
   <h3>Dernières alertes</h3><ul id="alHistorique"></ul>
-  <div class="rangee"><button class="bouton" id="alBascule"></button><button class="bouton sobre" id="alEssai">Essayer</button><button class="bouton sobre" id="alFermer">Fermer</button></div></dialog>
+  <div class="rangee"><button class="bouton sobre" id="alEssai">Essayer</button><button class="bouton sobre" id="alFermer">Fermer</button></div></dialog>
 <dialog id="tel" aria-labelledby="telTitre"><h2 id="telTitre">Utiliser sur le téléphone</h2>
   <p class="note ko" id="telErreur" role="alert" hidden></p>
   <div id="telArret"><p>Votre téléphone affichera l'application par le Wi-Fi de la maison, avec le même compte démo. L'ordinateur doit rester allumé et l'application ouverte.</p><p class="note">À activer seulement sur votre Wi-Fi, jamais sur un Wi-Fi public. Si Windows demande une autorisation, cochez « Réseaux privés », puis « Autoriser l'accès ».</p></div>
@@ -1242,7 +1247,7 @@ async function agir(d) {
 function signaler(e) { $("demoErreur").textContent = e instanceof TypeError ? "L'application ne répond plus. Fermez-la puis relancez-la." : e.message; $("demoErreur").hidden = false; }
 async function suivreDemo() {
   clearTimeout(minuteurDemo);
-  const n = actions; try { const r = await fetch("/api/demo"), j = await r.json(); if (r.ok && n === actions && !appuye) { compte = j; afficherDemo(); } } catch {}
+  const n = actions; try { const r = await fetch("/api/demo"), j = await r.json(); if (r.ok && n === actions && !appuye) { compte = j; afficherDemo(); surveillerCompte(); } } catch {}
   minuteurDemo = setTimeout(suivreDemo, $("demo").hidden ? 30000 : 5000);
 }
 function tableauDemo(cible, titres, lignes, vide) {
@@ -1463,7 +1468,7 @@ window.recevoirCompte = async texte => { surTel = true; for (const d of document
 $("copierCompte").onclick = ouvrirCopie; $("copieFermer").onclick = () => $("copieDlg").close(); $("copieDlg").addEventListener("close", finirCopie);
 $("copieOk").onclick = async () => {
   if (!copieRecue) return lireCopie($("copieTexte").value);
-  try { await envoyer("/api/copie", {texte: copieRecue, confirmer: true}); actions++; $("copieDlg").close(); await suivreDemo(); ouvrirDemo(true); } catch (e) { erreurCopie(e.message); }
+  try { await envoyer("/api/copie", {texte: copieRecue, confirmer: true}); actions++; al.vus = {}; $("copieDlg").close(); await suivreDemo(); ouvrirDemo(true); } catch (e) { erreurCopie(e.message); }
 };
 function afficherTel(t) {
   $("telArret").hidden = t.actif; $("telMarche").hidden = !t.actif; $("telCode").hidden = !t.actif; $("telBascule").textContent = t.actif ? "Désactiver" : "Activer"; $("telBascule").classList.toggle("sobre", t.actif); $("telBascule").dataset.actif = t.actif;
@@ -1481,7 +1486,7 @@ $("telFermer").onclick = () => $("tel").close(); $("telBascule").onclick = () =>
 reglerTel();
 /* ---- alertes ---- */
 const CLE_AL = CLE + "-alertes", RYTHME = 5, SILENCE = 4 * 36e5; // minutes entre deux analyses ; délai avant de répéter une même alerte
-const al = {actif: false, modes: ["spot"], strategies: ["repli", "cassure", "croisement"], horizons: ["moyen", "long"], son: true, suivis: {}, historique: []};
+const al = {actif: false, modes: ["spot"], strategies: ["repli", "cassure", "croisement"], horizons: ["moyen", "long"], son: true, prix: [], positions: true, ecran: false, vus: {}, suivis: {}, historique: []};
 try { const s = JSON.parse(localStorage.getItem(CLE_AL)); for (const k in al) if (s && typeof s[k] === typeof al[k] && Array.isArray(s[k]) === Array.isArray(al[k])) al[k] = s[k]; } catch {}
 const garderAl = () => { try { localStorage.setItem(CLE_AL, JSON.stringify(al)); } catch {} };
 let minute = 0, enVeille = false, alInfo = "", alTour = 0, sonneur = null;
@@ -1493,21 +1498,84 @@ function sonner() {
 function voirAlerte(x) {
   $("bulle").hidden = true; if (!x || !x.s) { $("alertesDlg").open || $("alertesDlg").showModal(); return; }
   if ($("alertesDlg").open) $("alertesDlg").close(); if (!$("demo").hidden) fermerDemo(); if (!$("scan").hidden) fermerScan();
-  montrer("graphique"); choisir({symbole: x.s, strategie: x.strategie, horizon: x.horizon, unite: ENTREE[x.horizon], mode: x.mode});
+  if (x.pf && x.pf !== etat.plateforme) { Object.assign(etat, {symbole: x.s, mode: x.mode, plateforme: x.pf}); garder(); return location.reload(); }
+  montrer("graphique");
+  if (!x.strategie) return void choisir({symbole: x.s, mode: x.mode}); choisir({symbole: x.s, strategie: x.strategie, horizon: x.horizon, unite: ENTREE[x.horizon], mode: x.mode});
 }
 function prevenir(titre, texte, x) {
   ($("alertesDlg").open ? $("alertesDlg") : $("tel").open ? $("tel") : document.body).append($("bulle")); // au-dessus de la fenêtre ouverte
   $("bulleTitre").textContent = titre; $("bulleTexte").textContent = texte; $("bulle").hidden = false; $("bulleVoir").onclick = () => voirAlerte(x); $("cloche").classList.add("neuf"); sonner();
-  if (notifs() === "granted") try { const n = new Notification(titre, {body: texte, tag: titre}); n.onclick = () => { window.focus(); voirAlerte(x); n.close(); }; } catch {}
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if (notifs() === "granted") notifier(titre, texte, x);
+}
+/* Android refuse `new Notification` : il faut passer par le programme installé dans le téléphone. */
+async function notifier(titre, texte, x) {
+  try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r && r.active) return await r.showNotification(titre, {body: texte, tag: titre, renotify: true, data: x, icon: "icone-192.png", vibrate: [200, 100, 200]}); } catch {}
+  try { const n = new Notification(titre, {body: texte, tag: titre}); n.onclick = () => { window.focus(); voirAlerte(x); n.close(); }; } catch {}
 }
 function afficherAl() {
   $("alCourt").textContent = al.actif ? "activées" : "coupées"; $("alCourt").className = al.actif ? "up" : "gris";
   $("cloche").classList.toggle("on", al.actif);
   $("alBascule").textContent = al.actif ? "Couper" : "Activer"; $("alBascule").classList.toggle("sobre", al.actif); $("alSon").checked = al.son;
-  const p = notifs(); $("alEtat").textContent = (al.actif ? "Alertes activées. " + alInfo : "Alertes coupées.") + (!al.actif ? "" : p === "denied" ? " Les notifications Windows sont bloquées : seuls le message à l'écran et le son fonctionnent." : p === "absent" ? " Sur cet appareil, les alertes s'affichent seulement dans cette page, tant qu'elle reste ouverte." : p === "default" ? " Cliquez sur « Essayer », puis sur « Autoriser », pour recevoir aussi les notifications Windows." : "");
+  const p = notifs(); $("alEtat").textContent = al.actif ? "Signaux activés. " + alInfo : "Signaux coupés.";
+  $("alNotif").textContent = (p === "granted" ? "Notifications autorisées." : p === "denied" ? "Les notifications sont bloquées : seuls le message à l'écran et le son fonctionnent. Autorisez-les dans les réglages du navigateur." : p === "absent" ? surTel ? "Pour recevoir des notifications, ajoutez l'application à l'écran d'accueil et ouvrez-la avec son icône." : "Sur cet appareil, les alertes s'affichent seulement dans cette page, tant qu'elle reste ouverte." : "Touchez « Essayer », puis « Autoriser », pour recevoir les notifications.") + (surTel ? " Gardez l'application ouverte : le téléphone arrête les alertes peu après l'avoir quittée." : "");
+  $("alCrypto").textContent = court(etat.symbole); $("alPositions").checked = al.positions; $("alEcran").checked = al.ecran; $("alEcranLigne").hidden = !(surTel && "wakeLock" in navigator);
+  $("alPrixListe").replaceChildren(...al.prix.map(a => { const l = el("li"), b = el("button", "×"); b.setAttribute("aria-label", "Supprimer cette alerte"); b.onclick = () => { al.prix = al.prix.filter(y => y !== a); garderAl(); afficherAl(); }; l.append(el("span", `${court(a.s)} ${a.sens === 1 ? "monte" : "descend"} à ${prix(a.cible)} (${PLATEFORMES[a.pf]}${a.mode === "futures" ? ", Futures" : ""})`), b); return l; }));
   $("alHistorique").replaceChildren(...al.historique.map(h => { const l = el("li"), b = el("button"); b.append(el("b", h.titre), el("small", `${new Date(h.date).toLocaleString("fr-FR", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})} · ${h.texte}`)); b.onclick = () => voirAlerte(h.x); l.append(b); return l; }));
   if (!al.historique.length) $("alHistorique").append(el("li", "Aucune pour l'instant.", "gris"));
 }
+const noterAl = (titre, texte, x) => { al.historique = [{titre, texte, x, date: Date.now()}, ...al.historique].slice(0, 20); garderAl(); prevenir(titre, texte, x); afficherAl(); };
+/* ---- alertes de prix ---- */
+/* La liste donne les prix spot ; un prix Futures se demande crypto par crypto. */
+async function prixDe(pf, mode, liste) {
+  const lire = async q => { const r = await fetch("/api/marches?" + new URLSearchParams({plateforme: pf, mode, ...q})), d = await r.json(); if (!r.ok) throw new Error(d.erreur); return d; };
+  const l = mode === "spot" ? (await lire({symboles: liste.join(",")})).liste : (await Promise.all(liste.map(s => lire({actif: s})))).map(d => d.actif).filter(Boolean);
+  return Object.fromEntries(l.map(m => [m.symbole, m.prix]));
+}
+let prixEnCours = false;
+async function surveillerPrix() {
+  if (prixEnCours || !al.prix.length) return; prixEnCours = true;
+  const groupes = {}; for (const a of al.prix) (groupes[a.pf + "|" + a.mode] ??= new Set()).add(a.s);
+  await Promise.all(Object.entries(groupes).map(async ([g, liste]) => {
+    const [pf, mode] = g.split("|"); try {
+      const d = await prixDe(pf, mode, [...liste]);
+      for (const a of al.prix.filter(a => a.pf === pf && a.mode === mode)) {
+        const p = d[a.s]; if (!p || a.sens * (p - a.cible) < 0) continue;
+        al.prix = al.prix.filter(y => y !== a); noterAl(`${court(a.s)} a atteint ${prix(a.cible)}`, `Le prix est maintenant à ${prix(p)} sur ${PLATEFORMES[pf]}. Cette alerte est terminée.`, {s: a.s, mode, pf});
+      }
+    } catch {}
+  })); prixEnCours = false;
+}
+setInterval(surveillerPrix, 15000);
+$("alPrixForm").onsubmit = async e => {
+  e.preventDefault(); const erreur = t => { $("alPrixErreur").hidden = !t; $("alPrixErreur").textContent = t || ""; }; erreur();
+  const cible = nombreDe($("alPrix").value), a = {s: etat.symbole, pf: etat.plateforme, mode: etat.mode}; if (!cible) return erreur("Tapez un prix, par exemple 50000.");
+  if (al.prix.length >= 20) return erreur("20 alertes de prix au maximum : supprimez-en une."); demander();
+  try { const p = (await prixDe(a.pf, a.mode, [a.s]))[a.s]; if (!p) throw new Error("Prix introuvable pour cette crypto."); if (p === cible) return erreur("Le prix est déjà à ce niveau."); al.prix = [...al.prix, {...a, cible, sens: cible > p ? 1 : -1}]; $("alPrix").value = ""; garderAl(); afficherAl(); } catch (x) { erreur(x.message); }
+};
+/* ---- alertes sur les positions démo : ce qui a changé depuis la dernière fois, même application fermée ---- */
+function surveillerCompte() {
+  const c = compte, vus = {debut: c.debut}, avant = al.vus.debut === c.debut ? al.vus : null, dites = [];
+  const dire = (x, titre, texte) => dites.push([`${court(x.symbole)} : ${titre}`, texte + " (compte démo)", {s: x.symbole, mode: x.mode || "spot", pf: x.plateforme}]);
+  for (const a of [...c.achats, ...c.vendus]) {
+    vus[a.id] = a.statut; const v = avant && avant[a.id]; if (!v || v === a.statut) continue;
+    if (v === "attente") dire(a, "achat exécuté", `Votre ordre est passé à ${prix(a.prix_achat)}.`);
+    if (a.statut === "vendu" && a.motif !== "vendu à la main") dire(a, a.motif || "vente exécutée", `Vendu à ${prix(a.prix_vente)}, résultat ${argent(a.gain, true)}.`);
+  }
+  for (const t of [...c.en_cours, ...c.fermes]) {
+    vus[t.id] = t.statut; const v = avant && avant[t.id]; if (!v || v === t.statut) continue;
+    if (v === "attente") dire(t, "trade ouvert", `Entrée à ${prix(t.entree)}.`);
+    if (t.statut === "ferme" && t.motif !== "fermé à la main") dire(t, "trade terminé", `${t.motif}, résultat ${argent(t.gain, true)}.`);
+  }
+  if (JSON.stringify(vus) !== JSON.stringify(al.vus)) { al.vus = vus; garderAl(); }
+  if (!al.positions) return; if (dites.length > 3) noterAl(`${dites.length} changements dans vos positions`, dites.map(d => d[0]).slice(0, 6).join(", ") + ".", null); else dites.forEach(d => noterAl(...d));
+}
+/* Dit au téléphone s'il faut continuer à suivre les prix quand l'application passe derrière une autre. */
+window.enAlerte = () => al.actif || al.prix.length > 0 || al.positions && !!compte && compte.achats.length + compte.en_cours.length > 0;
+let verrouEcran = null;
+async function garderEcran() { try { if (al.ecran && !document.hidden) verrouEcran = await navigator.wakeLock.request("screen"); else if (!al.ecran && verrouEcran) { await verrouEcran.release(); verrouEcran = null; } } catch {} }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { garderEcran(); surveillerPrix(); } });
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", e => { if (e.data && "voir" in e.data) voirAlerte(e.data.voir); });
 /* `complet` : toute la liste. Sinon, seulement les trades validés dont le prix n'a pas encore atteint l'entrée. */
 async function veiller(complet) {
   if (enVeille) return; enVeille = true; const n = alTour, nouvelles = [], annuler = []; let rates = 0, simule = false;
@@ -1551,14 +1619,15 @@ for (const [id, champ, noms] of [["alModes", "modes", {spot: "Spot", futures: "F
 }
 const demander = async () => { if (notifs() === "default") try { await Notification.requestPermission(); } catch {} afficherAl(); };
 $("alSon").onchange = () => { al.son = $("alSon").checked; garderAl(); sonner(); };
+$("alPositions").onchange = () => { al.positions = $("alPositions").checked; garderAl(); if (al.positions) demander(); }; $("alEcran").onchange = () => { al.ecran = $("alEcran").checked; garderAl(); garderEcran(); };
 $("alBascule").onclick = () => { reglerAl({actif: !al.actif, suivis: {}}); if (al.actif) demander(); };
 $("alEssai").onclick = async () => { await demander(); prevenir("Alerte d'essai", "Si vous voyez ce message, les alertes fonctionnent.", null); };
-$("ouvrirAlertes").onclick = () => { afficherAl(); $("bulle").hidden = true; $("alertesDlg").showModal(); };
+$("ouvrirAlertes").onclick = () => { afficherAl(); $("alPrixErreur").hidden = true; const s = etat.symbole; $("alActuel").textContent = ""; prixDe(etat.plateforme, etat.mode, [s]).then(d => { if (d[s] && s === etat.symbole) $("alActuel").textContent = `Prix actuel : ${prix(d[s])}.`; }).catch(() => {}); $("bulle").hidden = true; $("alertesDlg").showModal(); };
 for (const d of ["alertesDlg", "tel"]) $(d).addEventListener("close", () => document.body.append($("bulle")));
 $("cloche").onclick = () => { $("cloche").classList.remove("neuf"); $("ouvrirAlertes").click(); };
 $("alFermer").onclick = () => $("alertesDlg").close(); $("bulleFermer").onclick = () => $("bulle").hidden = true;
 setInterval(() => { if (al.actif) veiller(++minute % RYTHME === 0); }, 60000);
-afficherAl(); if (al.actif) reglerAl({});
+afficherAl(); garderEcran(); if (al.actif) reglerAl({});
 /* ---- mises à jour ---- */
 fetch("/api/identite").then(r => r.json()).then(i => $("version").firstChild.data = "Version " + i.version).catch(() => {});
 const presence = new EventSource("/api/presence"), attendre = ms => new Promise(r => setTimeout(r, ms));

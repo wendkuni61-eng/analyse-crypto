@@ -1,8 +1,10 @@
 {
-  "version": "1.27.0",
-  "fichier": "analyse-crypto-1.27.0.zip",
-  "sha256": "7be01ad0096b2767265028fac0435de5b5f29b89f42af75dfc8ab44011686406",
+  "version": "1.28.0",
+  "fichier": "analyse-crypto-1.28.0.zip",
+  "sha256": "2cfadc0bbf1d0360aa8394408c38716880aa7f777234b0e087a86b921bc015ea",
   "notes": [
-    "Copiez vos positions du PC vers le téléphone : bouton « Copier vers le téléphone », dans « Mes positions »."
+    "Alertes de prix : soyez prévenu quand une crypto atteint le prix de votre choix.",
+    "Alertes sur vos positions démo : ordre exécuté, stop loss ou take profit touché.",
+    "Sur Android, les notifications s'affichent maintenant."
   ]
 }
