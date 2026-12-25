@@ -549,6 +549,21 @@ class Achats(unittest.TestCase):
         self.aller(m, d, 7)
         self.assertGreater(d.etat["achats"][0]["gain"], 0)
 
+    def test_ordre_de_vente_protege_aussi(self):
+        plat = (100, 100, 100, 100)
+        for limite, stop in ((110, None), (89, 90)):
+            for suite, motif in (((102, 102, 95, 95), "gain sécurisé"), ((103, 111, 103, 110), "take profit touché")):
+                if stop and motif != "gain sécurisé":
+                    continue
+                self.fichier.unlink(missing_ok=True)
+                m, d = self.neuf([plat, plat, plat, (100, 103, 100, 103), suite])
+                d.acheter("BTC", 100)
+                d.vendre(1, limite, stop)
+                self.aller(m, d, 5)
+                a = d.etat["achats"][0]
+                self.assertEqual(a["motif"], motif, (limite, stop))
+                self.assertGreater(a["gain"], 0)
+
     def test_securisation_coupee(self):
         m, d = self.neuf([(100, 100, 100, 100)] * 2 + [(100, 106, 100, 105), (105, 105, 90, 91)])
         d.securiser(False)

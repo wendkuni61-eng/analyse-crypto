@@ -389,8 +389,10 @@ class Demo:
                     self._vendre_a(a, max(immediat, limite or 0), maintenant, config,
                                    "vendu à la main")
                 else:
+                    avant = a["vente"] or {}  # le meilleur gain déjà atteint reste connu
                     a["vente"] = {"limite": limite, "stop": stop, "cree": maintenant,
-                                  "suivi": debut_bougie(maintenant, MINUTE) + MINUTE}
+                                  "suivi": debut_bougie(maintenant, MINUTE) + MINUTE,
+                                  **{k: avant[k] for k in ("pic", "risque") if k in avant}}
                 self._enregistrer()
 
     @staticmethod
@@ -440,6 +442,8 @@ class Demo:
         else:
             prix = self._execution(o, b, -1, glissement)
             sortie = prix and (prix, "stop limit exécuté" if o["stop"] else "sell limit exécuté")
+            if not sortie and self.etat["proteger"] and not o.get("declenche"):
+                sortie = self._securiser_achat(a, o, b, glissement, config)
         if sortie:
             self._vendre_a(a, sortie[0], fin, config, sortie[1])
             if o.get("securise") and sortie[1] == "stop loss touché" and a["gain"] > 0:
@@ -451,14 +455,19 @@ class Demo:
 
     @staticmethod
     def _securiser_achat(a, o, b, glissement, config):
-        """Remonte le stop loss d'un achat en gain, ou en place un s'il n'y en a pas."""
-        e, sl, frais = a["prix_achat"], o["sl"], config["frais_pct"]["spot"] / 100
+        """Remonte le stop loss d'un achat en gain, ou en place un s'il n'y en a pas.
+
+        Un ordre de vente est alors remplacé : le sell limit devient le take profit, le stop limit
+        laisse sa place au stop loss, plus haut que lui.
+        """
+        sl, tp = o.get("sl") or o["stop"], o.get("tp") or (None if o["stop"] else o["limite"])
+        e, frais = a["prix_achat"], config["frais_pct"]["spot"] / 100
         o.setdefault("risque", e - sl + frais * (e + sl) if sl is not None and sl < e else None)
         o["pic"] = max(o.get("pic", 0), b.haut - e)
         stop = stop_securise(1, e, o["pic"], o["risque"], frais, glissement)
         # Le prix doit être au-dessus du niveau : jamais de vente à un prix que le marché n'offre plus.
-        if stop is not None and b.haut > stop and (sl is None or stop > sl) and (o["tp"] is None or stop < o["tp"]):
-            o.update(sl=stop, securise=True)
+        if stop is not None and b.haut > stop and (sl is None or stop > sl) and (tp is None or stop < tp):
+            o.update(sl=stop, tp=tp, stop=None, limite=None, securise=True)
             if b.cloture <= stop:  # la clôture vient après le plus haut : stop retraversé
                 return stop * (1 - glissement), "stop loss touché"
         return None
