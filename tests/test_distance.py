@@ -118,6 +118,15 @@ class Distance(unittest.TestCase):
         with mock.patch("urllib.request.urlopen", side_effect=OSError), redirect_stdout(io.StringIO()):
             self.assertEqual(veille.lire_reglages(self.code, {"maj": 7}), {"maj": 7})
 
+    def test_reglages_pas_encore_recus(self):
+        """Le relais a oublié les réglages : la surveillance reprend dès que le téléphone les renvoie."""
+        bons, self.reglages = self.reglages, None
+        self.assertEqual(self.passer(1), ["Alertes à distance activées"])
+        self.assertIn("pas encore reçus", self.resume)
+        self.reglages = bons
+        self.passer(11)
+        self.assertIn("1 alertes de prix", self.resume)
+
     def test_attentes(self):
         """La première analyse est muette, puis chaque nouveauté est envoyée une seule fois."""
         self.reglages["attentes"] = [{"s": "SOLUSDT", "pf": "okx", "mode": "spot"}]

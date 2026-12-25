@@ -21,9 +21,9 @@
   /* Vérifié depuis GitHub : ces plateformes refusent ses serveurs. */
   const bloquees = () => { const non = (pf, mode) => pf === "bybit" || pf === "binance" && mode === "futures"; return [...al.prix, ...al.attentes].some(a => non(a.pf, a.mode)) || al.actif && al.modes.some(m => non(etat.plateforme, m)); };
   function afficherD() {
-    $("diEtat").textContent = !d ? "Arrêtées. GitHub peut surveiller vos alertes de prix et vos signaux à la place du téléphone. C'est gratuit, avec 10 à 30 minutes de retard, parfois plus."
+    $("diEtat").textContent = !d ? "Arrêtées. GitHub peut surveiller vos alertes de prix et vos signaux à la place du téléphone. C'est gratuit, avec environ une heure de retard, parfois plus."
       : d.perdu ? "Le téléphone a changé d'adresse de notification : touchez « Refaire », puis recopiez le nouveau code dans GitHub."
-      : d.active ? `Activées. ${al.prix.length} alerte${al.prix.length > 1 ? "s" : ""} de prix, ${al.attentes.length} crypto${al.attentes.length > 1 ? "s" : ""} en attente, signaux ${al.actif ? "activés" : "coupés"}. ${d.envoye === cleReglages() ? "GitHub a vos derniers réglages." : "Envoi de vos réglages…"} Vos positions démo ne sont pas surveillées à distance.${bloquees() ? " Attention : GitHub ne peut lire ni les Futures de Binance, ni Bybit. Pour ceux-là, choisissez OKX." : ""}`
+      : d.active ? `Activées. ${al.prix.length} alerte${al.prix.length > 1 ? "s" : ""} de prix, ${al.attentes.length} crypto${al.attentes.length > 1 ? "s" : ""} en attente, signaux ${al.actif ? "activés" : "coupés"}. ${d.envoye === cleReglages() ? "Vos derniers réglages sont envoyés à GitHub." : "Envoi de vos réglages…"} Vos positions démo ne sont pas surveillées à distance.${bloquees() ? " Attention : GitHub ne peut lire ni les Futures de Binance, ni Bybit. Pour ceux-là, choisissez OKX." : ""}`
       : "Encore une étape : placez le code dans GitHub.";
     $("diEtapes").hidden = !d || d.active || d.perdu; $("diArret").hidden = !d; $("diInstaller").hidden = !!d && !d.perdu; $("diInstaller").textContent = d ? "Refaire" : "Installer";
   }
@@ -62,8 +62,8 @@
   async function synchroniser() {
     for (const a of al.prix) if (!a.id) { a.id = b64(crypto.getRandomValues(new Uint8Array(9))); a.date ??= Date.now(); garderAl(); }
     if (!d || d.perdu || envoi || Date.now() < attendre) return; const k = cleReglages();
-    // Le relais oublie au bout de 12 h : tant que GitHub n'a pas répondu, on renvoie.
-    if (k === d.envoye && (d.active || Date.now() - d.quand < 6 * 36e5)) return;
+    // Le relais oublie au bout de 12 h, et rien ne dit que GitHub a eu le temps de lire : on renvoie.
+    if (k === d.envoye && Date.now() - d.quand < 6 * 36e5) return;
     envoi = true; try { await envoyerReglages(reglages()); if (d) { d.envoye = k; d.quand = Date.now(); garderD(); } erreurD(); } catch (e) { attendre = Date.now() + 60000; if (e.message === "trop long") erreurD("Votre liste est trop longue pour la surveillance à distance."); else erreurD("Vos réglages n'ont pas pu être envoyés à GitHub. Nouvel essai dans une minute."); }
     envoi = false; if ($("alertesDlg").open) afficherD();
   }
@@ -75,7 +75,7 @@
     const recues = []; for (const k of cles) { try { recues.push(await (await c.match(k)).json()); } catch {} await c.delete(k); }
     recues.sort((a, b) => b.date - a.date); const finies = new Set(recues.map(r => r.id).filter(Boolean));
     al.prix = al.prix.filter(a => !finies.has(a.id)); al.historique = [...recues, ...al.historique].sort((a, b) => b.date - a.date).slice(0, 20); garderAl(); afficherAl(); $("cloche").classList.add("neuf");
-    if (d && !d.active) { d.active = true; garderD(); } afficherD();
+    if (d && !d.active) { d.active = true; d.envoye = null; garderD(); synchroniser(); } afficherD();
   }
   async function verifierAbonnement() {
     if (!d || d.perdu) return; const a = await (await navigator.serviceWorker.ready).pushManager.getSubscription();

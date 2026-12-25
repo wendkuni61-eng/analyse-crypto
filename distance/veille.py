@@ -227,7 +227,9 @@ def passer(code, etat, source, maintenant, envoyer=envoyer):
             return "Le téléphone n'a pas pu être joint."
         etat["abonne"] = code["abonnement"]["endpoint"]
     etat["reglages"] = reglages = lire_reglages(code, etat.get("reglages"))
-    if not reglages or reglages.get("arret"):
+    if not reglages:
+        return "Réglages pas encore reçus : ouvrir l'application sur le téléphone."
+    if reglages.get("arret"):
         return "Rien à surveiller."
     messages, rates = verifier_prix(source, reglages, etat, maintenant)
     attendues, r = verifier_attentes(source, preuves, reglages, etat, maintenant)
