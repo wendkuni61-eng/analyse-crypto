@@ -153,7 +153,9 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 #strategies span{display:block;border:1px solid var(--trait);background:var(--relief);border-radius:7px;padding:6px 9px;font-weight:600}#strategies small{display:block;font-size:12px;font-weight:400;color:var(--ink2)}#strategies small.up{color:var(--hausse-txt)}#strategies small.down{color:var(--baisse-txt)}
 #strategies input:checked+span{border-color:var(--accent);background:#333d4a}#strategies input:focus-visible+span{outline:2px solid var(--accent)}#strategieTexte{margin:7px 0 0;font-size:13px;color:var(--ink2)}
 #criteres{list-style:none;margin:0;padding:0}#criteres li{display:flex;gap:8px;padding:3px 0}#criteres b{width:14px;flex:none}
-#autoChoix{flex-basis:100%!important;display:flex;flex-wrap:wrap;gap:6px 16px}#autoChoix label{display:flex;gap:6px;align-items:center;cursor:pointer}#autoChoix input{width:16px;height:16px;accent-color:var(--accent)}
+#triBloc{flex-basis:100%}#triLigne{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}#triLigne input{width:20px;height:20px;flex:none;accent-color:var(--accent)}#auto #triBloc p{margin-top:5px}#triBloc b{color:var(--ink)}
+#autoPartLigne{flex-basis:100%;display:block;font-size:14px}#autoPart{display:block;width:100%;max-width:420px;height:32px;margin:2px 0;accent-color:var(--accent);touch-action:pan-y}#autoPartLigne small{color:var(--ink2);font-size:12.5px}
+#autoChoix[hidden]{display:none!important}#autoChoix{flex-basis:100%!important;display:flex;flex-wrap:wrap;gap:6px 16px}#autoChoix label{display:flex;gap:6px;align-items:center;cursor:pointer}#autoChoix input{width:16px;height:16px;accent-color:var(--accent)}
 /* analyse complète */
 #analyserTout{width:100%;margin:8px 0 0;height:40px}@media (max-width:480px){#resume i span{display:none}#resume{padding:7px 10px!important}#acheterBas{padding:0 12px!important}}#analyserBas{height:auto;min-height:50px;padding:0 12px;border-radius:8px}#complet{border:1px solid var(--accent);border-radius:8px;padding:10px 12px;margin:10px 0 0}#complet p{margin:4px 0;font-size:13px}#cpAttendre{width:100%;margin:8px 0 4px}#cpZones{list-style:none;margin:8px 0;padding:0}#cpZones li{border-top:1px solid var(--trait);padding:8px 0;font-size:13px}#cpZones li>div{display:flex;justify-content:space-between;align-items:center;gap:8px}#cpZones b{font-size:14px}#cpZones small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}#cpZones button{height:32px;padding:0 12px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;font-weight:600}
 /* alertes */
@@ -271,7 +273,7 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
   <div id="demoCorps">
     <p class="note ko" id="demoErreur" role="alert" hidden></p>
     <div class="chiffres" id="demoChiffres"></div>
-    <div id="auto" class="horsPos"><div><b id="autoTitre"></b><p id="autoTexte"></p></div><button class="bouton" id="autoBouton"></button><div id="autoChoix" role="group" aria-label="Stratégies à tester"></div></div>
+    <div id="auto" class="horsPos"><div><b id="autoTitre"></b><p id="autoTexte"></p></div><button class="bouton" id="autoBouton"></button><label id="autoPartLigne"><span id="autoPartTexte"></span><input type="range" id="autoPart" min="1" max="10" step="1" aria-describedby="autoPartNote"><small id="autoPartNote"></small></label><div id="triBloc"><label id="triLigne"><input type="checkbox" id="autoTri"><span>Garder seulement les stratégies qui réussissent les tests</span></label><p id="triGardees"></p><p id="triEcartees"></p><p id="triNote"></p></div><div id="autoChoix" role="group" aria-label="Stratégies à tester"></div></div>
     <h2 class="avecBouton">Mes cryptos achetées <button class="bouton achat" id="acheterDemo"></button></h2><div class="defile" id="demoAchats"></div>
     <h2>Trades en cours</h2><div class="defile" id="demoCours"></div>
     <h2 class="horsPos">Résultat des stratégies</h2><div class="horsPos" id="demoBilan"></div>
@@ -406,7 +408,7 @@ const date = (t, h) => new Date(t).toLocaleString("fr-FR", h ? {day: "numeric", 
 /* ---- choix, gardés d'une fois à l'autre ---- */
 const CLE = "analyse-crypto";
 const PLATEFORMES = {binance: "Binance", bybit: "Bybit", okx: "OKX"};
-const etat = {plateforme: "binance", symbole: "BTCUSDT", mode: "spot", horizon: "moyen", strategie: "repli", auto: ["repli"], unite: "4h", capital: "1000", risque: "1", lignes: "oui", cles: "oui", grand: "non", vue: "graphique", ordre: "limite", levier: "3", mise: "", outils: ["ema"], quoi: "liste", ajouts: [], retraits: []};
+const etat = {plateforme: "binance", symbole: "BTCUSDT", mode: "spot", horizon: "moyen", strategie: "repli", auto: ["repli"], part: "5", tri: "oui", unite: "4h", capital: "1000", risque: "1", lignes: "oui", cles: "oui", grand: "non", vue: "graphique", ordre: "limite", levier: "3", mise: "", outils: ["ema"], quoi: "liste", ajouts: [], retraits: []};
 try { const s = JSON.parse(localStorage.getItem(CLE)); for (const k in etat) if (s && typeof s[k] === typeof etat[k]) etat[k] = s[k]; } catch {}
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch {} };
 const cocher = () => { for (const n of ["mode", "horizon", "unite", "ordre", "quoi"]) for (const r of document.getElementsByName(n)) r.checked = r.value === etat[n]; };
@@ -1279,9 +1281,9 @@ function afficherDemo() {
   $("demoErreur").hidden = !c.erreur; $("demoErreur").textContent = c.erreur || "";
   $("demoChiffres").replaceChildren(...[["Valeur du compte", argent(c.valeur)], ["Gain ou perte", `${argent(gain, true)} (${signe(pct, 2)} %)`, teinte(gain)], ["Argent disponible", argent(c.disponible)], ["Depuis le", date(c.debut)]].map(([n, v, k]) => { const d = el("div"); d.append(el("span", n), el("b", v, k)); return d; }));
   const a = c.auto; $("auto").classList.toggle("on", a.actif);
-  $("autoTitre").textContent = a.actif ? `Stratégie automatique en marche (${a.mode === "spot" ? "Spot" : "Futures"}, ${PLATEFORMES[a.plateforme]})` : "Stratégie automatique arrêtée";
-  $("autoTexte").textContent = a.actif ? `Elle surveille ${a.cryptos} cryptos avec ${nb(a.risque, a.risque % 1 ? 2 : 0)} % de risque et place seule les trades validés. Elle ne cherche de nouveaux trades que lorsque l'application est ouverte.`
-    : `Elle placera seule, avec l'argent fictif, tous les trades validés par les stratégies cochées, sur votre liste, en ${etat.mode === "spot" ? "Spot" : "Futures"} sur ${PLATEFORMES[etat.plateforme]}, avec ${etat.risque} % de risque.`;
+  afficherPart(); afficherTri(); $("autoTitre").textContent = a.actif ? `Stratégie automatique en marche (${a.mode === "spot" ? "Spot" : "Futures"}, ${PLATEFORMES[a.plateforme]})` : "Stratégie automatique arrêtée";
+  $("autoTexte").textContent = a.actif ? `Elle surveille ${a.cryptos} cryptos en utilisant ${nb(a.part, a.part % 1 ? 1 : 0)} % du capital par trade, et place seule les trades validés. Elle ne cherche de nouveaux trades que lorsque l'application est ouverte.`
+    : `Elle placera seule, avec l'argent fictif, tous les trades validés par ${etat.tri === "oui" ? "les stratégies retenues" : "les stratégies cochées"}, sur votre liste, en ${etat.mode === "spot" ? "Spot" : "Futures"} sur ${PLATEFORMES[etat.plateforme]}.`;
   afficherChoixAuto(a);
   $("autoBouton").textContent = a.actif ? "Arrêter" : "Démarrer"; $("autoBouton").classList.toggle("sobre", a.actif);
   tableauDemo($("demoCours"), ["Trade", "Entrée", "Prix actuel", "Stop", "Sortie visée", "Gain ou perte", ""], c.en_cours.map(t => {
@@ -1328,18 +1330,47 @@ function afficherChoixAuto(a) {
       const choix = [...$("autoChoix").querySelectorAll("input:checked")].map(x => x.value), en = compte.auto;
       if (!choix.length) { i.checked = true; signaler(new Error("Gardez au moins une stratégie.")); return; }
       etat.auto = choix; garder();
-      if (en.actif) try { await agir({action: "auto", actif: true, plateforme: en.plateforme, mode: en.mode, symboles: symboles(), risque: String(en.risque), strategies: choix}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
+      if (en.actif) try { await agir({action: "auto", actif: true, plateforme: en.plateforme, mode: en.mode, symboles: symboles(), risque: String(en.risque), part: String(en.part), tri: false, strategies: choix}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
     };
   }
   const choisies = a.actif ? a.strategies : etat.auto; for (const i of $("autoChoix").querySelectorAll("input")) i.checked = choisies.includes(i.value);
 }
+/* Tri des stratégies : celles qui réussissent les tests, et pourquoi les autres sont écartées. */
+function afficherTri() {
+  const a = compte && compte.auto; if (!a) return; const oui = a.actif ? a.tri : etat.tri === "oui", l = a.choix[a.actif ? a.mode : etat.mode];
+  $("autoTri").checked = oui; $("autoChoix").hidden = oui; for (const i of ["triGardees", "triEcartees", "triNote"]) $(i).hidden = !oui; if (!oui) return;
+  const parStrategie = (q, f) => Object.keys(STRATEGIES).map(s => [s, q.filter(x => x.strategie === s)]).filter(x => x[1].length).map(([s, x]) => `${STRATEGIES[s]} (${x.map(f).join(", ")})`).join(" · "), gardees = l.filter(x => x.ok);
+  $("triGardees").replaceChildren(el("b", "Utilisées : "), gardees.length ? parStrategie(gardees, x => `${HOR[x.horizon].toLowerCase()} terme`) : "aucune, l'automatique attend."); 
+  const raisons = {}; for (const x of l) if (!x.ok) (raisons[x.raison] ??= []).push(x);
+  $("triEcartees").replaceChildren(el("b", "Écartées : "), Object.entries(raisons).map(([r, x]) => `${r} : ${parStrategie(x, y => HOR[y.horizon].toLowerCase())}`).join(". ") + ".");
+  $("triNote").textContent = "Ce sont les meilleures dans les tests passés, mais aucune n'a prouvé qu'elle gagnera. Une stratégie qui perd après 100 trades démo terminés est écartée toute seule.";
+}
+$("autoTri").onchange = async () => {
+  const en = compte.auto, oui = $("autoTri").checked; etat.tri = oui ? "oui" : "non"; garder();
+  if (en.actif) try { await agir({action: "auto", actif: true, plateforme: en.plateforme, mode: en.mode, symboles: symboles(), risque: String(en.risque), part: String(en.part), tri: oui, strategies: en.strategies}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
+  afficherDemo();
+};
+/* Part du capital utilisée par chaque trade automatique. */
+let partTenue = false;
+function afficherPart() {
+  const a = compte && compte.auto; if (!a) return; const i = $("autoPart"); if (!partTenue) i.value = a.actif ? a.part : etat.part;
+  const v = +i.value, f = (a.actif ? a.mode : etat.mode) === "futures";
+  $("autoPartTexte").textContent = `${f ? "Mise" : "Montant"} par trade : ${v} % du capital, soit ${argent(f ? compte.solde * v / 100 : Math.max(10, compte.solde * v / 100))}`;
+  $("autoPartNote").textContent = (f ? "En Futures, cette mise est multipliée par un levier prudent (10 au maximum), donc la perte aussi. Elle ne peut pas dépasser la mise. " : "") + `Jusqu'à ${Math.floor(100 / v)} trades en même temps. S'applique aux prochains trades.`;
+}
+$("autoPart").oninput = () => { partTenue = true; afficherPart(); };
+$("autoPart").onchange = async () => {
+  const en = compte.auto; etat.part = $("autoPart").value; garder();
+  if (en.actif) try { await agir({action: "auto", actif: true, plateforme: en.plateforme, mode: en.mode, symboles: symboles(), risque: String(en.risque), part: etat.part, tri: en.tri, strategies: en.strategies}); } catch (e) { signaler(e); }
+  partTenue = false; afficherPart();
+};
 /* « Mes positions » montre la même page, réduite à ce qui est en cours. */
 function ouvrirDemo(positions = false) { if (!$("scan").hidden) fermerScan(); montrer(positions ? "positions" : "demo"); $("demo").classList.toggle("positions", positions); $("demoTitre").textContent = positions ? "Mes positions" : "Compte démo"; $("demoCorps").scrollTop = 0; annulerRemise(); $("ouvrirPos").setAttribute("aria-expanded", positions); $("demo").hidden = false; $("centre").hidden = true; $("ouvrirDemo").setAttribute("aria-expanded", !positions); if (compte) afficherDemo(); suivreDemo(); }
 function fermerDemo() { if ($("demo").hidden) return; $("demo").hidden = true; $("centre").hidden = false; for (const b of ["ouvrirDemo", "ouvrirPos"]) $(b).setAttribute("aria-expanded", false); annulerRemise(); dessiner(); }
 for (const [b, pos] of [["ouvrirDemo", false], ["ouvrirPos", true]]) $(b).onclick = () => $("demo").hidden || $("demo").classList.contains("positions") !== pos ? ouvrirDemo(pos) : (fermerDemo(), montrer("graphique")); $("fermerDemo").onclick = fermerDemo;
 $("autoBouton").onclick = async () => {
   const b = $("autoBouton"), a = compte && compte.auto; if (!a) return; b.disabled = true;
-  try { await agir({action: "auto", actif: !a.actif, plateforme: a.actif ? a.plateforme : etat.plateforme, mode: a.actif ? a.mode : etat.mode, symboles: symboles(), risque: etat.risque, strategies: a.actif ? a.strategies : etat.auto}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
+  try { await agir({action: "auto", actif: !a.actif, plateforme: a.actif ? a.plateforme : etat.plateforme, mode: a.actif ? a.mode : etat.mode, symboles: symboles(), risque: etat.risque, part: a.actif ? String(a.part) : etat.part, tri: a.actif ? a.tri : etat.tri === "oui", strategies: a.actif ? a.strategies : etat.auto}); setTimeout(suivreDemo, 2500); } catch (e) { signaler(e); }
   b.disabled = false;
 };
 /* ---- acheter une crypto du montant voulu, avec l'argent fictif ---- */

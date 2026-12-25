@@ -139,6 +139,9 @@ class Web(unittest.TestCase):
         self.assertEqual(self.demo(False, action="reinitialiser", capital="500")[0], 403)
         for d in ({"action": "x"}, {"action": "reinitialiser", "capital": "-5"},
                   {"action": "auto", "actif": True, "mode": "spot", "risque": "50", "symboles": ["BTC"]},
+                  {"action": "auto", "actif": True, "mode": "x", "risque": "1", "tri": True, "symboles": ["BTC"]},
+                  {"action": "auto", "actif": True, "mode": "spot", "risque": "1", "part": "11", "symboles": ["BTC"]},
+                  {"action": "auto", "actif": True, "mode": "spot", "risque": "1", "part": "0,5", "symboles": ["BTC"]},
                   {"action": "ordre", "risque": "1", "symbole": "BTC", "mode": "spot",
                    "horizon": "moyen", "sens": -1}, {"action": "fermer", "id": 999}):
             self.assertEqual(self.demo(**d)[0], 400, d)

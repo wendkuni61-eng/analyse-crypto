@@ -12,6 +12,7 @@ import math
 import re
 import zlib
 
+from .demo import PART_DEFAUT, PART_MAXIMUM, PART_MINIMUM
 from .strategies import STRATEGIES
 
 MARQUE, TAILLE_MAXIMUM = "#compte=", 20_000_000
@@ -84,6 +85,9 @@ def deballer(texte):
                 _exiger(x["plateforme"] in ("binance", "okx", "bybit"))
                 _exiger(re.fullmatch(r"\w{2,30}", x["symbole"]) and x["id"] <= etat["numero"])
                 _exiger(x.get("strategie", "repli") in STRATEGIES)
+        part = etat["auto"].setdefault("part", PART_DEFAUT)  # absente avant la 1.31
+        _exiger(isinstance(part, (int, float)) and PART_MINIMUM <= part <= PART_MAXIMUM)
+        _exiger(isinstance(etat["auto"].setdefault("tri", True), bool))
         etat["auto"]["actif"] = False
         return etat
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError, zlib.error,

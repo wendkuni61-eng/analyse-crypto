@@ -7,10 +7,22 @@ from pathlib import Path
 from .moteur import HORIZONS, analyser, preparer
 
 RACINE = Path(__file__).resolve().parent.parent
+PREUVES = RACINE / "resultats_strategies.json"
 
 
 def lire_config():
     return json.loads((RACINE / "config.json").read_text(encoding="utf-8"))
+
+
+def charger_preuves():
+    """Résultats mesurés sur l'historique, par (stratégie, horizon, mode)."""
+    try:
+        d = json.loads(PREUVES.read_text(encoding="utf-8"))
+        return {(e["strategie"], e["horizon"], e["mode"]): {
+            **{k: e[k] for k in ("trades", "gagnants_pct", "r_moyen", "ic95", "ic_strict", "moities")},
+            "cryptos": len(d["cryptos"])} for e in d["ensembles"] if e["trades"]}
+    except (OSError, ValueError, KeyError):
+        return {}
 
 
 def dossier_donnees():

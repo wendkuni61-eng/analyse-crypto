@@ -18,10 +18,12 @@ from .bourses import source_de
 from .donnees import DUREES, HEURE, MINUTE, ErreurDonnees, normaliser_symbole
 from .indicateurs import Bougie
 from .moteur import HORIZONS, dimensionner
-from .service import analyser_strategies, lire_config
+from .service import analyser_strategies, charger_preuves, lire_config
 from .strategies import STRATEGIES
+from .tri import retenues, trier
 
 BOUGIES_VALIDITE = 10  # durée de vie d'un ordre manuel, en bougies d'entrée
+PART_MINIMUM, PART_DEFAUT, PART_MAXIMUM = 1, 5, 10  # % du capital par trade automatique
 TAILLE_MINIMUM = 10  # dollars
 LEVIER_MAXIMUM = 50
 JOUR = 24 * HEURE
@@ -57,13 +59,15 @@ class Demo:
         self.source, self.fichier, self.horloge = source, fichier, horloge
         self.verrou = threading.RLock()
         self.passage = threading.Lock()  # un seul passage à la fois
-        self.erreur, self.arrete = None, False
+        self.erreur, self.arrete, self.preuves = None, False, charger_preuves()
         self.etat = self._neuf(1000)
         if fichier.exists():
             try:
                 self.etat = json.loads(fichier.read_text(encoding="utf-8"))
                 # Avant la version 1.14, il n'y avait qu'une stratégie.
                 self.etat["auto"].setdefault("strategies", ["repli"])
+                self.etat["auto"].setdefault("part", PART_DEFAUT)  # avant la 1.31
+                self.etat["auto"].setdefault("tri", True)
                 self.etat.setdefault("achats", [])  # avant la 1.23
                 for a in self.etat["achats"]:  # avant les versions 1.24 et 1.25
                     for cle in ("stop", "vente", "sl", "tp", "motif"):
@@ -77,7 +81,7 @@ class Demo:
 
     def _neuf(self, capital):
         return {"capital_initial": capital, "debut": self.horloge(), "numero": 0, "trades": [], "achats": [],
-                "auto": {"actif": False, "mode": "spot", "symboles": [], "risque": 1.0, "strategies": ["repli"],
+                "auto": {"actif": False, "mode": "spot", "symboles": [], "risque": 1.0, "part": PART_DEFAUT, "tri": True, "strategies": ["repli"],
                          "plateforme": "binance", "scans": {}}}
 
     def arreter(self):
@@ -110,17 +114,31 @@ class Demo:
                      == (symbole, mode, horizon, strategie)), None)
 
     def _creer(self, symbole, mode, horizon, sens, plan, risque, valide, origine, expire,
-               levier=None, mise=None, strategie="repli", plateforme="binance"):
-        """Sans `levier`, le levier prudent du moteur. Sans `mise`, la taille suit le risque."""
+               levier=None, mise=None, strategie="repli", plateforme="binance", pourcent=None):
+        """Sans `levier`, le levier prudent du moteur. Sans `mise`, la taille suit le risque.
+
+        `pourcent` : part du capital engagée (la mise en futures), quel que soit le risque.
+        """
         config = {**lire_config(), "capital": self.solde(), "risque_pct": risque}
         if config["capital"] <= 0:
             raise ValueError("Le compte démo est vide. Réinitialisez-le.")
         mesure = dimensionner(plan["entree_reference"], plan["stop"], mode, config)
         entree, stop, liquidation = plan["entree_reference"], plan["stop"], None
+        if pourcent:
+            # Un trade trop petit est relevé au minimum, sans jamais dépasser la part maximale.
+            levier_max = mesure["levier_max"]
+            marge = max(config["capital"] * pourcent / 100, TAILLE_MINIMUM / levier_max)
+            taille = marge * levier_max
+            if marge > config["capital"] * PART_MAXIMUM / 100 + 1e-9:
+                raise ValueError("Capital trop petit pour un trade automatique : il faut au moins 100 $.")
+            if self._disponible() < config["capital"] * PART_MINIMUM / 100:
+                raise ValueError("Plus assez d'argent disponible sur le compte démo.")
+            mesure.update(perte_au_stop=taille * mesure["perte_au_stop"] / mesure["taille"],
+                          taille=taille, marge=marge)
         if mode == "futures":
             mesure["levier_max"] = levier = levier or mesure["levier_max"]
             unitaire = mesure["perte_au_stop"] / mesure["taille"]  # par dollar de position
-            taille = (mise * levier if mise else
+            taille = (mise * levier if mise else mesure["taille"] if pourcent else
                       min(config["capital"] * risque / 100 / unitaire, config["capital"] * levier))
             mesure.update(taille=taille, marge=taille / levier, perte_au_stop=taille * unitaire)
             liquidation = prix_liquidation(entree, sens, levier, config)
@@ -431,10 +449,22 @@ class Demo:
         if panne:
             raise panne
 
+    def _fermes(self):
+        """Trades démo terminés qui jugent une stratégie, avec leur résultat en fois le risque."""
+        return [{**t, "r": t["position"]["gain"] / t["position"]["perte_prevue"]}
+                for t in self.etat["trades"]
+                if t["statut"] == "ferme" and t["valide"] and not t.get("liquide_avant_stop")]
+
+    def _choix(self, auto):
+        """Couples (stratégie, horizon) suivis par l'automatique."""
+        if auto["tri"]:
+            return retenues(self.preuves, auto["mode"], self._fermes())
+        return {(s, h) for s in auto["strategies"] for h in HORIZONS}
+
     def regler_auto(self, actif, mode, symboles, risque, strategies=("repli",),
-                    plateforme="binance"):
+                    plateforme="binance", part=None, tri=None):
         if mode not in ("spot", "futures") or not 0 < len(symboles) <= SUIVI_MAXIMUM \
-                or (actif and not strategies):
+                or (actif and not strategies) or not PART_MINIMUM <= (part or PART_DEFAUT) <= PART_MAXIMUM:
             raise ValueError("Demande invalide.")
         source_de(self.source, plateforme)
         symboles = [normaliser_symbole(s) for s in symboles]
@@ -445,10 +475,14 @@ class Demo:
                 auto["scans"] = {}  # premier passage tout de suite
             auto.update(actif=bool(actif), mode=mode, plateforme=plateforme, symboles=symboles, risque=risque,
                         strategies=[s for s in STRATEGIES if s in strategies])
+            auto["part"] = part or auto["part"]
+            if tri is not None and tri != auto["tri"]:
+                auto.update(tri=tri, scans={})
+            choix = self._choix(auto)
             for t in self.etat["trades"]:
-                if not actif or t["strategie"] not in strategies:
-                    if t["statut"] == "attente" and t["origine"] == "auto":
-                        self._terminer(t, "annule", "stratégie arrêtée", self.horloge())
+                if (not actif or (t["strategie"], t["horizon"]) not in choix) \
+                        and t["statut"] == "attente" and t["origine"] == "auto":
+                    self._terminer(t, "annule", "stratégie arrêtée", self.horloge())
             self._enregistrer()
 
     def reinitialiser(self, capital):
@@ -560,10 +594,15 @@ class Demo:
         """À chaque clôture de bougie, place les trades validés, comme dans le test."""
         with self.verrou:
             auto = copy.deepcopy(self.etat["auto"])
+            choix = self._choix(auto) if auto["actif"] else ()
         if not auto["actif"]:
             return
+        if not choix:
+            self.erreur = "Aucune stratégie ne réussit les tests : l'automatique attend."
+            return
+        strategies = tuple(s for s in STRATEGIES if any(s == x for x, _ in choix))
         maintenant = self.horloge()
-        a_faire = [h for h in HORIZONS if auto["scans"].get(h, 0)
+        a_faire = [h for h in HORIZONS if any(h == x for _, x in choix) and auto["scans"].get(h, 0)
                    < debut_bougie(maintenant, DUREES[HORIZONS[h][1]])]
         if not a_faire:
             return
@@ -573,7 +612,7 @@ class Demo:
             try:
                 return analyser_strategies(source_de(self.source, auto["plateforme"]), symbole,
                                            auto["mode"], lire_config(), tuple(a_faire),
-                                           tuple(auto["strategies"]))[1]
+                                           strategies)[1]
             except ErreurDonnees as e:
                 return e
         with ThreadPoolExecutor(4) as pool:
@@ -585,16 +624,17 @@ class Demo:
             reussis += 1
             with self.verrou:
                 if not self.etat["auto"]["actif"] or any(
-                        self.etat["auto"][k] != auto[k] for k in ("mode", "strategies", "plateforme")):
+                        self.etat["auto"][k] != auto[k] for k in ("mode", "strategies", "plateforme", "tri")):
                     return
                 for (st, h), a in analyses.items():
-                    if isinstance(a, str) or not a["plan"] or self._actif(symbole, auto["mode"], h, st):
+                    if (st, h) not in choix or isinstance(a, str) or not a["plan"] or self._actif(symbole, auto["mode"], h, st):
                         continue
                     duree = DUREES[HORIZONS[h][1]]
                     try:
                         self._creer(symbole, auto["mode"], h, 1 if "long" in a["decision"] else -1,
                                     a["plan"], auto["risque"], True, "auto",
-                                    debut_bougie(maintenant, duree) + duree, strategie=st, plateforme=auto["plateforme"])
+                                    debut_bougie(maintenant, duree) + duree, strategie=st, plateforme=auto["plateforme"],
+                                    pourcent=self.etat["auto"]["part"])
                     except ValueError as e:  # plus d'argent disponible
                         self.erreur = str(e)
         if not reussis and derniere:
@@ -633,6 +673,7 @@ class Demo:
     def resume(self):
         with self.verrou:
             etat, solde, disponible = copy.deepcopy(self.etat), self.solde(), self._disponible()
+            juges = self._fermes()
         ouverts = {(t["plateforme"], t["mode"], t["symbole"]) for t in etat["trades"]
                    if t["statut"] in ("attente", "ouvert")}
         ouverts |= {(a["plateforme"], "spot", a["symbole"]) for a in etat["achats"]
@@ -696,9 +737,10 @@ class Demo:
         nettoyer = lambda ts: [{k: v for k, v in t.items() if k not in retirer} for t in ts]
         return {
             "capital_initial": etat["capital_initial"], "debut": etat["debut"],
-            "valeur": solde + latent, "disponible": max(0, disponible),
-            "auto": {k: etat["auto"][k] for k in ("actif", "mode", "risque", "strategies")}
-                    | {"cryptos": len(etat["auto"]["symboles"])},
+            "valeur": solde + latent, "solde": solde, "disponible": max(0, disponible),
+            "auto": {k: etat["auto"][k] for k in ("actif", "mode", "plateforme", "risque", "part", "tri", "strategies")}
+                    | {"cryptos": len(etat["auto"]["symboles"]),
+                       "choix": {m: trier(self.preuves, m, juges) for m in ("spot", "futures")}},
             "erreur": self.erreur, "courbe": courbe,
             "en_cours": nettoyer(t for t in etat["trades"] if t["statut"] in ("attente", "ouvert")),
             "achats": [a for a in etat["achats"] if a["statut"] in ("attente", "detenu")],

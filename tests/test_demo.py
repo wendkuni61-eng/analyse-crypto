@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from analyse_crypto.backtest import Position
+from analyse_crypto.strategies import STRATEGIES
 from analyse_crypto.demo import Demo, plan_au_marche
 from analyse_crypto.donnees import DUREES, HEURE, MINUTE, ErreurDonnees, Simulation
 from analyse_crypto.indicateurs import Bougie
@@ -236,6 +237,60 @@ class CompteDemo(unittest.TestCase):
         self.assertEqual(len(d.etat["trades"]), n)
         d.regler_auto(False, "futures", ["BTC"], 1)
         self.assertTrue(all(t["statut"] == "annule" for t in d.etat["trades"]))
+
+    def test_part_du_capital(self):
+        """En automatique, chaque trade engage la part choisie, quelle que soit la distance du stop."""
+        d = Demo(None, self.fichier)
+
+        def creer(symbole, mode, pourcent, plan=PLAN):
+            return d._creer(symbole, mode, "court", 1, plan, 1, True, "auto", DEBUT + HEURE, pourcent=pourcent)
+        large, serre = creer("A", "spot", 5), creer("B", "spot", 10, {**PLAN, "stop": 99.9})
+        self.assertAlmostEqual(large["marge"], 50)
+        self.assertAlmostEqual(large["taille"], 50)
+        self.assertAlmostEqual(serre["marge"], 100)
+        # Perte au stop de 5 % (prix 100, stop 95) plus les frais, sur 50 $ engagés.
+        if PLAN["stop"] == 95 and PLAN["entree_reference"] == 100:
+            self.assertAlmostEqual(large["perte_au_stop"], 50 * (.05 + .001 * 1.95))
+        f = creer("C", "futures", 2)
+        self.assertAlmostEqual(f["marge"], 20)
+        self.assertAlmostEqual(f["taille"], 20 * f["levier"])
+        self.assertLess(f["perte_au_stop"], f["marge"])
+        self.assertFalse(f["liquide_avant_stop"])
+
+    def test_part_petit_compte(self):
+        d = Demo(None, self.fichier)
+        creer = lambda s, p: d._creer(s, "spot", "court", 1, PLAN, 1, True, "auto", DEBUT + HEURE, pourcent=p)
+        d.etat["capital_initial"] = 990
+        self.assertAlmostEqual(creer("A", 1)["marge"], 10)  # 9,90 $ relevé au minimum de 10 $
+        d.etat["capital_initial"] = 90
+        with self.assertRaisesRegex(ValueError, "trop petit"):
+            creer("B", 10)
+
+    def test_part_argent_epuise(self):
+        """Dix trades à 10 %, puis plus rien : jamais plus que l'argent du compte."""
+        d = Demo(None, self.fichier)
+        for i in range(10):
+            d._creer(f"S{i}", "spot", "court", 1, PLAN, 1, True, "auto", DEBUT + HEURE, pourcent=10)
+        self.assertAlmostEqual(d._disponible(), 0)
+        with self.assertRaisesRegex(ValueError, "disponible"):
+            d._creer("X", "spot", "court", 1, PLAN, 1, True, "auto", DEBUT + HEURE, pourcent=1)
+
+    def test_part_reglee_et_gardee(self):
+        d = Demo(Simulation(), self.fichier)
+        d.regler_auto(True, "futures", ["BTC", "ETH", "SOL", "LINK", "DOGE"], 1, tuple(STRATEGIES), part=3)
+        d.passer()
+        self.assertGreater(len(d.etat["trades"]), 0)
+        for t in d.etat["trades"]:
+            self.assertAlmostEqual(t["marge"], 30)
+        d.regler_auto(True, "futures", ["BTC"], 1)  # sans `part` : le réglage reste
+        self.assertEqual(Demo(None, self.fichier).etat["auto"]["part"], 3)
+        for faux in (0.5, 11, -1):
+            with self.assertRaises(ValueError):
+                d.regler_auto(True, "spot", ["BTC"], 1, part=faux)
+        etat = json.loads(self.fichier.read_text())
+        del etat["auto"]["part"]
+        self.fichier.write_text(json.dumps(etat))
+        self.assertEqual(Demo(None, self.fichier).etat["auto"]["part"], 5)  # ancien compte
 
     def test_coupure_reseau(self):
         class Panne(Simulation):

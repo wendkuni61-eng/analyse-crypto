@@ -23,24 +23,12 @@ from .cryptos import NOMS_AFFICHES
 from .donnees import DUREES, Binance, ErreurDonnees, Simulation, normaliser_symbole
 from .demo import LEVIER_MAXIMUM, SUIVI_MAXIMUM, TAILLE_MINIMUM, Demo
 from .moteur import HORIZONS
-from .service import RACINE, analyser_strategies, dossier_donnees, lire_config
+from .service import RACINE, analyser_strategies, charger_preuves, dossier_donnees, lire_config
 from .strategies import STRATEGIES
 from .zones import nouveautes, zones
 
 PAGE = Path(__file__).resolve().parent / "page.html"
 ICONE = PAGE.with_name("icone.svg")
-PREUVES = RACINE / "resultats_strategies.json"
-
-
-def charger_preuves():
-    """Résultats mesurés sur l'historique, par (stratégie, horizon, mode)."""
-    try:
-        d = json.loads(PREUVES.read_text(encoding="utf-8"))
-        return {(e["strategie"], e["horizon"], e["mode"]): {
-            **{k: e[k] for k in ("trades", "gagnants_pct", "r_moyen", "ic95", "ic_strict", "moities")},
-            "cryptos": len(d["cryptos"])} for e in d["ensembles"] if e["trades"]}
-    except (OSError, ValueError, KeyError):
-        return {}
 
 
 def lire_strategies(parametres):
@@ -278,7 +266,9 @@ def agir_demo(demo, d):
                 raise ValueError("Stratégie inconnue.")
             demo.regler_auto(d.get("actif") is True, d.get("mode"), [str(s) for s in symboles],
                              risque, [str(s) for s in strategies],
-                             d.get("plateforme") or "binance")
+                             d.get("plateforme") or "binance",
+                             lire_nombre(str(d["part"]), "Part du capital (%)", 1, 10) if d.get("part") else None,
+                             d["tri"] is True if "tri" in d else None)
             demo.relancer()
     else:
         raise ValueError("Action inconnue.")
