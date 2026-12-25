@@ -47,14 +47,15 @@ def telecharger(symbole, intervalle, debut):
     return [Bougie(*x) for x in lignes]
 
 
-# Sécurisation : quand le gain atteint `SEUIL_GAIN` fois le risque pris, le stop passe du côté du
-# gain et garde au moins `PART_GARDEE` du meilleur gain atteint.
-SEUIL_GAIN, PART_GARDEE = 1, 0.3
+# Sécurisation : dès que le prix a gagné `SEUIL_GAIN` (ou le risque pris, s'il est plus petit), le
+# stop passe du côté du gain et garde au moins `PART_GARDEE` du meilleur gain atteint.
+# L'automatique attend un peu plus (`SEUIL_AUTO`) : à +2 %, elle ne gagnait presque plus rien dans les tests.
+SEUIL_GAIN, SEUIL_AUTO, PART_GARDEE = 0.02, 0.03, 0.3
 
 
-def stop_securise(sens, entree, pic, risque, frais, glissement):
-    """Nouveau stop, ou None si le meilleur gain `pic` ne suffit pas encore."""
-    if pic < SEUIL_GAIN * risque:
+def stop_securise(sens, entree, pic, risque, frais, glissement, seuil=SEUIL_GAIN):
+    """Nouveau stop, ou None si le meilleur gain `pic` ne suffit pas. `risque` None : inconnu."""
+    if pic < min(seuil * entree, risque or seuil * entree):
         return None
     zero = entree * (1 + sens * frais) / ((1 - sens * frais) * (1 - sens * glissement))
     stop = sens * max(sens * zero, sens * entree + PART_GARDEE * pic)
@@ -62,7 +63,9 @@ def stop_securise(sens, entree, pic, risque, frais, glissement):
 
 
 class Position:
-    pic, protege = 0.0, False  # meilleur gain atteint ; stop déjà remonté
+    # `prudent` : avec de longues bougies, on suppose que le prix a touché le niveau protégé après
+    # l'avoir dépassé de justesse. Le compte démo suit la minute et n'en a pas besoin.
+    seuil, prudent, pic, protege, repris = SEUIL_AUTO, False, 0.0, False, False  # meilleur gain ; stop remonté ; vendu en redescendant
 
     def __init__(self, plan, bougie, sens, frais, glissement, capital, proteger=False):
         self.proteger = proteger
@@ -97,11 +100,30 @@ class Position:
             self._sortir(cible, self.part if self.objectifs else self.reste)
         # Bougie d'entrée ignorée : son meilleur prix peut dater d'avant l'entrée.
         if self.proteger and not entree and self.objectifs:
-            self.pic = max(self.pic, s * ((b.haut if s == 1 else b.bas) - self.entree))
-            stop = stop_securise(s, self.entree, self.pic, self.perte_prevue, self.frais, self.glissement)
-            if stop is not None and s * (stop - self.stop) > 0:
-                self.stop, self.protege = stop, True  # vaut dès la bougie suivante
+            avant, self.pic = self.pic, max(self.pic, s * ((b.haut if s == 1 else b.bas) - self.entree))
+            if self.prudent and self._reprise(avant, s * ((b.bas if s == 1 else b.haut))):
+                return True
+            stop = stop_securise(s, self.entree, self.pic, self.perte_prevue, self.frais, self.glissement, self.seuil)
+            # Un stop ne se place que si le prix est passé de l'autre côté : jamais de vente à un prix perdu.
+            if stop is not None and s * (stop - self.stop) > 0 \
+                    and s * ((b.haut if s == 1 else b.bas) - stop) > 0:
+                self.stop, self.protege = stop, True
+                if s * (b.cloture - stop) <= 0:  # la clôture vient après le plus haut : stop retraversé
+                    self._sortir(stop * (1 - s * self.glissement), self.reste)
+                    self.objectifs, self.repris = [], True
         return not self.objectifs
+
+    def _reprise(self, avant, extreme):
+        """Pire déroulement d'une bougie qui relève le stop : vendu au premier niveau protégé."""
+        s, seuil = self.sens, min(self.seuil * self.entree, self.perte_prevue)
+        niveau = lambda pic: stop_securise(s, self.entree, pic, self.perte_prevue, self.frais, self.glissement, self.seuil)
+        haut, bas = niveau(self.pic), niveau(max(avant, seuil))
+        if haut is None or bas is None or extreme > s * haut or self.pic <= avant:
+            return False
+        self.stop, self.protege, self.repris = s * max(s * self.stop, s * bas), True, True
+        self._sortir(self.stop * (1 - s * self.glissement), self.reste)
+        self.objectifs = []
+        return True
 
     def bilan(self, fin):
         return {"debut": self.debut, "fin": fin, "sens": self.sens,
@@ -124,6 +146,7 @@ def rejouer_tout(grande, petite, duree_grande, duree_petite, variantes, config):
                     and sens * (b.ouverture - plan["stop"]) > 0:
                 e["position"] = Position(plan, b, sens, config["frais_pct"][mode] / 100, glissement,
                                          config["capital"], config.get("proteger", False))
+                e["position"].prudent = True
                 ferme = e["position"].suivre(b, entree=True)
             if ferme:
                 e["trades"].append(e["position"].bilan(cloture))

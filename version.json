@@ -1,9 +1,9 @@
 {
-  "version": "1.33.0",
-  "fichier": "analyse-crypto-1.33.0.zip",
-  "sha256": "24183c0f3a840316a7665d8efd3ac2c98b0187ecb9385ce96dd51414c7c5f6ca",
+  "version": "1.34.0",
+  "fichier": "analyse-crypto-1.34.0.zip",
+  "sha256": "ac89a4c96fe7e078e30b9536566f6a1172cd3bbcfba10fe26ba68c4bd3abac39",
   "notes": [
-    "Le PC et le téléphone restent synchronisés : un seul carré à scanner, puis achats, ventes et réglages démo passent tout seuls d'un appareil à l'autre.",
-    "Pour commencer : « Mes positions », puis « Relier le téléphone »."
+    "Sécuriser les gains : la protection démarre dès +2 % (avant : parfois +8 %), et protège aussi les cryptos achetées sans stop loss.",
+    "Stratégie automatique : protection dès +3 %, et seules les stratégies encore gagnantes avec cette protection sont gardées."
   ]
 }

@@ -479,7 +479,10 @@ class Achats(unittest.TestCase):
         return d, d.etat["achats"][0]
 
     def test_stop_loss(self):
-        d, a = self.suite(95, 110, (100, 104, 96, 97), (97, 97, 94, 96))
+        _, a = self.suite(95, 110, (100, 104, 96, 97))  # monte puis retombe dans la même minute
+        self.assertEqual(a["motif"], "gain sécurisé")
+        self.assertGreater(a["gain"], 0)
+        d, a = self.suite(95, 110, (100, 101, 96, 97), (97, 97, 94, 96))
         self.assertEqual((a["statut"], a["motif"]), ("vendu", "stop loss touché"))
         self.assertAlmostEqual(a["prix_vente"], 95 * .9998)
         self.assertAlmostEqual(d.resume()["valeur"], 900 + a["quantite"] * 95 * .9998 * .999)
@@ -497,10 +500,54 @@ class Achats(unittest.TestCase):
         self.assertEqual(a["statut"], "detenu")
         self.assertAlmostEqual(a["vente"]["sl"], a["prix_achat"] + .3 * (140 - a["prix_achat"]))
         # Gain trop petit : rien ne bouge. Sans stop loss : pas de protection.
-        _, a = self.suite(95, None, (100, 104, 100, 104))
+        _, a = self.suite(95, None, (100, 101.9, 100, 101))
         self.assertEqual(a["vente"]["sl"], 95)
-        _, a = self.suite(None, 120, monte, chute)
-        self.assertEqual(a["statut"], "detenu")
+        # Sans stop loss, sans rien, ou avec un stop loss lointain : protégé dès +2 %.
+        for sl, tp in ((None, 120), (None, None), (50, None)):
+            _, a = self.suite(sl, tp, (100, 102.5, 100, 102.4), chute)
+            self.assertEqual(a["motif"], "gain sécurisé", (sl, tp))
+            self.assertGreater(a["gain"], 0)
+        # Achat d'avant la mise à jour, sans aucun suivi : protégé lui aussi.
+        plat = (100, 100, 100, 100)
+        self.fichier.unlink()
+        m, d = self.neuf([plat, plat, plat, plat, (100, 103, 100, 103), chute])
+        d.acheter("BTC", 100)
+        d.etat["achats"][0]["vente"] = None
+        self.aller(m, d, 3)
+        self.aller(m, d, 6)
+        self.assertGreater(d.etat["achats"][0]["gain"], 0)
+
+    def test_position_en_gain_ne_finit_pas_en_perte(self):
+        """Prix au hasard, sans saut entre deux minutes : dès +2 %, le résultat est toujours positif."""
+        import random
+        alea, vus = random.Random(7), 0
+        for _ in range(150):
+            p, bougies = 100, []
+            for _ in range(60):
+                chemin = [p]
+                for _ in range(4):
+                    chemin.append(chemin[-1] * (1 + alea.gauss(0, .006)))
+                bougies.append((p, max(chemin), min(chemin), chemin[-1]))
+                p = chemin[-1]
+            _, a = self.suite(alea.choice([None, 90, 97]), None, *bougies)
+            if a["vente"] and a["vente"].get("securise"):
+                vus += 1
+                self.assertGreater(a["vente"]["sl"], a["prix_achat"])
+                if a["statut"] == "vendu":
+                    self.assertGreater(a["gain"], 0)
+        self.assertGreater(vus, 50)
+
+    def test_gain_deja_perdu_pas_de_vente_fictive(self):
+        """Position redescendue avant la mise à jour : aucune vente à l'ancien prix, protégée si elle remonte."""
+        plat, bas = (100, 100, 100, 100), (98, 98.5, 97, 98)
+        m, d = self.neuf([plat, plat, plat, bas, bas, (98, 103, 98, 102.5), (102, 102, 99, 99)])
+        d.acheter("BTC", 100)
+        d.etat["achats"][0]["vente"] = d._garde(0, d.etat["achats"][0]["suivi"]) | {"pic": 5, "risque": None}
+        self.aller(m, d, 5)
+        self.assertEqual(d.etat["achats"][0]["statut"], "detenu")
+        self.assertIsNone(d.etat["achats"][0]["vente"]["sl"])
+        self.aller(m, d, 7)
+        self.assertGreater(d.etat["achats"][0]["gain"], 0)
 
     def test_securisation_coupee(self):
         m, d = self.neuf([(100, 100, 100, 100)] * 2 + [(100, 106, 100, 105), (105, 105, 90, 91)])
@@ -512,7 +559,7 @@ class Achats(unittest.TestCase):
     def test_take_profit(self):
         _, a = self.suite(95, 110, (100, 111, 99, 105))
         self.assertEqual((a["prix_vente"], a["motif"]), (110, "take profit touché"))
-        _, a = self.suite(None, 110, (100, 105, 50, 60), (115, 116, 90, 95))
+        _, a = self.suite(None, 110, (100, 101, 50, 60), (115, 116, 90, 95))
         self.assertEqual(a["prix_vente"], 115)
         _, a = self.suite(95, None, (100, 500, 96, 400))
         self.assertEqual(a["statut"], "detenu")

@@ -14,7 +14,7 @@ import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
-from .backtest import Position, intervalle_confiance, stop_securise
+from .backtest import SEUIL_AUTO, SEUIL_GAIN, Position, intervalle_confiance, stop_securise
 from .bourses import source_de
 from .donnees import DUREES, HEURE, MINUTE, ErreurDonnees, normaliser_symbole
 from .indicateurs import Bougie
@@ -351,6 +351,8 @@ class Demo:
                  quantite=a["montant"] * (1 - config["frais_pct"]["spot"] / 100) / prix)
         if a["sl"] is not None or a["tp"] is not None:
             a["vente"] = self._protection(a["sl"], a["tp"], temps, a["suivi"])
+        elif self.etat["proteger"]:
+            a["vente"] = self._garde(temps, a["suivi"])
 
     @staticmethod
     def _vendre_a(a, prix, temps, config, motif=None):
@@ -393,7 +395,7 @@ class Demo:
 
     @staticmethod
     def _est_sltp(o):
-        return o.get("sl") is not None or o.get("tp") is not None
+        return o.get("sl") is not None or o.get("tp") is not None or o.get("garde", False)
 
     def proteger(self, numero, sl=None, tp=None):
         """Place ou modifie le stop loss et le take profit d'une crypto achetée."""
@@ -434,7 +436,7 @@ class Demo:
         elif self._est_sltp(o):
             sortie = self._sortie_sltp(o, b, glissement)
             if not sortie and self.etat["proteger"]:
-                self._securiser_achat(a, o, b, glissement, config)
+                sortie = self._securiser_achat(a, o, b, glissement, config)
         else:
             prix = self._execution(o, b, -1, glissement)
             sortie = prix and (prix, "stop limit exécuté" if o["stop"] else "sell limit exécuté")
@@ -443,17 +445,23 @@ class Demo:
             if o.get("securise") and sortie[1] == "stop loss touché" and a["gain"] > 0:
                 a["motif"] = "gain sécurisé"
 
+    def _garde(self, temps, suivi):
+        """Suivi d'un achat sans stop loss ni take profit, pour sécuriser son gain."""
+        return self._protection(None, None, temps, suivi) | {"garde": True}
+
     @staticmethod
     def _securiser_achat(a, o, b, glissement, config):
-        """Remonte le stop loss d'un achat en gain. Sans stop loss, le risque est inconnu."""
+        """Remonte le stop loss d'un achat en gain, ou en place un s'il n'y en a pas."""
         e, sl, frais = a["prix_achat"], o["sl"], config["frais_pct"]["spot"] / 100
-        if sl is None or (sl >= e and not o.get("securise")):  # déjà au-dessus, choisi à la main
-            return
-        o.setdefault("risque", e - sl + frais * (e + sl))
+        o.setdefault("risque", e - sl + frais * (e + sl) if sl is not None and sl < e else None)
         o["pic"] = max(o.get("pic", 0), b.haut - e)
         stop = stop_securise(1, e, o["pic"], o["risque"], frais, glissement)
-        if stop is not None and stop > sl and (o["tp"] is None or stop < o["tp"]):
+        # Le prix doit être au-dessus du niveau : jamais de vente à un prix que le marché n'offre plus.
+        if stop is not None and b.haut > stop and (sl is None or stop > sl) and (o["tp"] is None or stop < o["tp"]):
             o.update(sl=stop, securise=True)
+            if b.cloture <= stop:  # la clôture vient après le plus haut : stop retraversé
+                return stop * (1 - glissement), "stop loss touché"
+        return None
 
     def suivre_achats(self):
         """Exécute les ordres d'achat et de vente touchés, même application fermée."""
@@ -461,6 +469,10 @@ class Demo:
         glissement = config["glissement_stop_pct"] / 100
         with self.verrou:
             achats = [a for a in self.etat["achats"] if a["statut"] in ("attente", "detenu")]
+            for a in achats:
+                if a["statut"] == "detenu" and not a["vente"] and self.etat["proteger"]:
+                    t = self.horloge()
+                    a["vente"] = self._garde(t, debut_bougie(t, MINUTE) + MINUTE)
         # Un achat exécuté peut enchaîner sur son stop loss dans les bougies suivantes.
         ordre = lambda a: a if a["statut"] == "attente" else a["vente"] if a["statut"] == "detenu" else None
         for a in achats:
@@ -588,7 +600,7 @@ class Demo:
             t["suivi"] = fin
         stop, avant = s * (extreme - p.stop) <= 0, len(p.objectifs)
         gain, reste = p.gain, p.reste
-        p.proteger = self.etat["proteger"]
+        p.proteger, p.seuil = self.etat["proteger"], SEUIL_AUTO if t["origine"] == "auto" else SEUIL_GAIN
         ferme = p.suivre(b, entree=entree)
         liquide = False
         if stop and t["mode"] == "futures":
@@ -597,12 +609,12 @@ class Demo:
             liquide = p.stop == t.get("liquidation") or gain - p.gain > mise
             if liquide:
                 p.gain = gain - mise
-        if not stop:
+        if not stop and not p.repris:
             t["atteintes"] += avant - len(p.objectifs)
         t["position"] = vars(p)
         if ferme:
             self._terminer(t, "ferme", "liquidé : mise perdue" if liquide else
-                           "gain sécurisé" if stop and p.protege and p.gain > 0 else
+                           "gain sécurisé" if (stop or p.repris) and p.protege and p.gain > 0 else
                            "stop touché" if stop else "toutes les sorties atteintes", fin)
         return None
 
