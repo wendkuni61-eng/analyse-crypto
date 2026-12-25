@@ -19,11 +19,11 @@
   const erreurD = t => { $("diErreur").hidden = !t; $("diErreur").textContent = t || ""; };
 
   /* Vérifié depuis GitHub : ces plateformes refusent ses serveurs. */
-  const bloquees = () => { const non = (pf, mode) => pf === "bybit" || pf === "binance" && mode === "futures"; return al.prix.some(a => non(a.pf, a.mode)) || al.actif && al.modes.some(m => non(etat.plateforme, m)); };
+  const bloquees = () => { const non = (pf, mode) => pf === "bybit" || pf === "binance" && mode === "futures"; return [...al.prix, ...al.attentes].some(a => non(a.pf, a.mode)) || al.actif && al.modes.some(m => non(etat.plateforme, m)); };
   function afficherD() {
     $("diEtat").textContent = !d ? "Arrêtées. GitHub peut surveiller vos alertes de prix et vos signaux à la place du téléphone. C'est gratuit, avec 10 à 30 minutes de retard, parfois plus."
       : d.perdu ? "Le téléphone a changé d'adresse de notification : touchez « Refaire », puis recopiez le nouveau code dans GitHub."
-      : d.active ? `Activées. ${al.prix.length} alerte${al.prix.length > 1 ? "s" : ""} de prix, signaux ${al.actif ? "activés" : "coupés"}. ${d.envoye === cleReglages() ? "GitHub a vos derniers réglages." : "Envoi de vos réglages…"} Vos positions démo ne sont pas surveillées à distance.${bloquees() ? " Attention : GitHub ne peut lire ni les Futures de Binance, ni Bybit. Pour ceux-là, choisissez OKX." : ""}`
+      : d.active ? `Activées. ${al.prix.length} alerte${al.prix.length > 1 ? "s" : ""} de prix, ${al.attentes.length} crypto${al.attentes.length > 1 ? "s" : ""} en attente, signaux ${al.actif ? "activés" : "coupés"}. ${d.envoye === cleReglages() ? "GitHub a vos derniers réglages." : "Envoi de vos réglages…"} Vos positions démo ne sont pas surveillées à distance.${bloquees() ? " Attention : GitHub ne peut lire ni les Futures de Binance, ni Bybit. Pour ceux-là, choisissez OKX." : ""}`
       : "Encore une étape : placez le code dans GitHub.";
     $("diEtapes").hidden = !d || d.active || d.perdu; $("diArret").hidden = !d; $("diInstaller").hidden = !!d && !d.perdu; $("diInstaller").textContent = d ? "Refaire" : "Installer";
   }
@@ -50,7 +50,7 @@
   };
 
   /* ---- envoi des réglages, chiffrés : le relais ne voit qu'un texte illisible ---- */
-  const reglages = () => ({actif: al.actif, modes: al.modes, strategies: al.strategies, horizons: al.horizons, pf: etat.plateforme, symboles: al.actif ? symboles() : [], prix: al.prix.map(({id, s, pf, mode, cible, sens, date}) => ({id, s, pf, mode, cible, sens, date}))});
+  const reglages = () => ({actif: al.actif, modes: al.modes, strategies: al.strategies, horizons: al.horizons, pf: etat.plateforme, symboles: al.actif ? symboles() : [], attentes: al.attentes.map(({s, pf, mode}) => ({s, pf, mode})), prix: al.prix.map(({id, s, pf, mode, cible, sens, date}) => ({id, s, pf, mode, cible, sens, date}))});
   const cleReglages = () => JSON.stringify(reglages());
   async function envoyerReglages(objet) {
     const cle = await crypto.subtle.importKey("raw", deB64(d.cle), "AES-GCM", false, ["encrypt"]), n = crypto.getRandomValues(new Uint8Array(12));

@@ -25,6 +25,7 @@ from .demo import LEVIER_MAXIMUM, SUIVI_MAXIMUM, TAILLE_MINIMUM, Demo
 from .moteur import HORIZONS
 from .service import RACINE, analyser_strategies, dossier_donnees, lire_config
 from .strategies import STRATEGIES
+from .zones import nouveautes, zones
 
 PAGE = Path(__file__).resolve().parent / "page.html"
 ICONE = PAGE.with_name("icone.svg")
@@ -140,6 +141,31 @@ def scanner(source, preuves, parametres):
     return {"symbole": symbole, "source": source.nom, "prix": prix, "resultats": resultats}
 
 
+def analyse_complete(source, parametres):
+    """Toutes les stratégies sur tous les horizons : signaux du moment et zones à surveiller.
+
+    `connus` : clés déjà annoncées, pour ne renvoyer dans `messages` que les nouveautés.
+    """
+    config = lire_config()
+    mode = parametres.get("mode", "spot")
+    if mode not in ("spot", "futures"):
+        raise ValueError("Mode inconnu.")
+    symbole = normaliser_symbole(parametres.get("symbole", ""))
+    prix, analyses = analyser_strategies(source, symbole, mode, config,
+                                         strategies=tuple(STRATEGIES), avec_scenarios=True)
+    liste = zones(prix, analyses, config["ratio_minimum"])
+    messages, cles = nouveautes(symbole, mode, parametres.get("plateforme") or "binance", liste,
+                                set(parametres.get("connus", "").split(",")))
+    faites = [a for a in analyses.values() if not isinstance(a, str)]
+    if not faites:
+        raise ValueError("Cette crypto est trop récente pour être analysée.")
+    return {"symbole": symbole, "mode": mode, "source": source.nom, "prix": prix,
+            "heure": int(time.time() * 1000), "analyses": len(faites), "zones": liste,
+            "tendances": {h: analyses["repli", h]["tendance"] for h in HORIZONS
+                          if not isinstance(analyses["repli", h], str)},
+            "messages": messages, "cles": cles}
+
+
 def candidats(source, parametres):
     mode = parametres.get("mode", "spot")
     if mode not in ("spot", "futures"):
@@ -180,6 +206,7 @@ def lectures(source, preuves, chemin, parametres):
         "/api/cryptos": lambda: lister_cryptos(ici()),
         "/api/candidats": lambda: candidats(ici(), parametres),
         "/api/scanner": lambda: scanner(ici(), preuves, parametres),
+        "/api/complet": lambda: analyse_complete(ici(), parametres),
         "/api/analyse": lambda: etudier(ici(), preuves, parametres),
     }.get(chemin)
 

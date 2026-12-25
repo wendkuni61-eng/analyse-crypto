@@ -156,11 +156,13 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 #strategies input:checked+span{border-color:var(--accent);background:#333d4a}#strategies input:focus-visible+span{outline:2px solid var(--accent)}#strategieTexte{margin:7px 0 0;font-size:13px;color:var(--ink2)}
 #criteres{list-style:none;margin:0;padding:0}#criteres li{display:flex;gap:8px;padding:3px 0}#criteres b{width:14px;flex:none}
 #autoChoix{flex-basis:100%!important;display:flex;flex-wrap:wrap;gap:6px 16px}#autoChoix label{display:flex;gap:6px;align-items:center;cursor:pointer}#autoChoix input{width:16px;height:16px;accent-color:var(--accent)}
+/* analyse complète */
+#analyserTout{width:100%;margin:8px 0 0;height:40px}@media (max-width:480px){#resume i span{display:none}#resume{padding:7px 10px!important}#acheterBas{padding:0 12px!important}}#analyserBas{height:auto;min-height:50px;padding:0 12px;border-radius:8px}#complet{border:1px solid var(--accent);border-radius:8px;padding:10px 12px;margin:10px 0 0}#complet p{margin:4px 0;font-size:13px}#cpAttendre{width:100%;margin:8px 0 4px}#cpZones{list-style:none;margin:8px 0;padding:0}#cpZones li{border-top:1px solid var(--trait);padding:8px 0;font-size:13px}#cpZones li>div{display:flex;justify-content:space-between;align-items:center;gap:8px}#cpZones b{font-size:14px}#cpZones small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}#cpZones button{height:32px;padding:0 12px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;font-weight:600}
 /* alertes */
 #ouvrirAlertes,#ouvrirOutils2{display:flex;justify-content:space-between;align-items:center;height:36px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;margin:0 10px 10px;padding:0 10px;font-weight:600}#ouvrirAlertes:hover,#ouvrirOutils2:hover{border-color:var(--accent)}#zone #ouvrirOutils{background:var(--accent);border-color:var(--accent);color:#07121f;font-weight:650}#zone #ouvrirOutils:hover{filter:brightness(1.1)}
 #outilsDlg,#alertesDlg,#achatDlg{border:1px solid #3a4452;border-radius:12px;background:var(--carte);color:var(--ink);width:min(480px,calc(100vw - 28px));padding:20px 22px;max-height:calc(100vh - 28px)}#outilsDlg::backdrop,#alertesDlg::backdrop,#achatDlg::backdrop{background:rgba(0,0,0,.65)}#acheter{width:100%;margin:12px 0 0;height:40px}.avecBouton{display:flex;align-items:center;justify-content:space-between;gap:10px}#achatDlg{width:min(420px,calc(100vw - 28px))}#achatDlg .onglets{margin:12px 0 4px}#achatDlg .onglets label{flex:1}#achatDlg .onglets span{display:block;text-align:center}#achatDlg td{padding:6px 0;white-space:normal}#achatDlg td+td{padding-left:10px}#achatDlg table{width:100%}#achatDlg p.gris{margin:4px 0}#achatDlg .rapide{gap:6px;margin:6px 0 0}#achatDlg .rapide button{flex:1;height:34px;border-radius:6px;background:var(--relief);font-weight:600}#achatDlg table{margin-top:12px}#achatDlg .champs{grid-template-columns:1fr;margin-top:10px}#achatDlg .rangee{flex-wrap:nowrap}#achatDlg .onglets span{padding:5px 4px}#achatDlg .champs span{font-size:inherit}#demoAchats small,#demoVendus small{white-space:pre-line}#demoAchats td .bouton+.bouton{margin-top:6px}#demoAchats td:last-child .bouton{display:block;width:100%}#caseSltp{display:flex;align-items:center;gap:8px;margin-top:14px;cursor:pointer;min-height:28px}#caseSltp[hidden]{display:none}#caseSltp input{width:18px;height:18px;flex:none}#sltpRetirer{padding:0 12px}#achatFin{position:sticky;bottom:-20px;background:var(--carte,#12161f);margin:8px -4px -20px;padding:10px 4px 20px}#achatOk{flex:1;min-width:0;padding:0 8px}#achatFin .bouton{white-space:normal;line-height:1.2}#achatFermer{padding:0 12px}#achatOk:disabled{opacity:.45}#achatFaitTexte{font-size:15px;line-height:1.5}#outilsDlg h2,#alertesDlg h2,#achatDlg h2{font-size:18px;color:var(--ink);margin:0 0 6px}#alertesDlg h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 6px}#alertesDlg p{margin:6px 0}
 .cases{display:flex;flex-wrap:wrap;gap:6px 16px}.cases label{display:flex;gap:6px;align-items:center;cursor:pointer}.cases input{width:16px;height:16px;accent-color:var(--accent)}
-#alPrix{flex:1;min-width:0;font-size:16px;color:var(--ink)}#alPrixListe{list-style:none;margin:8px 0 0;padding:0}#alPrixListe li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--trait)}#alPrixListe button{width:40px;height:40px;font-size:20px;color:var(--ink2)}#alHistorique{list-style:none;margin:0 0 14px;padding:0}#alHistorique button{display:block;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid var(--trait)}#alHistorique button:hover b{color:var(--accent)}#alHistorique small{display:block;color:var(--ink2);font-size:12px}
+#alPrix{flex:1;min-width:0;font-size:16px;color:var(--ink)}#alPrixListe,#alAttListe{list-style:none;margin:8px 0 0;padding:0}#alPrixListe li,#alAttListe li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--trait)}#alPrixListe button,#alAttListe button{width:40px;height:40px;font-size:20px;color:var(--ink2)}#alHistorique{list-style:none;margin:0 0 14px;padding:0}#alHistorique button{display:block;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid var(--trait)}#alHistorique button:hover b{color:var(--accent)}#alHistorique small{display:block;color:var(--ink2);font-size:12px}
 #bulle{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;width:min(440px,calc(100vw - 28px));background:var(--relief);border:1px solid var(--accent);border-radius:8px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}#bulle p{margin:4px 0 10px;font-size:13px}
 /* téléphone et fenêtre étroite : un écran à la fois, menu fixe en bas */
 #menu,#cloche,#modeTel,#bas{display:none}#paire i{font-style:normal}
@@ -280,12 +282,14 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
     <div id="remise" class="horsPos"><label>Capital de départ ($)<input type="text" id="demoCapital" inputmode="decimal" value="1000"></label><button class="bouton sobre" id="remettre">Recommencer à zéro</button><span class="gris" id="remiseTexte"></span></div>
   </div>
 </section>
-<div id="bas"><button id="resume" class="carte"><span><b id="resumeTitre">…</b><small id="resumeTexte"></small></span><i>Analyse ›</i></button><button class="bouton achat" id="acheterBas">Acheter</button></div>
+<div id="bas"><button id="resume" class="carte"><span><b id="resumeTitre">…</b><small id="resumeTexte"></small></span><i><span>Analyse </span>›</i></button><button class="bouton" id="analyserBas">Analyser</button><button class="bouton achat" id="acheterBas">Acheter</button></div>
 <aside id="panneau" class="carte" aria-label="Analyse">
   <div class="onglets" role="radiogroup" aria-label="Mode">
     <label><input type="radio" name="mode" value="spot"><span>Spot</span></label>
     <label><input type="radio" name="mode" value="futures"><span>Futures</span></label></div>
   <button class="bouton achat" id="acheter"></button>
+  <button class="bouton" id="analyserTout"></button>
+  <div id="complet" hidden><div class="avecBouton"><b id="cpTitre"></b><button class="outil" id="cpFermer">Fermer ×</button></div><p id="cpTexte" class="gris" role="status"></p><ol id="cpZones"></ol><button class="bouton" id="cpAttendre"></button><p id="cpNote" class="gris"></p></div>
   <h2>Stratégie</h2>
   <div id="strategies" role="radiogroup" aria-label="Stratégie"></div><p id="strategieTexte"></p>
   <h2>Horizon de l'analyse</h2>
@@ -363,6 +367,7 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
   <h3>Prix de <span id="alCrypto"></span></h3><p>Soyez prévenu quand le prix atteint le niveau de votre choix. <span id="alActuel"></span></p>
   <form class="rangee" id="alPrixForm"><input type="text" id="alPrix" inputmode="decimal" autocomplete="off" aria-label="Prix qui déclenche l'alerte" placeholder="Prix en $"><button class="bouton">Ajouter</button></form>
   <p class="note ko" id="alPrixErreur" role="alert" hidden></p><ul id="alPrixListe"></ul>
+  <div id="alAttentes" hidden><h3>Cryptos en attente</h3><p>L'application vous prévient quand le prix entre dans une zone, ou quand un trade est validé.</p><ul id="alAttListe"></ul></div>
   <h3>Mes positions démo</h3><div class="cases"><label><input type="checkbox" id="alPositions">Me prévenir quand un ordre est exécuté, ou qu'un stop loss ou un take profit est touché</label></div>
   <h3>Signaux des stratégies</h3><p>L'application analyse votre liste toutes les 5 minutes. Elle vous prévient quand un trade est validé, puis quand le prix atteint son entrée.</p>
   <p class="note" id="alEtat" role="status"></p><div class="rangee"><button class="bouton" id="alBascule"></button></div>
@@ -445,6 +450,7 @@ function etiqueter(t) { const n = [...t.tHead.rows[0].cells].map(c => c.textCont
 function resumer(a, d) {
   $("modeTel").textContent = etat.mode === "spot" ? "Spot ⇄" : "Futures ⇄";
   const p = a && a.plan, s = p && a.decision.includes("long"); $("resume").className = "carte" + (p ? s ? " long" : " short" : "");
+  if (complet) return resumerComplet();
   $("resumeTitre").textContent = !a ? "Analyse en cours…" : p ? s ? "▲ Achat possible" : "▼ Vente possible" : "Pas de trade"; $("resumeTexte").textContent = `${STRATEGIES[etat.strategie]} · ${{court: "court", moyen: "moyen", long: "long"}[etat.horizon]} terme`;
 }
 
@@ -505,7 +511,7 @@ function majListe() {
   }
 }
 function majTete() {
-  $("acheter").textContent = $("acheterDemo").textContent = `Acheter ${court(etat.symbole)}`;
+  $("acheter").textContent = $("acheterDemo").textContent = `Acheter ${court(etat.symbole)}`; nomBouton();
   $("paire").replaceChildren(court(etat.symbole), el("i", " / USDT")); $("modeTitre").textContent = `${etat.mode === "spot" ? "Spot" : "Futures"} · ${PLATEFORMES[etat.plateforme]}`;
   const m = actif;
   $("prix").textContent = m ? prix(m.prix) : "–"; $("prix").className = m ? teinte(m.variation) : "";
@@ -541,7 +547,7 @@ async function suivre() {
 let courant = null, demande = 0, minuteurAnalyse = 0;
 function ligne(corps, cellules, classe) { const tr = el("tr"); cellules.forEach((c, i) => tr.append(el("td", c, i ? classe : ""))); corps.append(tr); }
 /* Plan validé, ou à défaut scénario à surveiller dans le sens choisi. */
-let sensChoisi = null;
+let sensChoisi = null, complet = null, tourComplet = 0;
 function scenario(a) {
   if (!a || a.plan || !a.scenarios.length) return null;
   const voulu = sensChoisi ?? (a.tendance === "baissière" ? -1 : 1);
@@ -684,7 +690,7 @@ async function analyser(discret) {
   minuteurAnalyse = setTimeout(() => analyser(true), 60000);
 }
 for (const r of document.getElementsByName("sens")) r.onchange = () => { sensChoisi = +r.value; if (courant) { afficherNiveaux(courant.analyse); dessiner(); } };
-function choisir(c) { if (trace && c.symbole && c.symbole !== etat.symbole) finirTrace(); if (c.symbole && c.symbole !== etat.symbole) lacher(); sensChoisi = null; Object.assign(etat, c); afficherStrategies(); resumer(); actif = etat.mode === "spot" ? cours[etat.symbole] || null : null; cocher(); majListe(); majTete(); prudence(); charger(); analyser(); suivre(); }
+function choisir(c) { if (trace && c.symbole && c.symbole !== etat.symbole) finirTrace(); if (c.symbole && c.symbole !== etat.symbole) lacher(); sensChoisi = null; if (["symbole", "mode", "strategie", "horizon"].some(k => k in c && (c[k] !== etat[k] || k === "strategie"))) fermerComplet(false); Object.assign(etat, c); afficherStrategies(); resumer(); actif = etat.mode === "spot" ? cours[etat.symbole] || null : null; cocher(); majListe(); majTete(); prudence(); charger(); analyser(); suivre(); }
 // Au-delà de 2 % par trade, une série de pertes ordinaire entame gravement le capital.
 function prudence() {
   const r = parseFloat(etat.risque.replace(",", ".")), trop = r > 2 && r <= 10; $("prudence").hidden = !trop;
@@ -797,17 +803,19 @@ function lignesTendance(a, tout, duree) {
 function dessiner() {
   const boite = $("graphique"), L = boite.clientWidth, H = boite.clientHeight;
   if (!graphe || L < 50 || H < 50) return;
-  const d = graphe, a = courant && courant.symbole === d.symbole && courant.analyse.mode === d.mode ? courant.analyse : null, sc = scenario(a), p = a && (a.plan || (sc && sc.plan)), tout = d.bougies, vus = Math.min(nombre, tout.length);
+  let a = courant && courant.symbole === graphe.symbole && courant.analyse.mode === graphe.mode ? courant.analyse : null, sc = scenario(a), p = a && (a.plan || (sc && sc.plan)); const d = graphe, tout = d.bougies, vus = Math.min(nombre, tout.length);
   decalage = Math.max(0, Math.min(decalage, tout.length - vus));
   const fin = tout.length - decalage, deb = fin - vus, b = tout.slice(deb, fin), direct = d.direct ?? tout.at(-1)[4];
+  const zs = complet && complet.symbole === d.symbole && complet.mode === d.mode ? complet.zones : null; if (zs) { sc = null; p = null; }
   let niv = [{v: direct, t: "Prix", c: "var(--ink)", plein: 1}];
+  if (zs) zs.forEach((z, i) => niv.push({v: z.zone[0], v2: z.zone[1], t: "Zone " + (i + 1), c: z.sens === 1 ? "var(--hausse)" : "var(--baisse)", z}));
   if (p) niv.push({v: p.zone_entree[0], v2: p.zone_entree[1], t: "Entrée", c: "var(--accent)"}, {v: p.stop, t: "SL", c: "var(--baisse)", tiret: sc ? "2 4" : "6 4"}, ...p.objectifs.map((o, i) => ({v: o.prix, t: "TP" + (i + 1), c: "var(--hausse)", tiret: sc ? "2 4" : "6 4"})));
   let mi = Math.min(...b.map(x => x[3])), ma = Math.max(...b.map(x => x[2])); const e0 = ma - mi, large = courant && d.unite === courant.unites[1] ? 1 : .6, bo = [mi - e0 * large, ma + e0 * large];
   const dehors = niv.filter(n => n.v < bo[0] || n.v > bo[1]);
   niv = niv.filter(n => !dehors.includes(n));
-  $("hors").textContent = (sc ? "Scénario non validé. " : "") + (dehors.length ? "Hors écran : " + dehors.map(n => `${n.v > ma ? "↑" : "↓"} ${n.t} ${prix(n.v)}`).join(" · ") : "");
+  $("hors").textContent = (sc ? "Scénario non validé. " : zs && zs.some(z => !z.valide) ? "Zones à surveiller, pas des signaux. " : "") + (dehors.length ? "Hors écran : " + dehors.map(n => `${n.v > ma ? "↑" : "↓"} ${n.t} ${prix(n.v)}`).join(" · ") : "");
   for (const n of niv) { mi = Math.min(mi, n.v); ma = Math.max(ma, n.v2 || n.v); }
-  const cles = a && etat.cles === "oui" ? lesCles(a) : [];
+  const cles = a && !zs && etat.cles === "oui" ? lesCles(a) : [];
   for (const n of cles) if (/1/.test(n.nom) && n.prix > bo[0] && n.prix < bo[1]) { mi = Math.min(mi, n.prix); ma = Math.max(ma, n.prix); }
   if (choix && choix.large) for (const v of choix.large) { mi = Math.min(mi, v); ma = Math.max(ma, v); }
   const mg = (ma - mi) * .05 || ma * .01; mi -= mg; ma += mg;
@@ -822,7 +830,7 @@ function dessiner() {
   for (let v = Math.ceil(mi / st) * st; v < ma; v += st) ajoute(f("line", {x1: 0, x2: W, y1: y(v), y2: y(v), stroke: "var(--trait)"}), f("text", {x: W + 8, y: y(v) + 4, fill: "var(--ink2)"}, et.some(n => Math.abs(n.pos - y(v)) < 17) ? "" : nb(v, dec)));
   const h = d.duree < 864e5, saut = Math.max(1, Math.ceil((d.duree < 36e5 ? 110 : 90) / pas));
   for (let i = Math.floor(saut / 2); i < vus; i += saut) if (x(i) > 30 && x(i) < W - 30) ajoute(f("line", {x1: x(i), x2: x(i), y1: 0, y2: H - 24, stroke: "var(--trait)"}), f("text", {x: x(i), y: H - 7, "text-anchor": "middle", fill: "var(--ink2)"}, new Date(b[i][0]).toLocaleString("fr-FR", h && d.duree * saut < 864e5 ? {day: "numeric", month: "short", hour: "2-digit", ...(d.duree < 36e5 && {minute: "2-digit"})} : d.duree > 864e5 ? {month: "short", year: "numeric"} : {day: "numeric", month: "short"})));
-  for (const n of niv) if (n.v2) ajoute(f("rect", {x: 0, width: W, y: y(n.v2), height: Math.max(2, y(n.v) - y(n.v2)), fill: "var(--accent)", opacity: sc ? .13 : .22}));
+  for (const n of niv) if (n.v2) ajoute(f("rect", {x: 0, width: W, y: y(n.v2), height: Math.max(2, y(n.v) - y(n.v2)), fill: n.c, opacity: n.z ? n.z.valide ? .34 : .2 : sc ? .13 : .22, ...(n.z && {class: "zoneOpp", stroke: n.c, "stroke-width": 1.5, "stroke-dasharray": n.z.valide ? "none" : "6 4"})}));
   const borne = v => Math.max(0, Math.min(ph, y(v)));
   for (const n of cles) { // zone de support ou de résistance : un niveau n'est jamais au centime près
     const haut = borne(n.prix + a.atr / 4), h2 = borne(n.prix - a.atr / 4) - haut;
@@ -840,7 +848,7 @@ function dessiner() {
       f("rect", {x: x(i) - ep / 2, width: ep, y: y(Math.max(o, c)), height: Math.max(1, Math.abs(y(o) - y(c))), fill: q, opacity: enCours ? .65 : 1}));
   });
   const cl = tout.map(k => k[4]), clip = f("clipPath", {id: "cl"}); clip.append(f("rect", {x: 0, y: 0, width: W, height: ph})); ajoute(clip);
-  if (a && a.couloir) for (const v of a.couloir) if (v >= mi && v <= ma) ajoute(f("line", {class: "repere", x1: 0, x2: W, y1: y(v), y2: y(v), stroke: "var(--accent)", "stroke-width": 1.5, "stroke-dasharray": "10 4"}));
+  if (a && !zs && a.couloir) for (const v of a.couloir) if (v >= mi && v <= ma) ajoute(f("line", {class: "repere", x1: 0, x2: W, y1: y(v), y2: y(v), stroke: "var(--accent)", "stroke-width": 1.5, "stroke-dasharray": "10 4"}));
   if (a && a.strategie === "rebond" && !r.bollinger && d.unite === courant.unites[1]) for (const q of [-2, 0, 2]) {
     const pts = b.map((_, i) => { const w = cl.slice(deb + i - 19, deb + i + 1); if (deb + i < 19) return null; const m = w.reduce((p, z) => p + z, 0) / 20, e = Math.sqrt(w.reduce((p, z) => p + (z - m) ** 2, 0) / 20); return `${x(i).toFixed(1)},${y(m + q * e).toFixed(1)}`; }).filter(Boolean);
     ajoute(f("polyline", {class: "repere", points: pts.join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": q ? 1.3 : 1, "stroke-dasharray": q ? "none" : "4 4", "clip-path": "url(#cl)"}));
@@ -861,6 +869,10 @@ function dessiner() {
     $("trait").replaceChildren(`${{haussière: "▲ Tendance haussière", baissière: "▼ Tendance baissière", neutre: "Tendance neutre"}[a.tendance]} (${UNITES[courant.unites[0]]}) `, el("small", mots + (tr.length && !tr.some(visible) ? ". Lignes hors écran : choisissez une unité plus grande." : "")));
   } else $("trait").replaceChildren();
   let libre = -99; const puces = [];
+  for (const n of niv.filter(n => n.z).sort((m, n) => n.v2 - m.v2)) { // nom de chaque zone, sans chevauchement
+    const t = `${n.t.slice(5)}. ${n.z.sens === 1 ? "Achat" : "Vente"}${n.z.valide ? " ✓" : ""} ${n.z.distance_pct ? signe(n.z.distance_pct, 1) + " %" : "ici"}`, l = 12 + 6.8 * t.length, py = Math.max(y(milieu(n)), libre + 19, 10); libre = py;
+    puces.push(f("rect", {x: 6, y: py - 9, width: l, height: 18, rx: 4, fill: "var(--carte)", stroke: n.c, "stroke-width": 1.4}), f("text", {class: "nomZone", x: 12, y: py + 4, fill: "var(--ink)", "font-weight": 650}, t));
+  }
   for (const n of cles.filter(n => n.prix >= mi && n.prix <= ma)) {
     const yy = y(n.prix), t = W < 420 ? n.nom : `${n.nom} ${prix(n.prix)}`, l = 12 + 6.6 * t.length, py = Math.max(yy, libre + 17), gx = py < tete + 14 ? W - l - 8 : 6; libre = py; const couleur = n.nom[0] === "S" ? "var(--hausse-txt)" : "var(--baisse-txt)";
     ajoute(f("line", {class: "cle", x1: 0, x2: W, y1: yy, y2: yy, stroke: couleur, "stroke-width": {fort: 2, moyen: 1.2, faible: .7}[n.force], opacity: .8}));
@@ -1489,7 +1501,7 @@ $("telFermer").onclick = () => $("tel").close(); $("telBascule").onclick = () =>
 reglerTel();
 /* ---- alertes ---- */
 const CLE_AL = CLE + "-alertes", RYTHME = 5, SILENCE = 4 * 36e5; // minutes entre deux analyses ; délai avant de répéter une même alerte
-const al = {actif: false, modes: ["spot"], strategies: ["repli", "cassure", "croisement"], horizons: ["moyen", "long"], son: true, prix: [], positions: true, ecran: false, vus: {}, suivis: {}, historique: []};
+const al = {actif: false, modes: ["spot"], strategies: ["repli", "cassure", "croisement"], horizons: ["moyen", "long"], son: true, prix: [], positions: true, ecran: false, attentes: [], vus: {}, suivis: {}, historique: []};
 try { const s = JSON.parse(localStorage.getItem(CLE_AL)); for (const k in al) if (s && typeof s[k] === typeof al[k] && Array.isArray(s[k]) === Array.isArray(al[k])) al[k] = s[k]; } catch {}
 const garderAl = () => { try { localStorage.setItem(CLE_AL, JSON.stringify(al)); } catch {} };
 let minute = 0, enVeille = false, alInfo = "", alTour = 0, sonneur = null;
@@ -1523,11 +1535,68 @@ function afficherAl() {
   const p = notifs(); $("alEtat").textContent = al.actif ? "Signaux activés. " + alInfo : "Signaux coupés.";
   $("alNotif").textContent = (p === "granted" ? "Notifications autorisées." : p === "denied" ? "Les notifications sont bloquées : seuls le message à l'écran et le son fonctionnent. Autorisez-les dans les réglages du navigateur." : p === "absent" ? surTel ? "Pour recevoir des notifications, ajoutez l'application à l'écran d'accueil et ouvrez-la avec son icône." : "Sur cet appareil, les alertes s'affichent seulement dans cette page, tant qu'elle reste ouverte." : "Touchez « Essayer », puis « Autoriser », pour recevoir les notifications.") + (surTel ? " Quand vous quittez l'application, le téléphone arrête ses alertes : installez plus bas « Même quand l'application est fermée »." : "");
   $("alCrypto").textContent = court(etat.symbole); $("alPositions").checked = al.positions; $("alEcran").checked = al.ecran; $("alEcranLigne").hidden = !(surTel && "wakeLock" in navigator);
+  $("alAttentes").hidden = !al.attentes.length; $("alAttListe").replaceChildren(...al.attentes.map(a => { const l = el("li"), b = el("button", "×"); b.setAttribute("aria-label", "Ne plus attendre"); b.onclick = () => finirAttente(a); l.append(el("span", `${court(a.s)} (${PLATEFORMES[a.pf]}${a.mode === "futures" ? ", Futures" : ""})`), b); return l; }));
   $("alPrixListe").replaceChildren(...al.prix.map(a => { const l = el("li"), b = el("button", "×"); b.setAttribute("aria-label", "Supprimer cette alerte"); b.onclick = () => { al.prix = al.prix.filter(y => y !== a); garderAl(); afficherAl(); }; l.append(el("span", `${court(a.s)} ${a.sens === 1 ? "monte" : "descend"} à ${prix(a.cible)} (${PLATEFORMES[a.pf]}${a.mode === "futures" ? ", Futures" : ""})`), b); return l; }));
   $("alHistorique").replaceChildren(...al.historique.map(h => { const l = el("li"), b = el("button"); b.append(el("b", h.titre), el("small", `${new Date(h.date).toLocaleString("fr-FR", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})} · ${h.texte}`)); b.onclick = () => voirAlerte(h.x); l.append(b); return l; }));
   if (!al.historique.length) $("alHistorique").append(el("li", "Aucune pour l'instant.", "gris"));
 }
 const noterAl = (titre, texte, x) => { al.historique = [{titre, texte, x, date: Date.now()}, ...al.historique].slice(0, 20); garderAl(); prevenir(titre, texte, x); afficherAl(); };
+/* ---- analyse complète d'une crypto : zones à surveiller, puis attente ---- */
+const ici = a => a.s === etat.symbole && a.pf === etat.plateforme && a.mode === etat.mode, enAttente = () => al.attentes.find(ici);
+const connusDe = a => { for (const k in a.connus) if (Date.now() - a.connus[k] > SILENCE) delete a.connus[k]; return Object.keys(a.connus).join(","); };
+async function demanderComplet(a) { const r = await fetch("/api/complet?" + new URLSearchParams({plateforme: a.pf, symbole: a.s, mode: a.mode, connus: a.connus ? connusDe(a) : ""})), d = await r.json(); if (!r.ok) throw new Error(d.erreur); return d; }
+const nomBouton = () => { $("analyserTout").textContent = `Analyser ${court(etat.symbole)}`; };
+async function analyserTout() {
+  const n = ++tourComplet, a = {s: etat.symbole, pf: etat.plateforme, mode: etat.mode}, bs = [$("analyserTout"), $("analyserBas")];
+  for (const b of bs) { b.disabled = true; b.textContent = "Analyse…"; }
+  try { const d = await demanderComplet(a); if (n !== tourComplet) return; const dejaLa = enAttente(); if (dejaLa) for (const k of d.cles) dejaLa.connus[k] = Date.now(); complet = d; decalage = 0; }
+  catch (e) { if (n !== tourComplet) return; complet = null; $("complet").hidden = false; $("cpTitre").textContent = "Analyse impossible"; $("cpTexte").textContent = e.message; $("cpZones").replaceChildren(); $("cpAttendre").hidden = true; $("cpNote").textContent = ""; if (etroit.matches) montrer("analyse"); }
+  finally { if (n === tourComplet) { for (const b of bs) b.disabled = false; $("analyserBas").textContent = "Analyser"; nomBouton(); } }
+  if (complet) { afficherComplet(); if (!$("demo").hidden) fermerDemo(); dessiner(); }
+}
+function fermerComplet(redessiner = true) { tourComplet++; for (const b of ["analyserTout", "analyserBas"]) $(b).disabled = false; $("analyserBas").textContent = "Analyser"; complet = null; $("complet").hidden = true; if (redessiner) { nomBouton(); resumer(courant && courant.analyse); dessiner(); } }
+const TERME = h => `${HOR[h].toLowerCase()} terme`;
+function resumerComplet() {
+  const z = complet.zones, v = z.find(x => x.valide); $("resume").className = "carte" + (v ? v.sens === 1 ? " long" : " short" : "");
+  const proche = [...z].sort((a, b) => Math.abs(a.distance_pct) - Math.abs(b.distance_pct))[0];
+  $("resumeTitre").textContent = v ? v.sens === 1 ? "▲ Achat possible" : "▼ Vente possible" : z.length ? `Attendre : ${z.length} zone${z.length > 1 ? "s" : ""}` : "Aucune zone";
+  $("resumeTexte").textContent = v ? `${STRATEGIES[v.strategie]} · ${TERME(v.horizon)}` : proche ? proche.distance_pct ? `${proche.sens === 1 ? "Achat" : "Vente"} à ${prix(proche.zone[proche.distance_pct < 0 ? 1 : 0])}` : `Prix en zone d${proche.sens === 1 ? "'achat" : "e vente"}` : "Réessayez plus tard";
+}
+function afficherComplet() {
+  const c = complet, z = c.zones, bons = z.filter(x => x.valide).length; $("complet").hidden = false; resumerComplet();
+  $("cpTitre").textContent = bons ? `${bons} opportunité${bons > 1 ? "s" : ""} pour ${court(c.symbole)}` : z.length ? `Pas d'opportunité maintenant : ${z.length} zone${z.length > 1 ? "s" : ""} à surveiller` : "Aucune zone utile pour l'instant";
+  $("cpTexte").textContent = `${c.analyses} analyses à ${new Date(c.heure).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"})}. Tendance : ${Object.entries(c.tendances).map(([h, t]) => `${HOR[h].toLowerCase()} terme ${t}`).join(", ")}.`;
+  $("cpZones").replaceChildren(...z.map((x, i) => {
+    const l = el("li"), t = el("div"), b = el("button", "Voir"), n = x.methodes.length;
+    t.append(el("b", `${i + 1}. ${x.sens === 1 ? "Achat" : "Vente"}${x.valide ? " possible ✓" : ""} : ${prix(x.zone[0])} à ${prix(x.zone[1])}`, x.sens === 1 ? "up" : "down"), b);
+    b.setAttribute("aria-label", `Voir la zone ${i + 1} en détail`); b.onclick = () => { const {strategie, horizon, sens} = x; choisir({strategie, horizon, unite: ENTREE[horizon]}); sensChoisi = sens; montrer("graphique"); };
+    l.append(t, el("small", `${x.distance_pct ? `${signe(x.distance_pct, 1)} % du prix` : "Le prix y est"} · SL ${prix(x.stop)} · TP1 ${prix(x.objectifs[0])} · ${STRATEGIES[x.strategie]}, ${TERME(x.horizon)}${n > 1 ? ` (+ ${n - 1} autre${n > 2 ? "s" : ""})` : ""}`));
+    if (x.reserves.length) l.append(el("small", (r => r[0].toUpperCase() + r.slice(1))(x.reserves.join(", ")) + ".")); return l;
+  }));
+  afficherAttente();
+}
+function afficherAttente() {
+  const a = enAttente(); $("cpAttendre").hidden = !complet; $("cpAttendre").classList.toggle("sobre", !!a); $("cpAttendre").textContent = a ? "Ne plus attendre" : "Attendre et me prévenir";
+  $("cpNote").textContent = a ? "En attente : nouvelle analyse toutes les 5 minutes. Vous serez prévenu quand le prix entrera dans une zone, ou quand un trade sera validé." : "Une zone n'est pas un signal : attendez que ses conditions soient remplies.";
+}
+function finirAttente(a) { al.attentes = al.attentes.filter(x => x !== a); garderAl(); afficherAl(); afficherAttente(); }
+let attenteEnCours = false;
+async function surveillerAttentes() {
+  if (attenteEnCours) return; attenteEnCours = true;
+  for (const a of [...al.attentes]) try {
+    const d = await demanderComplet(a); if (!al.attentes.includes(a)) continue; for (const k of d.cles) a.connus[k] = Date.now(); garderAl();
+    if (complet && ici(a) && complet.symbole === a.s) { complet = d; afficherComplet(); dessiner(); } for (const m of d.messages) noterAl(m.titre, m.texte, m.x);
+  } catch {}
+  if (complet && !enAttente()) { const n = tourComplet; try { const d = await demanderComplet({s: etat.symbole, pf: etat.plateforme, mode: etat.mode}); if (complet && n === tourComplet) { complet = d; afficherComplet(); dessiner(); } } catch {} }
+  attenteEnCours = false;
+}
+setInterval(surveillerAttentes, 300000);
+$("analyserTout").onclick = $("analyserBas").onclick = analyserTout; $("cpFermer").onclick = () => fermerComplet();
+$("cpAttendre").onclick = () => {
+  const a = enAttente(); if (a) return finirAttente(a);
+  if (al.attentes.length >= 10) { $("cpNote").textContent = "10 cryptos en attente au maximum : retirez-en une dans « Alertes »."; return; }
+  al.attentes = [...al.attentes, {s: etat.symbole, pf: etat.plateforme, mode: etat.mode, connus: Object.fromEntries(complet.cles.map(k => [k, Date.now()]))}]; garderAl(); afficherAl(); afficherAttente(); demander();
+};
 /* ---- alertes de prix ---- */
 /* La liste donne les prix spot ; un prix Futures se demande crypto par crypto. */
 async function prixDe(pf, mode, liste) {
@@ -1574,10 +1643,10 @@ function surveillerCompte() {
   if (!al.positions) return; if (dites.length > 3) noterAl(`${dites.length} changements dans vos positions`, dites.map(d => d[0]).slice(0, 6).join(", ") + ".", null); else dites.forEach(d => noterAl(...d));
 }
 /* Dit au téléphone s'il faut continuer à suivre les prix quand l'application passe derrière une autre. */
-window.enAlerte = () => al.actif || al.prix.length > 0 || al.positions && !!compte && compte.achats.length + compte.en_cours.length > 0;
+window.enAlerte = () => al.actif || al.attentes.length > 0 || al.prix.length > 0 || al.positions && !!compte && compte.achats.length + compte.en_cours.length > 0;
 let verrouEcran = null;
 async function garderEcran() { try { if (al.ecran && !document.hidden) verrouEcran = await navigator.wakeLock.request("screen"); else if (!al.ecran && verrouEcran) { await verrouEcran.release(); verrouEcran = null; } } catch {} }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { garderEcran(); surveillerPrix(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { garderEcran(); surveillerPrix(); surveillerAttentes(); } });
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", e => { if (e.data && "voir" in e.data) voirAlerte(e.data.voir); });
 /* `complet` : toute la liste. Sinon, seulement les trades validés dont le prix n'a pas encore atteint l'entrée. */
 async function veiller(complet) {

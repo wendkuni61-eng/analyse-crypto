@@ -1,8 +1,10 @@
 {
-  "version": "1.29.0",
-  "fichier": "analyse-crypto-1.29.0.zip",
-  "sha256": "77e4a94c8c9242facd2433a068e6d60fc4b3a6005b88e3bff456c40dcb0708be",
+  "version": "1.30.0",
+  "fichier": "analyse-crypto-1.30.0.zip",
+  "sha256": "351cd56378345c7e9d4749f0bc1d3e77372c3d2dff414b1c030a91a9784e4bf3",
   "notes": [
-    "Téléphone : alertes de prix et signaux même quand l'application est fermée (fenêtre « Alertes »)."
+    "Bouton « Analyser » : toutes les stratégies sur tous les horizons en une fois",
+    "Les zones à surveiller sont tracées même sans opportunité",
+    "« Attendre et me prévenir » : alerte quand le prix entre dans une zone ou qu'un trade est validé"
   ]
 }

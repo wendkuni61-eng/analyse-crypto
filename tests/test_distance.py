@@ -118,6 +118,25 @@ class Distance(unittest.TestCase):
         with mock.patch("urllib.request.urlopen", side_effect=OSError), redirect_stdout(io.StringIO()):
             self.assertEqual(veille.lire_reglages(self.code, {"maj": 7}), {"maj": 7})
 
+    def test_attentes(self):
+        """La première analyse est muette, puis chaque nouveauté est envoyée une seule fois."""
+        self.reglages["attentes"] = [{"s": "SOLUSDT", "pf": "okx", "mode": "spot"}]
+        demandes, cles = [], []
+
+        def lectures(source, preuves, chemin, parametres):
+            demandes.append((chemin, parametres))
+            neuves = [c for c in cles if c not in parametres["connus"].split(",")]
+            return lambda: {"cles": list(cles), "messages": [
+                {"titre": f"SOL : {c}", "texte": "t", "x": {"s": "SOLUSDT"}} for c in neuves]}
+        with mock.patch.object(veille.web, "lectures", lectures):
+            cles[:] = ["z|1|repli|long"]
+            self.assertEqual(self.passer(1), ["Alertes à distance activées"])
+            self.assertEqual(demandes[0][0], "/api/complet")
+            cles.append("s|1|repli|long")
+            self.assertEqual(self.passer(11), ["SOL : s|1|repli|long"])
+            self.assertEqual(self.passer(21), [])
+        self.assertIn("1 attentes", self.resume)
+
 
 if __name__ == "__main__":
     unittest.main()

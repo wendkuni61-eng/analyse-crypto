@@ -175,6 +175,28 @@ def verifier_signaux(source, preuves, reglages, etat, maintenant):
     return messages, rates, len(taches)
 
 
+def verifier_attentes(source, preuves, reglages, etat, maintenant):
+    """Cryptos pour lesquelles l'utilisateur a touché « Attendre » : zones et signaux du moment."""
+    anciens, nouveaux, messages, rates = etat.get("attentes", {}), {}, [], 0
+    for a in reglages.get("attentes", []):
+        cle = "|".join((a["pf"], a["mode"], a["s"]))
+        connus = {k: t for k, t in anciens.get(cle, {}).items() if maintenant - t <= SILENCE}
+        try:
+            d = web.lectures(source, preuves, "/api/complet", {
+                "plateforme": a["pf"], "symbole": a["s"], "mode": a["mode"], "connus": ",".join(connus)})()
+        except Exception:
+            rates += 1
+            if cle in anciens:
+                nouveaux[cle] = anciens[cle]
+            continue
+        # Premier passage : l'application vient de montrer ces zones.
+        if cle in anciens:
+            messages += d["messages"]
+        nouveaux[cle] = {**connus, **{k: maintenant for k in d["cles"]}}
+    etat["attentes"] = nouveaux
+    return messages, rates
+
+
 def envoyer(code, message):
     """True si la notification est acceptée, False si le téléphone ne la veut plus."""
     from pywebpush import WebPushException, webpush
@@ -208,6 +230,9 @@ def passer(code, etat, source, maintenant, envoyer=envoyer):
     if not reglages or reglages.get("arret"):
         return "Rien à surveiller."
     messages, rates = verifier_prix(source, reglages, etat, maintenant)
+    attendues, r = verifier_attentes(source, preuves, reglages, etat, maintenant)
+    messages += attendues
+    rates += r
     total = 0
     if reglages["actif"]:
         signaux, r, total = verifier_signaux(source, preuves, reglages, etat, maintenant)
@@ -216,7 +241,7 @@ def passer(code, etat, source, maintenant, envoyer=envoyer):
     else:
         etat.pop("choix", None)
     envoyes = sum(envoyer(code, m) is True for m in messages)
-    return (f"{len(reglages['prix'])} alertes de prix, {total} analyses, {rates} sans réponse, "
+    return (f"{len(reglages['prix'])} alertes de prix, {len(reglages.get('attentes', []))} attentes, {total} analyses, {rates} sans réponse, "
             f"{envoyes} notifications sur {len(messages)}.")
 
 
