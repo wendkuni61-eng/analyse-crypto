@@ -392,10 +392,11 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
   <div class="rangee"><button class="bouton" id="telBascule"></button><button class="bouton sobre" id="telCode">Changer le code</button><button class="bouton sobre" id="telFermer">Fermer</button></div></dialog>
 <dialog id="copieDlg" aria-labelledby="copieTitre"><h2 id="copieTitre"></h2>
   <p class="note ko" id="copieErreur" role="alert" hidden></p>
-  <div id="copiePc"><ol><li>Reliez le téléphone au <b>même Wi-Fi</b> que cet ordinateur.</li><li>Visez ce carré avec son appareil photo.</li><li>Touchez le lien, puis suivez la page qui s'ouvre.</li></ol><div id="copieQr"></div><p class="gris">C'est une copie : ensuite, chaque compte évolue de son côté. La stratégie automatique n'est pas mise en marche sur le téléphone. Si Windows demande une autorisation, cochez « Réseaux privés », puis « Autoriser l'accès ».</p></div>
-  <div id="copieTel"><p>Sur le PC, ouvrez « Mes positions », cliquez sur « Copier vers le téléphone » et scannez le carré. Collez ici le code copié :</p><textarea id="copieTexte" rows="3" aria-label="Code copié depuis l'ordinateur"></textarea></div>
+  <div id="copiePc"><ol><li>Reliez le téléphone au <b>même Wi-Fi</b> que cet ordinateur.</li><li>Visez ce carré avec son appareil photo.</li><li>Touchez le lien, puis suivez la page qui s'ouvre.</li></ol><div id="copieQr"></div><p class="gris">À faire <b>une seule fois</b> : ensuite, les achats, ventes et réglages démo passent tout seuls d'un appareil à l'autre, par internet et chiffrés, même loin du Wi-Fi. Si Windows demande une autorisation, cochez « Réseaux privés », puis « Autoriser l'accès ».</p></div>
+  <div id="copieTel"><p>Sur le PC, ouvrez « Mes positions », cliquez sur « Relier le téléphone » et scannez le carré. Collez ici le code copié :</p><textarea id="copieTexte" rows="3" aria-label="Code copié depuis l'ordinateur"></textarea></div>
+  <div id="copieLien" hidden><p id="lienTexte" role="status"></p><p class="gris">Chaque appareil envoie et reçoit quand l'application est ouverte ; comptez jusqu'à une minute. Un changement non reçu dans les 12 heures sera envoyé de nouveau à la prochaine ouverture.</p></div>
   <p id="copieResume" hidden></p>
-  <div class="rangee"><button class="bouton" id="copieOk"></button><button class="bouton sobre" id="copieFermer">Fermer</button></div></dialog>
+  <div class="rangee"><button class="bouton" id="copieOk"></button><button class="bouton sobre" id="lienScan" hidden>Relier un autre téléphone</button><button class="bouton sobre" id="lienArret" hidden>Ne plus synchroniser</button><button class="bouton sobre" id="copieFermer">Fermer</button></div></dialog>
 <div id="maj" role="status" hidden><strong id="majTitre"></strong><div id="majTexte"></div><button class="bouton" id="majOk">D'accord</button><button class="bouton sobre" id="majPlusTard" hidden>Plus tard</button></div>
 <script src="pont.js"></script>
 <script>
@@ -1290,11 +1291,11 @@ function afficherDemo() {
   $("demoChiffres").replaceChildren(...[["Valeur du compte", argent(c.valeur)], ["Gain ou perte", `${argent(gain, true)} (${signe(pct, 2)} %)`, teinte(gain)], ["Argent disponible", argent(c.disponible)], ["Depuis le", date(c.debut)]].map(([n, v, k]) => { const d = el("div"); d.append(el("span", n), el("b", v, k)); return d; }));
   if (!$("securiserCase").disabled) $("securiserCase").checked = c.proteger;
   const a = c.auto; $("auto").classList.toggle("on", a.actif);
-  afficherPart(); afficherTri(); $("autoTitre").textContent = a.actif ? `Stratégie automatique en marche (${a.mode === "spot" ? "Spot" : "Futures"}, ${PLATEFORMES[a.plateforme]})` : "Stratégie automatique arrêtée";
-  $("autoTexte").textContent = a.actif ? `Elle surveille ${a.cryptos} cryptos en utilisant ${nb(a.part, a.part % 1 ? 1 : 0)} % du capital par trade, et place seule les trades validés. Elle ne cherche de nouveaux trades que lorsque l'application est ouverte.`
+  afficherPart(); afficherTri(); $("autoTitre").textContent = a.ailleurs ? "Stratégie automatique réglée sur l'autre appareil" : a.actif ? `Stratégie automatique en marche (${a.mode === "spot" ? "Spot" : "Futures"}, ${PLATEFORMES[a.plateforme]})` : "Stratégie automatique arrêtée";
+  $("autoTexte").textContent = a.ailleurs ? "Elle cherche des trades quand l'application est ouverte là-bas, et ils apparaissent aussi ici. Si vous la démarrez ici, elle s'arrêtera sur l'autre appareil." : a.actif ? `Elle surveille ${a.cryptos} cryptos en utilisant ${nb(a.part, a.part % 1 ? 1 : 0)} % du capital par trade, et place seule les trades validés. Elle ne cherche de nouveaux trades que lorsque l'application est ouverte.`
     : `Elle placera seule, avec l'argent fictif, tous les trades validés par ${etat.tri === "oui" ? "les stratégies retenues" : "les stratégies cochées"}, sur votre liste, en ${etat.mode === "spot" ? "Spot" : "Futures"} sur ${PLATEFORMES[etat.plateforme]}.`;
   afficherChoixAuto(a);
-  $("autoBouton").textContent = a.actif ? "Arrêter" : "Démarrer"; $("autoBouton").classList.toggle("sobre", a.actif);
+  $("autoBouton").textContent = a.actif ? "Arrêter" : a.ailleurs ? "Démarrer ici" : "Démarrer"; $("autoBouton").classList.toggle("sobre", a.actif);
   tableauDemo($("demoCours"), ["Trade", "Entrée", "Prix actuel", "Stop", "Sortie visée", "Gain ou perte", ""], c.en_cours.map(t => {
     const l = el("tr"), attente = t.statut === "attente", b = el("button", attente ? "Annuler" : "Fermer", "bouton sobre"), f = el("td"); f.append(b);
     b.onclick = async () => { b.disabled = true; try { await agir({action: "fermer", id: t.id}); } catch (e) { signaler(e); b.disabled = false; } };
@@ -1524,9 +1525,24 @@ function dessinerQr(ou, d, t, nom) { $(ou).replaceChildren(); if (!d) return; co
 let copieSeule = false, copieRecue = null, surTel = false;
 const erreurCopie = e => { $("copieErreur").hidden = !e; $("copieErreur").textContent = e || ""; };
 const envoyer = async (chemin, d) => { const r = await fetch(chemin, {method: "POST", headers: {"X-Analyse-Crypto": "1"}, body: JSON.stringify(d)}), j = await r.json(); if (!r.ok) throw new Error(j.erreur); return j; };
-async function ouvrirCopie() {
+/* ---- synchronisation : reliés une fois, PC et téléphone échangent leur compte tout seuls ---- */
+let lien = null, dejaLie = false;
+const ilYA = t => { const s = (Date.now() - t) / 1000; return s < 60 ? "à l'instant" : s < 3600 ? `il y a ${Math.floor(s / 60)} min` : "le " + date(t, true); };
+function afficherLien() {
+  const autre = surTel ? "PC" : "téléphone", r = lien && lien.relie && (surTel || lien.recu); $("copierCompte").textContent = r ? `${surTel ? "PC" : "Téléphone"} relié ✓` : surTel ? "Relier au PC" : "Relier le téléphone";
+  if (!lien || !lien.relie) return; $("lienTexte").textContent = [lien.recu ? `Relié. Dernières nouvelles du ${autre} : ${ilYA(lien.recu)}.` : `Relié. En attente des premières nouvelles du ${autre}.`, lien.envoye ? `Dernier envoi : ${ilYA(lien.envoye)}.` : "", lien.erreur || ""].filter(Boolean).join(" ");
+  if (!dejaLie && r && $("copieDlg").open && !surTel && !$("copiePc").hidden) montrerLien();
+  dejaLie = !!r;
+}
+async function lireLien() { try { const j = await (await fetch("/api/synchro")).json(); lien = j.possible ? j : null; afficherLien(); } catch {} }
+setInterval(() => { if (!document.hidden) lireLien(); }, 5000);
+function montrerLien() { $("copieTitre").textContent = surTel ? "Relié au PC" : "Téléphone relié"; for (const i of ["copiePc", "copieTel", "copieResume", "copieOk"]) $(i).hidden = true; for (const i of ["copieLien", "lienArret"]) $(i).hidden = false; $("lienScan").hidden = surTel; $("copieFermer").textContent = "Fermer"; finirCopie(); }
+$("lienArret").onclick = async () => { erreurCopie(); try { lien = await envoyer("/api/synchro", {arreter: true}); dejaLie = false; afficherLien(); $("copieDlg").close(); } catch (e) { erreurCopie(e.message); } };
+$("lienScan").onclick = () => { dejaLie = true; ouvrirCopie(true); };
+async function ouvrirCopie(nouveau) {
+  for (const i of ["copieLien", "lienArret", "lienScan"]) $(i).hidden = true; if (nouveau !== true && lien && lien.relie && (surTel || lien.recu)) { erreurCopie(); montrerLien(); afficherLien(); if (!$("copieDlg").open) $("copieDlg").showModal(); return; }
   erreurCopie(); copieRecue = null; $("copiePc").hidden = surTel; $("copieTel").hidden = !surTel; $("copieResume").hidden = true; $("copieTexte").value = ""; $("copieQr").replaceChildren();
-  $("copieTitre").textContent = surTel ? "Recevoir les positions du PC" : "Copier vers le téléphone"; $("copieOk").hidden = !surTel; $("copieOk").textContent = "Continuer"; $("copieFermer").textContent = surTel ? "Annuler" : "Fermer";
+  $("copieTitre").textContent = surTel ? "Relier au PC" : "Relier le téléphone"; $("copieOk").hidden = !surTel; $("copieOk").textContent = "Continuer"; $("copieFermer").textContent = surTel ? "Annuler" : "Fermer";
   if (!$("copieDlg").open) $("copieDlg").showModal(); if (surTel) return;
   try {
     let t = await (await fetch("/api/telephone")).json(); if (!t.actif) { copieSeule = true; t = await envoyer("/api/telephone", {actif: true}); }
@@ -1540,15 +1556,15 @@ async function lireCopie(texte) {
   erreurCopie();
   try {
     const j = await envoyer("/api/copie", {texte}); copieRecue = texte; $("copieTel").hidden = true; $("copieResume").hidden = false;
-    $("copieResume").textContent = `Compte du PC : ${j.recu}. ` + (j.ici ? `Il remplacera le compte démo de ce téléphone (${j.ici}), qui sera effacé.` : "Il remplacera le compte démo vide de ce téléphone.");
-    $("copieOk").textContent = "Remplacer";
+    $("copieResume").textContent = `Compte du PC : ${j.recu}. ` + (j.ici ? `Il remplacera le compte démo de ce téléphone (${j.ici}), qui sera effacé.` : "Il remplacera le compte démo vide de ce téléphone.") + (j.relie ? " Ensuite, les deux appareils se mettront à jour tout seuls." : "");
+    $("copieOk").textContent = j.relie ? "Relier" : "Remplacer";
   } catch (e) { erreurCopie(e.message); }
 }
-window.recevoirCompte = async texte => { surTel = true; for (const d of document.querySelectorAll("dialog[open]")) d.close(); await ouvrirCopie(); lireCopie(texte); };
-$("copierCompte").onclick = ouvrirCopie; $("copieFermer").onclick = () => $("copieDlg").close(); $("copieDlg").addEventListener("close", finirCopie);
+window.recevoirCompte = async texte => { surTel = true; for (const d of document.querySelectorAll("dialog[open]")) d.close(); await ouvrirCopie(true); lireCopie(texte); };
+$("copierCompte").onclick = () => ouvrirCopie(); $("copieFermer").onclick = () => $("copieDlg").close(); $("copieDlg").addEventListener("close", finirCopie);
 $("copieOk").onclick = async () => {
   if (!copieRecue) return lireCopie($("copieTexte").value);
-  try { await envoyer("/api/copie", {texte: copieRecue, confirmer: true}); actions++; al.vus = {}; $("copieDlg").close(); await suivreDemo(); ouvrirDemo(true); } catch (e) { erreurCopie(e.message); }
+  try { await envoyer("/api/copie", {texte: copieRecue, confirmer: true}); actions++; al.vus = {}; $("copieDlg").close(); await suivreDemo(); ouvrirDemo(true); lireLien(); } catch (e) { erreurCopie(e.message); }
 };
 function afficherTel(t) {
   $("telArret").hidden = t.actif; $("telMarche").hidden = !t.actif; $("telCode").hidden = !t.actif; $("telBascule").textContent = t.actif ? "Désactiver" : "Activer"; $("telBascule").classList.toggle("sobre", t.actif); $("telBascule").dataset.actif = t.actif;
@@ -1558,7 +1574,7 @@ function afficherTel(t) {
 async function reglerTel(d) {
   try {
     const r = await fetch("/api/telephone", d && {method: "POST", headers: {"X-Analyse-Crypto": "1"}, body: JSON.stringify(d)}), j = await r.json();
-    if (!r.ok) throw new Error(j.erreur); surTel = !!j.recevoir; $("copierCompte").hidden = !(j.possible || surTel); $("copierCompte").textContent = surTel ? "Recevoir du PC" : "Copier vers le téléphone"; if (j.possible) { $("ouvrirTel").hidden = false; afficherTel(j); }
+    if (!r.ok) throw new Error(j.erreur); surTel = !!j.recevoir; $("copierCompte").hidden = !(j.possible || surTel); lireLien(); if (j.possible) { $("ouvrirTel").hidden = false; afficherTel(j); }
   } catch (e) { $("telErreur").textContent = e.message; $("telErreur").hidden = false; }
 }
 $("ouvrirTel").onclick = () => { reglerTel(); $("tel").showModal(); };

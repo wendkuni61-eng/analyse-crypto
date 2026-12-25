@@ -8,11 +8,11 @@ const ouvrirBase = () => new Promise((ok, ko) => {
   r.onupgradeneeded = () => r.result.createObjectStore("compte");
   r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
 });
-const lireCompte = () => new Promise((ok, ko) => {
-  const r = base.transaction("compte").objectStore("compte").get("demo"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+const lireCompte = (nom = "demo") => new Promise((ok, ko) => {
+  const r = base.transaction("compte").objectStore("compte").get(nom); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
 });
-const garderCompte = texte => new Promise((ok, ko) => {
-  const t = base.transaction("compte", "readwrite"); t.objectStore("compte").put(texte, "demo"); t.oncomplete = () => ok(); t.onerror = t.onabort = () => ko(t.error);
+const garderCompte = (texte, nom = "demo") => new Promise((ok, ko) => {
+  const t = base.transaction("compte", "readwrite"); t.objectStore("compte").put(texte, nom); t.oncomplete = () => ok(); t.onerror = t.onabort = () => ko(t.error);
 });
 
 /* [statut, texte] ; 0 si la plateforme est injoignable ou refuse ce navigateur. */
@@ -45,13 +45,26 @@ let ecriture = Promise.resolve();
 function sauver() {
   const texte = app.compte_a_garder();
   if (texte != null) ecriture = ecriture.catch(() => {}).then(() => garderCompte(texte));
+  const lien = app.lien_a_garder();
+  if (lien != null) ecriture = ecriture.catch(() => {}).then(() => garderCompte(lien, "synchro"));
   return ecriture;
 }
 
+/* Synchronisation avec le PC : lire d'abord, pour ne pas renvoyer un compte dépassé. */
+let envoi = null;
+async function lireAutre() { const u = app.synchro_adresse(); if (u) { app.synchro_recevoir(...await telecharger(u)); await sauver(); } }
+function envoyerCompte() {
+  return envoi ??= (async () => {
+    const m = JSON.parse(app.synchro_a_envoyer()); if (!m) return; let statut = 200;
+    for (const corps of m[1]) if (statut === 200) try { statut = (await fetch(m[0], {method: "POST", body: corps, credentials: "omit", referrerPolicy: "no-referrer"})).status; } catch { statut = 0; }
+    app.synchro_envoyee(statut); await sauver();
+  })().catch(e => console.error(e)).finally(() => { envoi = null; });
+}
 let enCours = false;
 async function passer() {
   if (enCours) return; enCours = true;
-  try { await demander("GET", "passer"); } catch (e) { console.error(e); } finally { enCours = false; }
+  try { await lireAutre(); } catch (e) { console.error(e); }
+  try { await demander("GET", "passer"); await envoyerCompte(); } catch (e) { console.error(e); } finally { enCours = false; }
 }
 
 const pret = (async () => {
@@ -59,13 +72,14 @@ const pret = (async () => {
   const [py, moteur] = await Promise.all([loadPyodide({indexURL: PYODIDE}), fetch("moteur.zip").then(r => { if (!r.ok) throw new Error("moteur " + r.status); return r.arrayBuffer(); }), ouvrirBase().then(b => { base = b; })]);
   py.unpackArchive(moteur, "zip", {extractDir: "/app"});
   py.globals.set("compte", await lireCompte() ?? null);
+  py.globals.set("lien", await lireCompte("synchro") ?? null);
   app = py.runPython(`
 import os, sys
 sys.path.insert(0, "/app")
 from analyse_crypto import autonome
 autonome.installer()
 os.makedirs("/donnees", exist_ok=True)
-autonome.Application("/donnees", compte)`);
+autonome.Application("/donnees", compte, lien)`);
 })();
 pret.then(() => { postMessage({pret: true}); passer(); }, e => postMessage({echec: String(e && e.message || e)}));
 
@@ -74,6 +88,6 @@ onmessage = async ({data: d}) => {
   if (d.passer) return passer();
   try {
     const r = await demander(d.methode, d.chemin, d.corps);
-    postMessage({id: d.id, statut: r.statut, corps: r.corps}); if (app.passage_demande()) passer();
+    postMessage({id: d.id, statut: r.statut, corps: r.corps}); if (app.passage_demande()) passer(); else if (d.methode === "POST") envoyerCompte();
   } catch (e) { console.error(e); postMessage({id: d.id, statut: 500, corps: {erreur: e && e.name === "QuotaExceededError" ? "Le téléphone n'a plus de place pour enregistrer le compte démo." : "Erreur interne."}}); }
 };

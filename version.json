@@ -1,10 +1,9 @@
 {
-  "version": "1.32.0",
-  "fichier": "analyse-crypto-1.32.0.zip",
-  "sha256": "480ce77ad076ef886b7d8a1b8ccd1332f691f7d65651aa2e1483e244b3707690",
+  "version": "1.33.0",
+  "fichier": "analyse-crypto-1.33.0.zip",
+  "sha256": "24183c0f3a840316a7665d8efd3ac2c98b0187ecb9385ce96dd51414c7c5f6ca",
   "notes": [
-    "L'achat se remplit tout seul avec l'analyse : entrée, stop loss et take profit. Vous pouvez tout modifier.",
-    "« Sécuriser les gains » dans le compte démo : quand le gain atteint le risque pris, le stop loss passe au-dessus de l'entrée et suit la hausse.",
-    "L'automatique garde seulement les stratégies qui réussissent les tests avec cette sécurité."
+    "Le PC et le téléphone restent synchronisés : un seul carré à scanner, puis achats, ventes et réglages démo passent tout seuls d'un appareil à l'autre.",
+    "Pour commencer : « Mes positions », puis « Relier le téléphone »."
   ]
 }

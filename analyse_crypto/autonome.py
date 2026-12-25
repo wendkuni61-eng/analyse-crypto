@@ -99,9 +99,10 @@ def desinstaller():
 
 
 class Application:
-    def __init__(self, dossier, compte=None):
+    def __init__(self, dossier, compte=None, lien=None):
         from . import VERSION, copie, donnees, web
         from .demo import Demo
+        from .synchro import Synchro
         self.version, self.web, self.copie = VERSION, web, copie
         donnees.CACHE = 30  # la liste complète est lourde pour un forfait mobile
         fichier = Path(dossier) / "demo.json"
@@ -120,6 +121,7 @@ class Application:
                 self.a_relancer = True
 
         self.fichier, self.demo = fichier, DemoTelephone(donnees.Binance(), fichier)
+        self.synchro = Synchro(self.demo, Path(dossier) / "synchro.json", lien)
         self.preuves = web.charger_preuves()
         self.demandes = {}
 
@@ -133,6 +135,8 @@ class Application:
             return lambda: {"active": False}
         if url.path == "/api/telephone":
             return lambda: {"possible": False, "recevoir": True}
+        if url.path == "/api/synchro":
+            return self._arreter_synchro if methode == "POST" else self.synchro.resume
         if url.path == "/api/copie":
             d = json.loads(corps)
             return lambda: self._recevoir(d)
@@ -144,6 +148,29 @@ class Application:
         return self.web.lectures(self.demo.source, self.preuves, url.path,
                                  {k: v[0] for k, v in parse_qs(url.query).items()})
 
+    def _arreter_synchro(self):
+        self.synchro.arreter()
+        return self.synchro.resume()
+
+    # Le navigateur fait les demandes au relais : ces fonctions préparent et lisent.
+    def synchro_adresse(self):
+        return self.synchro.adresse()
+
+    def synchro_recevoir(self, statut, texte):
+        return self.synchro.recevoir(statut, texte)
+
+    def synchro_a_envoyer(self):
+        return json.dumps(self.synchro.a_envoyer())
+
+    def synchro_envoyee(self, statut):
+        self.synchro.envoyee(statut)
+
+    def lien_a_garder(self):
+        if not self.synchro.modifie:
+            return None
+        self.synchro.modifie = False
+        return self.synchro.fichier.read_text(encoding="utf-8")
+
     def _recevoir(self, d):
         """Remplace le compte du téléphone par celui du PC ; sans `confirmer`, le décrit seulement."""
         copie = self.copie
@@ -152,8 +179,11 @@ class Application:
         if d.get("confirmer") is True:
             self.demo.etat = etat
             self.demo._enregistrer()
+            lien = copie.invitation(d["texte"])
+            if lien:
+                self.synchro.relier(*lien)
             self.demo.relancer()
-        return {"recu": copie.phrase(copie.compter(etat)),
+        return {"relie": bool(copie.invitation(d["texte"])), "recu": copie.phrase(copie.compter(etat)),
                 "ici": copie.phrase(ici) if any(ici.values()) else None}
 
     def commencer(self, numero, methode, chemin, corps=None):

@@ -8,6 +8,7 @@ touchés pendant que l'application était fermée sont donc bien pris en compte.
 import copy
 import json
 import os
+import secrets
 import threading
 import time
 import traceback
@@ -54,10 +55,15 @@ def plan_au_marche(plan, prix, sens, config):
 SUIVI_MAXIMUM = 100  # cryptos dans « Ma liste »
 
 
+def nouvelle_marque():
+    return secrets.token_hex(4)
+
+
 class Demo:
     def __init__(self, source, fichier, horloge=lambda: int(time.time() * 1000)):
         self.source, self.fichier, self.horloge = source, fichier, horloge
         self.verrou = threading.RLock()
+        self.actions = threading.RLock()  # une action et sa marque ne se séparent pas
         self.passage = threading.Lock()  # un seul passage à la fois
         self.erreur, self.arrete, self.preuves = None, False, charger_preuves()
         self.preuves_proteges = charger_preuves(True)
@@ -69,6 +75,9 @@ class Demo:
                 self.etat["auto"].setdefault("strategies", ["repli"])
                 self.etat["auto"].setdefault("part", PART_DEFAUT)  # avant la 1.31
                 self.etat["auto"].setdefault("tri", True)
+                self.etat.setdefault("versions", [nouvelle_marque()])  # avant la 1.33
+                self.etat.setdefault("modifie", 0)
+                self.etat["auto"].setdefault("ailleurs", False)
                 self.etat.setdefault("proteger", True)  # avant la 1.32
                 self.etat.setdefault("achats", [])  # avant la 1.23
                 for a in self.etat["achats"]:  # avant les versions 1.24 et 1.25
@@ -83,14 +92,21 @@ class Demo:
 
     def _neuf(self, capital):
         return {"capital_initial": capital, "debut": self.horloge(), "numero": 0, "trades": [], "achats": [],
-                "proteger": True,
+                "proteger": True, "versions": [nouvelle_marque()], "modifie": 0,
                 "auto": {"actif": False, "mode": "spot", "symboles": [], "risque": 1.0, "part": PART_DEFAUT, "tri": True, "strategies": ["repli"],
-                         "plateforme": "binance", "scans": {}}}
+                         "plateforme": "binance", "scans": {}, "ailleurs": False}}
 
     def arreter(self):
         """Une nouvelle version prend le relais : ce programme n'écrit plus dans le fichier."""
         with self.verrou:
             self.arrete = True
+
+    def marquer(self):
+        """Une action a changé le compte : l'autre appareil saura que celui-ci est plus récent."""
+        with self.verrou:
+            self.etat["versions"] = (self.etat["versions"] + [nouvelle_marque()])[-60:]
+            self.etat["modifie"] = self.horloge()
+            self._enregistrer()
 
     def _enregistrer(self):
         if self.arrete:
@@ -170,6 +186,8 @@ class Demo:
             "liquide_avant_stop": liquidation is not None and sens * (liquidation - stop) >= 0, "position": None, "fin": None, "motif": None, "atteintes": 0,
         }
         self.etat["trades"].append(trade)
+        if origine == "auto":
+            self.marquer()
         return trade
 
     # ---- actions de l'utilisateur ----
@@ -491,7 +509,7 @@ class Demo:
         auto = self.etat["auto"]
         choix = self._choix(auto)
         for t in self.etat["trades"]:
-            if (not auto["actif"] or (t["strategie"], t["horizon"]) not in choix) \
+            if (not (auto["actif"] or auto["ailleurs"]) or (t["strategie"], t["horizon"]) not in choix) \
                     and t["statut"] == "attente" and t["origine"] == "auto":
                 self._terminer(t, "annule", "stratégie arrêtée", self.horloge())
 
@@ -513,6 +531,7 @@ class Demo:
             if actif and (not auto["actif"] or auto["mode"] != mode or auto["plateforme"] != plateforme
                           or set(strategies) - set(auto["strategies"])):
                 auto["scans"] = {}  # premier passage tout de suite
+            auto["ailleurs"] = False  # réglée ici : l'autre appareil s'arrêtera
             auto.update(actif=bool(actif), mode=mode, plateforme=plateforme, symboles=symboles, risque=risque,
                         strategies=[s for s in STRATEGIES if s in strategies])
             auto["part"] = part or auto["part"]
@@ -523,7 +542,8 @@ class Demo:
 
     def reinitialiser(self, capital):
         with self.passage, self.verrou:
-            self.etat = self._neuf(capital)
+            versions, self.etat = self.etat["versions"], self._neuf(capital)
+            self.etat["versions"] = versions  # l'autre appareil recommencera aussi à zéro
             self._enregistrer()
 
     # ---- suivi des prix ----
@@ -779,7 +799,7 @@ class Demo:
         return {
             "capital_initial": etat["capital_initial"], "debut": etat["debut"],
             "valeur": solde + latent, "solde": solde, "disponible": max(0, disponible),
-            "auto": {k: etat["auto"][k] for k in ("actif", "mode", "plateforme", "risque", "part", "tri", "strategies")}
+            "auto": {k: etat["auto"][k] for k in ("actif", "mode", "plateforme", "risque", "part", "tri", "strategies", "ailleurs")}
                     | {"cryptos": len(etat["auto"]["symboles"]),
                        "choix": {m: trier(self._preuves(), m, juges) for m in ("spot", "futures")}},
             "proteger": etat["proteger"], "erreur": self.erreur, "courbe": courbe,

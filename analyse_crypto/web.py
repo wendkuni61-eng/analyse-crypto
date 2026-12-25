@@ -230,6 +230,12 @@ def lire_sltp(d):
 
 def agir_demo(demo, d):
     """Actions sur le compte démo (argent fictif)."""
+    with demo.actions:
+        _agir_demo(demo, d)
+        demo.marquer()
+
+
+def _agir_demo(demo, d):
     action = d.get("action")
     if action == "fermer":
         demo.fermer(d.get("id"))
@@ -283,7 +289,7 @@ def adresse_en_ligne():
 
 
 def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
-                  telephone=None, code=None):
+                  telephone=None, code=None, synchro=None):
     """`code` : secret exigé de chaque demande, pour le serveur ouvert au téléphone."""
     preuves = charger_preuves()
 
@@ -332,7 +338,7 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
                 return self._repondre(200, PAGE.read_bytes(), "text/html", True)
             if url.path == "/t" and code is not None and demo:
                 with demo.verrou:
-                    contenu = copie.page(demo.etat, adresse_en_ligne())
+                    contenu = copie.page(demo.etat, adresse_en_ligne(), synchro.invitation() if synchro else "")
                 return self._repondre(200, contenu.encode(), "text/html")
             if url.path == "/icone.svg":
                 return self._repondre(200, ICONE.read_bytes(), "image/svg+xml")
@@ -344,6 +350,8 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
                 return self._json(200, maj.resume() if maj else {"active": False})
             if url.path == "/api/telephone":
                 return self._json(200, telephone.resume() if telephone else {"possible": False})
+            if url.path == "/api/synchro":
+                return self._json(200, synchro.resume() if synchro and code is None else {"possible": False})
             if url.path == "/api/demo" and demo:
                 return self._traiter(demo.resume)
             calcul = lectures(source, preuves, url.path,
@@ -369,7 +377,7 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
                     self.server.arret = True
                     threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return None
-            if self.path not in ("/api/demo", "/api/telephone") or not demo or not self.headers.get("X-Analyse-Crypto"):
+            if self.path not in ("/api/demo", "/api/telephone", "/api/synchro") or not demo or not self.headers.get("X-Analyse-Crypto"):
                 return self._json(403, {"erreur": "Demande refusée."})
 
             def agir():
@@ -384,6 +392,11 @@ def creer_serveur(source, hote="127.0.0.1", port=8000, demo=None, maj=None,
                         raise ValueError("Ce réglage se fait sur l'ordinateur.")
                     telephone.activer(d.get("actif") is True, d.get("nouveau_code") is True)
                     return telephone.resume()
+                if self.path == "/api/synchro":
+                    if not synchro or code is not None:
+                        raise ValueError("Ce réglage se fait sur l'ordinateur.")
+                    synchro.arreter()
+                    return synchro.resume()
                 agir_demo(demo, d)
                 return demo.resume()
             self._traiter(agir)

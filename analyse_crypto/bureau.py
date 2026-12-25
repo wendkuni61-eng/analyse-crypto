@@ -20,6 +20,7 @@ from .demo import Demo
 from .donnees import Binance
 from .maj import SUR_PLACE, VARIABLE, MiseAJour
 from .service import dossier_donnees
+from .synchro import Synchro
 from .telephone import Telephone
 from .web import creer_serveur
 
@@ -119,13 +120,15 @@ def lancer():
     if maj.au_demarrage(deja_ouverte):
         return None
     demo = Demo(Binance(), dossier / "demo.json")
+    synchro = Synchro(demo, dossier / "synchro.json")
     telephone = Telephone(dossier / "telephone.json", lambda port, code: creer_serveur(
-        Binance(), "0.0.0.0", port, demo, code=code))
+        Binance(), "0.0.0.0", port, demo, code=code, synchro=synchro))
     repris = int(os.environ.pop(SUR_PLACE, 0))
     serveur = ouvrir_serveur(lambda p: creer_serveur(
-        Binance(), port=p, demo=demo, maj=maj, telephone=telephone), repris)
+        Binance(), port=p, demo=demo, maj=maj, telephone=telephone, synchro=synchro), repris)
     port = serveur.server_port
     demo.demarrer()
+    synchro.demarrer()
     maj.surveiller()
     telephone.reprendre()
     threading.Thread(target=surveiller, args=(serveur,), daemon=True).start()

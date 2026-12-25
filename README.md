@@ -51,7 +51,7 @@ téléphone du même Wi-Fi, à l'adresse IP de l'ordinateur (à éviter sur un r
 - Version téléphone sans PC (dossier `docs/`, publiée par GitHub Pages) : le même moteur Python, exécuté dans le navigateur par Pyodide ; construite par `python3 installateur/publier_telephone.py`
 - Alertes de prix, de positions démo (ordre exécuté, stop loss, take profit) et de signaux, tant que l'application est ouverte ; sur Android, les notifications passent par le service worker
 - Alertes application fermée : `.github/workflows/alertes.yml` lance `distance/veille.py` toutes les 10 minutes si le secret `ALERTES` existe ; le téléphone crée ses clés, envoie ses réglages chiffrés par ntfy.sh et reçoit des notifications Web Push
-- « Copier vers le téléphone » (dans « Mes positions ») : le compte démo du PC passe au téléphone par le Wi-Fi, sans passer par internet
+- « Relier le téléphone » (dans « Mes positions ») : un seul carré à scanner sur le Wi-Fi, puis le compte démo du PC et du téléphone se synchronisent tout seuls (`synchro.py`), chiffrés, par le relais public ntfy.sh (250 messages par jour et par adresse internet, oubliés après 12 h). Si chacun a agi de son côté, les deux comptes sont réunis ; l'automatique ne tourne que sur un appareil
 - « Mes positions » : cryptos achetées, ordres en attente et trades en cours, avec leur gain ou perte
 - « Acheter » : achat spot du montant voulu, au marché, en buy limit ou en stop limit, puis vente au marché, en sell limit, en stop limit ou par stop loss et take profit, avec l'argent fictif du compte démo
 - Gestes sur le graphique (téléphone, tablette) : un doigt pour remonter le temps, deux doigts pour zoomer, appui pour lire une bougie
