@@ -21,6 +21,11 @@ class Tri(unittest.TestCase):
         for mode in ("spot", "futures"):
             self.assertEqual(retenues(charger_preuves(), mode), attendu, mode)
 
+    def test_vrais_resultats_proteges(self):
+        p, long = charger_preuves(True), {("cassure", "long"), ("croisement", "long")}
+        self.assertEqual(retenues(p, "spot"), long)
+        self.assertEqual(retenues(p, "futures"), long | {("repli", "long"), ("croisement", "moyen")})
+
     def test_regles(self):
         p = {("repli", "long", "spot"): preuve(.2), ("repli", "moyen", "spot"): preuve(.04),
              ("repli", "court", "spot"): preuve(-.1), ("cassure", "long", "spot"): preuve(.3, (.7, -.1))}
@@ -55,7 +60,7 @@ class Automatique(unittest.TestCase):
         self.assertGreater(len(vus), 1)
         # Un couple qui trade sans tri devient perdant dans les tests : il doit disparaître.
         perdant = sorted(vus)[0]
-        d.preuves = {(*c, "futures"): preuve(-.2 if c == perdant else .2) for c in vus}
+        d.preuves_proteges = {(*c, "futures"): preuve(-.2 if c == perdant else .2) for c in vus}
         d.regler_auto(True, "futures", s, 1, ("rebond",), tri=True)  # les cases ne comptent plus
         for t in d.etat["trades"]:
             self.assertEqual(t["statut"], "annule" if couple(t) == perdant else "attente")
@@ -66,8 +71,17 @@ class Automatique(unittest.TestCase):
         self.assertEqual({couple(t) for t in d.etat["trades"][n:]}, vus - {perdant})
         self.assertEqual(set(d.etat["auto"]["scans"]), {h for _, h in vus - {perdant}})
 
+    def test_tests_selon_la_securisation(self):
+        d = self.demo
+        d.preuves, d.preuves_proteges = {("repli", "long", "spot"): preuve(.2)}, {}
+        auto = d.etat["auto"] | {"tri": True, "mode": "spot"}
+        self.assertEqual(d._choix(auto), set())
+        d.securiser(False)
+        self.assertEqual(d._choix(auto), {("repli", "long")})
+        self.assertFalse(Demo(Simulation(), d.fichier).etat["proteger"])  # réglage gardé
+
     def test_aucune_retenue(self):
-        self.demo.preuves = {}
+        self.demo.preuves_proteges = {}
         self.demo.regler_auto(True, "spot", ["BTC"], 1)
         self.demo.passer()
         self.assertEqual(self.demo.etat["trades"], [])

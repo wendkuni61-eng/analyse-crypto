@@ -1,2 +1,2 @@
 """Analyse de cryptomonnaies : niveaux d'entrée et de sortie, sans prise de position."""
-VERSION = "1.31.0"
+VERSION = "1.32.0"

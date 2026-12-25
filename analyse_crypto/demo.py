@@ -13,7 +13,7 @@ import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
-from .backtest import Position, intervalle_confiance
+from .backtest import Position, intervalle_confiance, stop_securise
 from .bourses import source_de
 from .donnees import DUREES, HEURE, MINUTE, ErreurDonnees, normaliser_symbole
 from .indicateurs import Bougie
@@ -60,6 +60,7 @@ class Demo:
         self.verrou = threading.RLock()
         self.passage = threading.Lock()  # un seul passage à la fois
         self.erreur, self.arrete, self.preuves = None, False, charger_preuves()
+        self.preuves_proteges = charger_preuves(True)
         self.etat = self._neuf(1000)
         if fichier.exists():
             try:
@@ -68,6 +69,7 @@ class Demo:
                 self.etat["auto"].setdefault("strategies", ["repli"])
                 self.etat["auto"].setdefault("part", PART_DEFAUT)  # avant la 1.31
                 self.etat["auto"].setdefault("tri", True)
+                self.etat.setdefault("proteger", True)  # avant la 1.32
                 self.etat.setdefault("achats", [])  # avant la 1.23
                 for a in self.etat["achats"]:  # avant les versions 1.24 et 1.25
                     for cle in ("stop", "vente", "sl", "tp", "motif"):
@@ -81,6 +83,7 @@ class Demo:
 
     def _neuf(self, capital):
         return {"capital_initial": capital, "debut": self.horloge(), "numero": 0, "trades": [], "achats": [],
+                "proteger": True,
                 "auto": {"actif": False, "mode": "spot", "symboles": [], "risque": 1.0, "part": PART_DEFAUT, "tri": True, "strategies": ["repli"],
                          "plateforme": "binance", "scans": {}}}
 
@@ -412,11 +415,27 @@ class Demo:
                 sortie = self._sortie_sltp(a["vente"], b, glissement, entree=True)
         elif self._est_sltp(o):
             sortie = self._sortie_sltp(o, b, glissement)
+            if not sortie and self.etat["proteger"]:
+                self._securiser_achat(a, o, b, glissement, config)
         else:
             prix = self._execution(o, b, -1, glissement)
             sortie = prix and (prix, "stop limit exécuté" if o["stop"] else "sell limit exécuté")
         if sortie:
             self._vendre_a(a, sortie[0], fin, config, sortie[1])
+            if o.get("securise") and sortie[1] == "stop loss touché" and a["gain"] > 0:
+                a["motif"] = "gain sécurisé"
+
+    @staticmethod
+    def _securiser_achat(a, o, b, glissement, config):
+        """Remonte le stop loss d'un achat en gain. Sans stop loss, le risque est inconnu."""
+        e, sl, frais = a["prix_achat"], o["sl"], config["frais_pct"]["spot"] / 100
+        if sl is None or (sl >= e and not o.get("securise")):  # déjà au-dessus, choisi à la main
+            return
+        o.setdefault("risque", e - sl + frais * (e + sl))
+        o["pic"] = max(o.get("pic", 0), b.haut - e)
+        stop = stop_securise(1, e, o["pic"], o["risque"], frais, glissement)
+        if stop is not None and stop > sl and (o["tp"] is None or stop < o["tp"]):
+            o.update(sl=stop, securise=True)
 
     def suivre_achats(self):
         """Exécute les ordres d'achat et de vente touchés, même application fermée."""
@@ -455,10 +474,31 @@ class Demo:
                 for t in self.etat["trades"]
                 if t["statut"] == "ferme" and t["valide"] and not t.get("liquide_avant_stop")]
 
+    def _preuves(self):
+        """Tests passés qui correspondent au réglage : avec ou sans sécurisation des gains."""
+        return self.preuves_proteges if self.etat["proteger"] else self.preuves
+
+    def securiser(self, actif):
+        """Active ou coupe la sécurisation. Un stop déjà remonté le reste."""
+        with self.passage, self.verrou:
+            if self.etat["proteger"] != bool(actif):
+                self.etat["proteger"] = bool(actif)
+                self.etat["auto"]["scans"] = {}  # le tri peut retenir d'autres stratégies
+                self._annuler_ecartes()
+                self._enregistrer()
+
+    def _annuler_ecartes(self):
+        auto = self.etat["auto"]
+        choix = self._choix(auto)
+        for t in self.etat["trades"]:
+            if (not auto["actif"] or (t["strategie"], t["horizon"]) not in choix) \
+                    and t["statut"] == "attente" and t["origine"] == "auto":
+                self._terminer(t, "annule", "stratégie arrêtée", self.horloge())
+
     def _choix(self, auto):
         """Couples (stratégie, horizon) suivis par l'automatique."""
         if auto["tri"]:
-            return retenues(self.preuves, auto["mode"], self._fermes())
+            return retenues(self._preuves(), auto["mode"], self._fermes())
         return {(s, h) for s in auto["strategies"] for h in HORIZONS}
 
     def regler_auto(self, actif, mode, symboles, risque, strategies=("repli",),
@@ -478,11 +518,7 @@ class Demo:
             auto["part"] = part or auto["part"]
             if tri is not None and tri != auto["tri"]:
                 auto.update(tri=tri, scans={})
-            choix = self._choix(auto)
-            for t in self.etat["trades"]:
-                if (not actif or (t["strategie"], t["horizon"]) not in choix) \
-                        and t["statut"] == "attente" and t["origine"] == "auto":
-                    self._terminer(t, "annule", "stratégie arrêtée", self.horloge())
+            self._annuler_ecartes()
             self._enregistrer()
 
     def reinitialiser(self, capital):
@@ -532,6 +568,7 @@ class Demo:
             t["suivi"] = fin
         stop, avant = s * (extreme - p.stop) <= 0, len(p.objectifs)
         gain, reste = p.gain, p.reste
+        p.proteger = self.etat["proteger"]
         ferme = p.suivre(b, entree=entree)
         liquide = False
         if stop and t["mode"] == "futures":
@@ -545,6 +582,7 @@ class Demo:
         t["position"] = vars(p)
         if ferme:
             self._terminer(t, "ferme", "liquidé : mise perdue" if liquide else
+                           "gain sécurisé" if stop and p.protege and p.gain > 0 else
                            "stop touché" if stop else "toutes les sorties atteintes", fin)
         return None
 
@@ -697,6 +735,9 @@ class Demo:
             t["gain"] = p["gain"] * t["quantite"] if p else 0
             t["r"] = p["gain"] / p["perte_prevue"] if p else None
             t["entree"] = p["entree"] if p else None
+            t["securise"] = bool(p and p.get("protege"))
+            if t["securise"]:
+                t["stop"] = p["stop"]
             t["prochaine"] = (p["objectifs"][0] if p and p["objectifs"] else
                               t["objectifs"][0] if not p else None)
             if t["statut"] == "ouvert" and t["prix"] is not None:
@@ -740,8 +781,8 @@ class Demo:
             "valeur": solde + latent, "solde": solde, "disponible": max(0, disponible),
             "auto": {k: etat["auto"][k] for k in ("actif", "mode", "plateforme", "risque", "part", "tri", "strategies")}
                     | {"cryptos": len(etat["auto"]["symboles"]),
-                       "choix": {m: trier(self.preuves, m, juges) for m in ("spot", "futures")}},
-            "erreur": self.erreur, "courbe": courbe,
+                       "choix": {m: trier(self._preuves(), m, juges) for m in ("spot", "futures")}},
+            "proteger": etat["proteger"], "erreur": self.erreur, "courbe": courbe,
             "en_cours": nettoyer(t for t in etat["trades"] if t["statut"] in ("attente", "ouvert")),
             "achats": [a for a in etat["achats"] if a["statut"] in ("attente", "detenu")],
             "vendus": vendus[::-1][:200],

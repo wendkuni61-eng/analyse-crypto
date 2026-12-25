@@ -20,7 +20,7 @@ def zones(prix, analyses, ratio_minimum):
     for (strategie, horizon), a in analyses.items():
         if isinstance(a, str):  # crypto trop récente pour cet horizon
             continue
-        plans = ([{"sens": 1 if "long" in a["decision"] else -1, "plan": a["plan"], "reserves": []}]
+        plans = ([{"sens": 1 if "long" in a["decision"] else -1, "plan": a["plan"], "reserves": [], "a_attendre": False}]
                  if a["plan"] else a["scenarios"])
         for x in plans:
             p, sens = x["plan"], x["sens"]
@@ -35,6 +35,8 @@ def zones(prix, analyses, ratio_minimum):
                 reserves.append("le gain visé est trop faible pour le risque")
             candidates.append({
                 "sens": sens, "valide": a["plan"] is not None, "zone": [bas, haut],
+                "entree": p.get("entree_reference", haut if sens == 1 else bas),
+                "a_attendre": bool(x.get("a_attendre")),
                 "stop": p["stop"], "objectifs": [o["prix"] for o in p["objectifs"]], "ratio": ratio,
                 "distance_pct": distance, "contre": any("contre" in r for r in reserves),
                 "faible": faible, "reserves": reserves, "strategie": strategie, "horizon": horizon,

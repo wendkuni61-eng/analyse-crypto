@@ -136,7 +136,7 @@ demande = app.passage_demande()
 p = demander("passer")
 print(json.dumps([x["statut"], demande, app.passage_demande(), p["statut"], app.demo.erreur,
                   sorted(app.demo.etat["auto"]["scans"]), len(app.demo.etat["trades"]), tours]))""")
-        self.assertEqual(r[:6], [200, True, False, 200, None, ["long", "moyen"]])
+        self.assertEqual(r[:6], [200, True, False, 200, None, ["long"]])
 
     def test_copie_recue_du_pc(self):
         r = telephone("""

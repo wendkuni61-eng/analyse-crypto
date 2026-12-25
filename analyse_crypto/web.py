@@ -240,6 +240,8 @@ def agir_demo(demo, d):
                      stop, *lire_sltp(d))
     elif action == "proteger":
         demo.proteger(d.get("id"), *lire_sltp(d))
+    elif action == "securiser":
+        demo.securiser(d.get("actif") is True)
     elif action == "vendre":
         demo.vendre(d.get("id"), *lire_prix_ordre(d))
     elif action == "annuler_vente":

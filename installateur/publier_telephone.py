@@ -56,7 +56,7 @@ def construire(sortie=RACINE / "docs", pyodide=None):
             for t in (192, 512) for p in ("any", "maskable")]}, indent=1), encoding="utf-8")
     with zipfile.ZipFile(sortie / "moteur.zip", "w", zipfile.ZIP_DEFLATED) as z:
         fichiers = [f for f in sorted(source.glob("*.py")) if f.name not in INUTILES]
-        for f in [*fichiers, RACINE / "config.json", RACINE / "resultats_strategies.json"]:
+        for f in [*fichiers, RACINE / "config.json", RACINE / "resultats_strategies.json", RACINE / "resultats_proteges.json"]:
             # Date fixe : le même contenu donne toujours le même fichier.
             z.writestr(zipfile.ZipInfo(f.relative_to(RACINE).as_posix()), f.read_bytes(),
                        zipfile.ZIP_DEFLATED)

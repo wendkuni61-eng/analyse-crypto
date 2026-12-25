@@ -29,6 +29,7 @@ class Zones(unittest.TestCase):
         self.assertEqual(r[1]["methodes"], [["rebond", "court"], ["repli", "court"]])
         self.assertTrue(r[2]["contre"])
         self.assertAlmostEqual(r[1]["distance_pct"], -3)
+        self.assertEqual([(z["entree"], z["a_attendre"]) for z in r], [(101, False), (97, False), (99, False)])
 
     def test_zones_inutiles_ecartees(self):
         self.assertEqual(zones(100, {
@@ -71,6 +72,8 @@ class Zones(unittest.TestCase):
                                                 and [z["strategie"], z["horizon"]] != [s["id"], h]
                                                 for z in d["zones"]))
                 for z in d["zones"]:
+                    self.assertTrue(z["zone"][0] <= z["entree"] <= z["zone"][1])
+                    self.assertTrue((z["objectifs"][0] - z["entree"]) * z["sens"] > 0)
                     self.assertEqual(z["sens"] == 1, z["stop"] < z["zone"][0])
                     self.assertTrue(z["sens"] == 1 or mode == "futures")
                 self.assertEqual(set(STRATEGIES) & {z["strategie"] for z in d["zones"]},

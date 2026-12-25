@@ -88,6 +88,7 @@ def deballer(texte):
         part = etat["auto"].setdefault("part", PART_DEFAUT)  # absente avant la 1.31
         _exiger(isinstance(part, (int, float)) and PART_MINIMUM <= part <= PART_MAXIMUM)
         _exiger(isinstance(etat["auto"].setdefault("tri", True), bool))
+        _exiger(isinstance(etat.setdefault("proteger", True), bool))  # absente avant la 1.32
         etat["auto"]["actif"] = False
         return etat
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError, zlib.error,

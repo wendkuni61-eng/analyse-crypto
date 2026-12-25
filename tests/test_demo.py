@@ -212,13 +212,38 @@ class CompteDemo(unittest.TestCase):
         with self.assertRaises(ValueError):
             d._creer("ETHUSDT", "spot", "court", 1, PLAN, 1, True, "manuel", DEBUT + HEURE)
 
+    def test_gain_securise_trade(self):
+        for s, plan in ((1, PLAN), (-1, {"entree_reference": 100, "stop": 105, "zone_entree": [100, 102],
+                                         "objectifs": [{"prix": 90}, {"prix": 80}]})):
+            for mode in ("spot", "futures") if s == 1 else ("futures",):
+                self.fichier.unlink(missing_ok=True)
+                m, d, t = self.compte([tuple(100 + s * x for x in b) for b in
+                                       ((1, 1, 1, 1), (0, 0, 0, 0), (0, 7, 0, 6), (6, 6, 5, 5), (5, 5, -9, -9))]
+                                      if s == 1 else
+                                      [(99, 99, 99, 99), (100, 100, 100, 100), (100, 100, 93, 94),
+                                       (94, 95, 94, 95), (95, 109, 95, 109)], s, plan, mode=mode)
+                self.aller(m, d, 4)
+                x = d.resume()["en_cours"][0]
+                self.assertTrue(x["securise"])
+                self.assertAlmostEqual(x["stop"], 100 + s * .3 * 7)
+                self.aller(m, d, 5)
+                f = d.resume()["fermes"][0]
+                self.assertEqual(f["motif"], "gain sécurisé")
+                self.assertGreater(f["gain"], 0)
+
+    def test_ancien_compte_protege(self):
+        m, d, t = self.compte([(100, 100, 100, 100)])
+        del d.etat["proteger"]
+        d._enregistrer()
+        self.assertTrue(Demo(m, self.fichier).etat["proteger"])
+
     def test_memes_regles_que_le_backtest(self):
         minutes = [(100, 101, 99, 100), (100, 112, 98, 108), (108, 109, 93, 94)]
         m, d, t = self.compte([(100, 100, 100, 100)] + minutes)
         self.aller(m, d, 4)
         c = lire_config()
         p = Position({**PLAN, "perte_au_stop": 10}, Bougie(0, *minutes[0], 1), 1,
-                     c["frais_pct"]["spot"] / 100, c["glissement_stop_pct"] / 100, 1000)
+                     c["frais_pct"]["spot"] / 100, c["glissement_stop_pct"] / 100, 1000, proteger=True)
         p.suivre(Bougie(0, *minutes[0], 1), entree=True)
         for x in minutes[1:]:
             p.suivre(Bougie(0, *x, 1))
@@ -460,6 +485,29 @@ class Achats(unittest.TestCase):
         self.assertAlmostEqual(d.resume()["valeur"], 900 + a["quantite"] * 95 * .9998 * .999)
         _, a = self.suite(95, 110, (90, 92, 89, 91))  # saut : vendu quand même, plus bas
         self.assertAlmostEqual(a["prix_vente"], 90 * .9998)
+
+    def test_gain_securise_achat(self):
+        monte, chute = (100, 106, 100, 105), (105, 105, 90, 91)
+        _, a = self.suite(95, 120, monte, chute)  # risque 5, meilleur gain 6
+        self.assertEqual(a["motif"], "gain sécurisé")
+        self.assertAlmostEqual(a["prix_vente"], (a["prix_achat"] + .3 * (106 - a["prix_achat"])) * .9998)
+        self.assertGreater(a["gain"], 0)
+        # Le stop suit la hausse et ne redescend jamais.
+        d, a = self.suite(95, None, monte, (105, 140, 105, 130), (130, 131, 115, 120))
+        self.assertEqual(a["statut"], "detenu")
+        self.assertAlmostEqual(a["vente"]["sl"], a["prix_achat"] + .3 * (140 - a["prix_achat"]))
+        # Gain trop petit : rien ne bouge. Sans stop loss : pas de protection.
+        _, a = self.suite(95, None, (100, 104, 100, 104))
+        self.assertEqual(a["vente"]["sl"], 95)
+        _, a = self.suite(None, 120, monte, chute)
+        self.assertEqual(a["statut"], "detenu")
+
+    def test_securisation_coupee(self):
+        m, d = self.neuf([(100, 100, 100, 100)] * 2 + [(100, 106, 100, 105), (105, 105, 90, 91)])
+        d.securiser(False)
+        d.acheter("BTC", 100, sl=95, tp=120)
+        self.aller(m, d, 4)
+        self.assertEqual(d.etat["achats"][0]["motif"], "stop loss touché")
 
     def test_take_profit(self):
         _, a = self.suite(95, 110, (100, 111, 99, 105))

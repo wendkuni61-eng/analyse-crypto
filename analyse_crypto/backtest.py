@@ -47,8 +47,25 @@ def telecharger(symbole, intervalle, debut):
     return [Bougie(*x) for x in lignes]
 
 
+# Sécurisation : quand le gain atteint `SEUIL_GAIN` fois le risque pris, le stop passe du côté du
+# gain et garde au moins `PART_GARDEE` du meilleur gain atteint.
+SEUIL_GAIN, PART_GARDEE = 1, 0.3
+
+
+def stop_securise(sens, entree, pic, risque, frais, glissement):
+    """Nouveau stop, ou None si le meilleur gain `pic` ne suffit pas encore."""
+    if pic < SEUIL_GAIN * risque:
+        return None
+    zero = entree * (1 + sens * frais) / ((1 - sens * frais) * (1 - sens * glissement))
+    stop = sens * max(sens * zero, sens * entree + PART_GARDEE * pic)
+    return stop if sens * (stop - entree) < pic else None
+
+
 class Position:
-    def __init__(self, plan, bougie, sens, frais, glissement, capital):
+    pic, protege = 0.0, False  # meilleur gain atteint ; stop déjà remonté
+
+    def __init__(self, plan, bougie, sens, frais, glissement, capital, proteger=False):
+        self.proteger = proteger
         self.sens, self.frais, self.glissement = sens, frais, glissement
         self.stop = plan["stop"]
         self.objectifs = [o["prix"] for o in plan["objectifs"]]
@@ -78,6 +95,12 @@ class Position:
                 (b.haut if s == 1 else b.bas) - self.objectifs[0]) >= 0:
             cible = self.objectifs.pop(0)
             self._sortir(cible, self.part if self.objectifs else self.reste)
+        # Bougie d'entrée ignorée : son meilleur prix peut dater d'avant l'entrée.
+        if self.proteger and not entree and self.objectifs:
+            self.pic = max(self.pic, s * ((b.haut if s == 1 else b.bas) - self.entree))
+            stop = stop_securise(s, self.entree, self.pic, self.perte_prevue, self.frais, self.glissement)
+            if stop is not None and s * (stop - self.stop) > 0:
+                self.stop, self.protege = stop, True  # vaut dès la bougie suivante
         return not self.objectifs
 
     def bilan(self, fin):
@@ -100,7 +123,7 @@ def rejouer_tout(grande, petite, duree_grande, duree_petite, variantes, config):
             elif plan and sens * ((b.bas if sens == 1 else b.haut) - plan["entree_reference"]) <= 0 \
                     and sens * (b.ouverture - plan["stop"]) > 0:
                 e["position"] = Position(plan, b, sens, config["frais_pct"][mode] / 100, glissement,
-                                         config["capital"])
+                                         config["capital"], config.get("proteger", False))
                 ferme = e["position"].suivre(b, entree=True)
             if ferme:
                 e["trades"].append(e["position"].bilan(cloture))
@@ -190,8 +213,10 @@ def main():
     a.add_argument("--horizons", default=",".join(HORIZONS))
     a.add_argument("--strategies", default=",".join(STRATEGIES))
     a.add_argument("--sortie", default=str(RACINE / "resultats_strategies.json"))
+    a.add_argument("--proteger", action="store_true", help="teste avec la sécurisation des gains")
     args = a.parse_args()
     config = json.loads((RACINE / "config.json").read_text(encoding="utf-8"))
+    config["proteger"] = args.proteger
     symboles = [normaliser_symbole(c) for c in args.cryptos.split(",")]
     horizons, strategies = args.horizons.split(","), args.strategies.split(",")
     aujourdhui = int(time.time() * 1000) // JOUR * JOUR

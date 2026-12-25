@@ -1,10 +1,10 @@
 {
-  "version": "1.31.0",
-  "fichier": "analyse-crypto-1.31.0.zip",
-  "sha256": "f15cdea048d531d5a5f9dca26db966a7502db5b1ca0f1d287e5c6598f5000b4e",
+  "version": "1.32.0",
+  "fichier": "analyse-crypto-1.32.0.zip",
+  "sha256": "480ce77ad076ef886b7d8a1b8ccd1332f691f7d65651aa2e1483e244b3707690",
   "notes": [
-    "Automatique : 1 à 10 % du capital par trade, réglable",
-    "Automatique : seules les stratégies qui réussissent les tests sont utilisées",
-    "Corrigé : la plateforme de l'automatique n'était pas affichée"
+    "L'achat se remplit tout seul avec l'analyse : entrée, stop loss et take profit. Vous pouvez tout modifier.",
+    "« Sécuriser les gains » dans le compte démo : quand le gain atteint le risque pris, le stop loss passe au-dessus de l'entrée et suit la hausse.",
+    "L'automatique garde seulement les stratégies qui réussissent les tests avec cette sécurité."
   ]
 }
