@@ -104,7 +104,7 @@ header{grid-area:tete;display:flex;align-items:center;gap:26px;padding:8px 16px;
 #graphique.glisse{cursor:grabbing}#graphique.trace{touch-action:none;cursor:crosshair}#graphique.edite{touch-action:none}#graphique.surTrace{cursor:move}
 #tetes{position:absolute;left:12px;top:8px;max-width:calc(100% - 130px);display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}#tetes>div{position:static;max-width:100%}#tetes>div:empty{display:none}
 #valeurs{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;background:rgba(18,22,28,.82);border-radius:4px;padding:0 5px}
-#consigne{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;z-index:2;display:flex;align-items:center;gap:12px;background:var(--accent);color:#0b0e12;font-weight:600;border-radius:8px;padding:5px 12px;font-size:13px;white-space:nowrap;max-width:calc(100% - 16px)}#consigne[hidden]{display:none}#barreTrace{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;z-index:2;display:flex;align-items:center;gap:8px;background:var(--relief);border:1px solid var(--accent);border-radius:8px;padding:5px 6px 5px 12px;font-size:13px;font-weight:600;white-space:nowrap;max-width:calc(100% - 8px)}#barreTrace small{font-weight:400;color:var(--ink2);font-size:12px}#barreTrace button{height:34px;padding:0 11px;border-radius:6px;font-weight:650;background:var(--accent);color:#07121f}#barreTrace #traceSuppr{background:var(--baisse);color:#fff}#mesTraces .bouton{height:32px;margin-left:auto}#consigne button{color:inherit;text-decoration:underline;font-weight:600;padding:4px}
+#consigne{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;z-index:2;display:flex;align-items:center;gap:12px;background:var(--accent);color:#0b0e12;font-weight:600;border-radius:8px;padding:5px 12px;font-size:13px;white-space:nowrap;max-width:calc(100% - 16px)}#consigne[hidden]{display:none}#barreTrace{position:absolute;left:50%;transform:translateX(-50%);bottom:3px;z-index:2;display:flex;align-items:center;gap:8px;background:var(--relief);border:1px solid var(--accent);border-radius:8px;padding:5px 6px 5px 12px;font-size:13px;font-weight:600;white-space:nowrap;max-width:calc(100% - 8px)}#barreTrace small{font-weight:400;color:var(--ink2);font-size:12px}#barreTrace button{height:34px;padding:0 11px;border-radius:6px;font-weight:650;background:var(--accent);color:#07121f}#barreTrace #traceRemettre{background:none;color:var(--ink);border:1px solid #3a4452}#barreTrace #traceSuppr{background:var(--baisse);color:#fff}#mesTraces .bouton{height:32px;margin-left:auto}#consigne button{color:inherit;text-decoration:underline;font-weight:600;padding:4px}
 #outilsDlg h3{font-size:13px;margin:16px 0 6px;color:var(--ink)}#outilsDlg h3 small{font-weight:400;color:var(--ink2)}#outilsUnite{margin:2px 0 0}#outilsDlg>.rangee:last-child{position:sticky;bottom:-20px;background:var(--carte);padding:10px 0;margin:0}#tracer{flex-wrap:wrap;margin:0}#mesTraces{list-style:none;margin:0 0 6px;padding:0}#mesTraces li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--trait)}
 .ligneOutil{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--trait);cursor:pointer}.ligneOutil input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}.ligneOutil b{border-left:3px solid;padding-left:7px;font-weight:600}.ligneOutil small,.ligneOutil em{display:block;margin-top:2px;font-size:12px;color:var(--ink2)}.ligneOutil em{color:var(--ink);font-style:normal}.ligneOutil em[hidden]{display:none}
 svg{display:block;font:12px system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
@@ -258,7 +258,7 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
         <label><input type="radio" name="unite" value="1M"><span>1 mois</span></label></div>
       <div class="droite"><button class="outil" id="moins" aria-label="Voir plus de bougies" title="Voir plus de bougies">−</button><button class="outil" id="plus" aria-label="Voir moins de bougies" title="Voir moins de bougies">+</button><button class="outil" id="ouvrirOutils" aria-haspopup="dialog" title="Indicateurs et tracés">Outils</button><button class="outil" id="voirTendance" aria-pressed="true" title="Afficher ou masquer les lignes de tendance">Tendance</button><button class="outil" id="voirCles" aria-pressed="true" aria-label="Supports et résistances" title="Afficher ou masquer les supports (S) et les résistances (R)">S/R</button><button class="outil" id="voirGrand" aria-pressed="false" title="Agrandir ou réduire le graphique (touche G)">Agrandir</button><button class="outil" id="voirTableau" aria-pressed="false">Tableau</button></div>
     </div>
-    <div id="cadre"><div id="graphique" tabindex="0" role="img"></div><div id="tetes"><div id="lecture"></div><div id="trait"></div><div id="valeurs"></div></div><div id="consigne" role="status" hidden><span id="consigneTexte"></span><button id="consigneAnnuler">Annuler</button></div><button id="maintenant" hidden>Dernier prix ›</button><div id="aideGestes" hidden><b>1 doigt</b> : glisser dans le temps<br><b>2 doigts</b> : zoomer<br><b>Toucher</b> : lire une bougie</div><div id="barreTrace" role="status" hidden><span id="traceNom"></span><button id="traceSuppr">Supprimer</button><button id="traceFin">Terminé</button></div><div id="hors"></div>
+    <div id="cadre"><div id="graphique" tabindex="0" role="img"></div><div id="tetes"><div id="lecture"></div><div id="trait"></div><div id="valeurs"></div></div><div id="consigne" role="status" hidden><span id="consigneTexte"></span><button id="consigneAnnuler">Annuler</button></div><button id="maintenant" hidden>Dernier prix ›</button><div id="aideGestes" hidden><b>1 doigt</b> : glisser dans le temps<br><b>2 doigts</b> : zoomer<br><b>Toucher</b> : lire une bougie</div><div id="barreTrace" role="status" hidden><span id="traceNom"></span><button id="traceRemettre" hidden>Remettre</button><button id="traceSuppr">Supprimer</button><button id="traceFin">Terminé</button></div><div id="hors"></div>
       <div id="tableau" hidden><table><thead><tr><th>Date</th><th>Ouverture</th><th>Haut</th><th>Bas</th><th>Clôture</th></tr></thead><tbody id="bougies"></tbody></table></div></div>
   </section>
   <section id="indicateurs" class="carte" aria-label="Situation du marché">
@@ -1001,7 +1001,26 @@ let traces = {}, trace = null, choix = null, edition = null, appui = null, oubli
 const tactile = matchMedia("(pointer:coarse)");
 const poignees = (t, x, y, deb, W) => t.t === "h" ? [[W * .3, y(t.p)]] : [t.a, t.b].map(p => [x(rangDe(p[0], graphe.bougies, graphe.duree) - deb), y(p[1])]);
 try { const s = JSON.parse(localStorage.getItem(CLE_TR)); if (s && typeof s === "object" && !Array.isArray(s)) traces = s; } catch {}
-const garderTraces = () => { try { localStorage.setItem(CLE_TR, JSON.stringify(traces)); } catch {} };
+/* Le navigateur n'écrit localStorage qu'après quelques secondes : fermer l'application juste après une
+   suppression la perdait. Une copie datée part donc aussi dans IndexedDB, écrite tout de suite. */
+const baseTraces = new Promise(ok => { try { const r = indexedDB.open(CLE_TR, 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } });
+const lireDate = () => { try { return +localStorage.getItem(CLE_TR + "-date") || 0; } catch { return 0; } };
+let dateTraces = lireDate();
+function garderTraces() {
+  const texte = JSON.stringify(traces), date = dateTraces = Math.max(Date.now(), dateTraces + 1);
+  try { localStorage.setItem(CLE_TR + "-date", date); localStorage.setItem(CLE_TR, texte); } catch {}
+  baseTraces.then(b => { if (b) b.transaction("s", "readwrite", {durability: "strict"}).objectStore("s").put({texte, date}, "traces"); }).catch(() => {});
+}
+function prendreTraces(texte, date) {
+  let s; try { s = JSON.parse(texte || "{}"); } catch { return; } if (!s || typeof s !== "object" || Array.isArray(s)) return;
+  dateTraces = date; if (JSON.stringify(s) === JSON.stringify(traces)) return;
+  lacher(); traces = s; dessiner(); if ($("outilsDlg").open) afficherOutils();
+}
+/* Une autre fenêtre a modifié les tracés : sans cela, celle-ci remettrait ceux qui y ont été supprimés. */
+const relireTraces = () => { const d = lireDate(); if (d > dateTraces) try { prendreTraces(localStorage.getItem(CLE_TR), d); } catch {} };
+addEventListener("storage", e => { if (e.key === CLE_TR || e.key === null) relireTraces(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) relireTraces(); });
+baseTraces.then(b => { if (!b) return; const r = b.transaction("s").objectStore("s").get("traces"); r.onsuccess = () => { if (r.result && r.result.date > dateTraces) { prendreTraces(r.result.texte, r.result.date); garderTraces(); } }; }).catch(() => {});
 const actifO = o => etat.outils.includes(o), mesTraces = () => traces[etat.symbole] || [];
 /* Moyenne simple de n valeurs ; vide tant qu'il en manque une. */
 const moyenne = (v, n) => v.map((_, i) => { if (i < n - 1) return null; const w = v.slice(i - n + 1, i + 1); return w.includes(null) ? null : w.reduce((p, z) => p + z, 0) / n; });
@@ -1154,13 +1173,14 @@ function lacher() { clearTimeout(oubli); edition = null; $("barreTrace").hidden 
 function barreTrace() {
   const vieux = choix.t.t !== "h" && Math.max(...[choix.t.a, choix.t.b].map(p => rangDe(p[0], graphe.bougies, graphe.duree))) < 0;
   $("traceNom").replaceChildren(TRACES[choix.t.t], ...(vieux ? [el("small", " : trop ancien ici, prenez une unité plus grande")] : etroit.matches ? [] : [el("small", choix.t.t === "h" ? " : glissez la ligne pour la déplacer" : " : glissez un point pour modifier, ou le tracé pour le déplacer")]));
-  $("traceSuppr").hidden = false; $("traceFin").textContent = "Terminé"; $("traceFin").onclick = lacher; $("barreTrace").hidden = false;
+  $("traceSuppr").hidden = false; $("traceRemettre").hidden = true; $("traceFin").textContent = "Terminé"; $("barreTrace").hidden = false;
 }
 function supprimerTrace(t, annulable = true) {
   const s = etat.symbole, m = traces[s] || [], i = m.indexOf(t); lacher(); if (i < 0) return;
   m.splice(i, 1); if (!m.length) delete traces[s]; garderTraces(); dessiner(); if (!annulable) return;
-  $("traceNom").textContent = "Tracé supprimé"; $("traceSuppr").hidden = true; $("traceFin").textContent = "Annuler"; $("barreTrace").hidden = false;
-  $("traceFin").onclick = () => { (traces[s] ||= []).splice(i, 0, t); garderTraces(); lacher(); if (s === etat.symbole) choisirTrace(t); };
+  $("traceNom").textContent = "Tracé supprimé"; $("traceSuppr").hidden = true; $("traceRemettre").hidden = false; $("traceFin").textContent = "OK"; $("barreTrace").hidden = false;
+  const des = Date.now() + 700; // un double toucher sur « Supprimer » ne doit pas remettre le tracé
+  $("traceRemettre").onclick = () => { if (Date.now() < des) return; (traces[s] ||= []).splice(i, 0, t); garderTraces(); lacher(); if (s === etat.symbole) choisirTrace(t); };
   oubli = setTimeout(lacher, 8000);
 }
 /* Depuis la liste : amène le tracé à l'écran, même s'il est loin du prix ou des dernières bougies. */
@@ -1213,7 +1233,7 @@ const editeur = {
   /* Un toucher sans glisser choisit le tracé, ou le lâche si on touche à côté. */
   clic(e) { const a = appui; appui = null; if (!a || Math.hypot(e.clientX - a.x, e.clientY - a.y) > 7) return; if (a.s) choisirTrace(a.s.t); else if (choix) lacher(); }
 };
-$("traceSuppr").onclick = () => supprimerTrace(choix.t);
+$("traceFin").onclick = () => lacher(); $("traceSuppr").onclick = () => { if (choix) supprimerTrace(choix.t); };
 document.addEventListener("keydown", e => {
   if (!choix || document.querySelector("dialog[open]") || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
   if (e.key === "Escape") { e.stopImmediatePropagation(); if (edition) editeur.haut(true); else lacher(); } else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); supprimerTrace(choix.t); }

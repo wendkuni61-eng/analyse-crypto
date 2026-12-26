@@ -1,9 +1,8 @@
 {
-  "version": "1.34.2",
-  "fichier": "analyse-crypto-1.34.2.zip",
-  "sha256": "9179c11fa4f47c851c6adc9d57492ac220c3ebd49d9db3f7f28ca7c5b1e0de8e",
+  "version": "1.34.3",
+  "fichier": "analyse-crypto-1.34.3.zip",
+  "sha256": "40589ae0f5eb35f1c13e8d0fd91c6d9caa71aa160764d8f72ca56a726d03f34c",
   "notes": [
-    "Marchés : une crypto retirée avec l'étoile peut être remise, une par une ou toutes d'un coup.",
-    "Téléphone couché : la liste des marchés s'affiche sur deux colonnes."
+    "Un tracé supprimé ne revient plus : boutons plus clairs (« OK » ou « Remettre »), suppression enregistrée tout de suite, et suivie par les autres fenêtres."
   ]
 }
