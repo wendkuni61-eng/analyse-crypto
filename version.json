@@ -1,8 +1,9 @@
 {
-  "version": "1.35.0",
-  "fichier": "analyse-crypto-1.35.0.zip",
-  "sha256": "3ebbf2ddf3188abfc2d016bc404faf636c7258c4c959988d93d8900e0b73af0e",
+  "version": "1.36.0",
+  "fichier": "analyse-crypto-1.36.0.zip",
+  "sha256": "32e83392eb897e625f31158df174e484af4d1ff74ad2e07a3c8519434780cdef",
   "notes": [
-    "« Sécuriser les gains » : choisissez entre « Laisser grandir les gains » (conseillé) et « Protéger tôt », avec les résultats des tests à côté."
+    "Achat déconseillé : un avertissement rouge explique pourquoi (pas de signal, pas de stop loss, court terme) et demande de confirmer.",
+    "Un bouton permet d'attendre et d'être prévenu quand un signal arrive."
   ]
 }

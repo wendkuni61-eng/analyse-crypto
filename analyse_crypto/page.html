@@ -159,6 +159,8 @@ body.grand #marches,body.grand #panneau,body.grand #indicateurs{display:none}
 #securiser{display:block;background:var(--relief);border-radius:8px;padding:10px 12px;margin:14px 0;font-size:14px}#securiser label{display:flex;gap:8px;align-items:center;font-weight:650}#protection{margin:8px 0}#protection[hidden]{display:none}#securiser #protection label{align-items:flex-start;font-weight:400;padding:8px 0;border-top:1px solid var(--trait);cursor:pointer}#protection input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent)}#protection small{display:block;color:var(--ink2);font-size:13px;line-height:1.4;margin-top:2px}#protection i{font-style:normal;font-size:12px;font-weight:650;color:var(--hausse-txt);border:1px solid var(--hausse);border-radius:4px;padding:0 5px;margin-left:4px}#securiser p{margin:4px 0 0;font-size:13px}
 /* niveaux remplis par l'analyse */
 #achatPlan{border-left:3px solid var(--accent);background:var(--relief);border-radius:4px;padding:8px 10px;margin:10px 0;font-size:13px}#achatPlan p{margin:0}#planChoix:not(:empty){margin-top:8px}#planChoix button[aria-pressed=true]{border-color:var(--accent);color:var(--ink);font-weight:650}
+/* achat déconseillé */
+#achatAlerte{scroll-margin-bottom:84px;border:1px solid var(--baisse);border-left-width:4px;border-radius:6px;background:rgba(239,68,68,.12);padding:10px 12px;margin:12px 0;font-size:13.5px}#achatAlerte[hidden]{display:none}#achatAlerte b{color:var(--baisse-txt);font-size:14.5px}#achatAlerte ul{margin:6px 0 0;padding-left:18px}#achatAlerte li{margin:3px 0}#achatAlerte button{margin-top:10px;width:100%}#achatAlerte p{margin:8px 0 0}#achatOk.quand{background:none;border:1px solid var(--baisse);color:var(--baisse-txt)}
 /* analyse complète */
 #analyserTout{width:100%;margin:8px 0 0;height:40px}@media (max-width:480px){#resume i span{display:none}#resume{padding:7px 10px!important}#acheterBas{padding:0 12px!important}}#analyserBas{height:auto;min-height:50px;padding:0 12px;border-radius:8px}#complet{border:1px solid var(--accent);border-radius:8px;padding:10px 12px;margin:10px 0 0}#complet p{margin:4px 0;font-size:13px}#cpAttendre{width:100%;margin:8px 0 4px}#cpZones{list-style:none;margin:8px 0;padding:0}#cpZones li{border-top:1px solid var(--trait);padding:8px 0;font-size:13px}#cpZones li>div{display:flex;justify-content:space-between;align-items:center;gap:8px}#cpZones b{font-size:14px}#cpZones small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}#cpZones button{height:32px;padding:0 12px;border-radius:6px;background:var(--relief);border:1px solid #3a4452;font-weight:600}
 /* cryptos retirées de la liste */
@@ -364,6 +366,7 @@ body.grand header,body.grand #menu,body.grand #bas{display:none!important}body.g
       <div class="champs"><label>Take profit : vendre si le prix monte à ($)<input type="text" id="tp" inputmode="decimal" autocomplete="off"></label></div><div class="rangee rapide" id="ecartsTp"></div></div>
     <table><tbody id="achatApercu"></tbody></table>
     <p class="note" id="achatNote" role="status" hidden></p>
+    <div id="achatAlerte" role="alert" hidden><b>Achat déconseillé</b><ul id="achatRaisons"></ul><button type="button" class="bouton" id="achatAttendre">Attendre et me prévenir</button><p id="achatAttendu" hidden></p></div>
     <div class="rangee" id="achatFin"><button class="bouton achat" id="achatOk"></button><button type="button" class="bouton sobre" id="sltpRetirer" hidden>Retirer</button><button type="button" class="bouton sobre" id="achatFermer">Fermer</button></div></form>
   <div id="achatFait" hidden><p id="achatFaitTexte" role="status"></p><div class="rangee"><button class="bouton" id="achatVoir">Voir mes positions</button><button class="bouton sobre" id="achatEncore">Fermer</button></div></div></dialog>
 <dialog id="outilsDlg" aria-labelledby="outilsTitre"><h2 id="outilsTitre">Outils d'analyse</h2><p class="gris" id="outilsUnite"></p>
@@ -1437,18 +1440,29 @@ async function ouvrirAchat(lot, sltp) {
     await attendre(3000);
   }
 }
+/* Pourquoi cet achat est déconseillé. Aucune raison ne l'interdit : c'est l'argent fictif de l'utilisateur. */
+function raisonsAchat() {
+  const moi = achat, z = moi.plan, l = [], signal = z ? z.valide : (moi.plans || []).some(q => q.valide), horizon = z ? z.horizon : etat.horizon;
+  if (moi.analyse === "cours") l.push("L'analyse n'est pas terminée : on ne sait pas encore s'il y a un signal.");
+  else if (moi.analyse === "panne") l.push("L'analyse est indisponible : on ne sait pas s'il y a un signal.");
+  else if (!signal) l.push("Pas de signal : aucune stratégie ne valide cet achat maintenant.");
+  if (!$("avecSltp").checked || !nombreDe($("sl").value)) l.push("Pas de stop loss : rien n'arrête la perte si le prix baisse.");
+  if (horizon === "court") l.push("Horizon « Court » : il perdait presque partout dans les tests passés. Préférez « Long ».");
+  if (z && z.strategie === "rebond") l.push("Stratégie Rebond : elle perdait dans les tests passés.");
+  return l;
+}
 /* Entrée, SL et TP repris de l'analyse complète. Rien n'est écrasé si l'on a déjà tapé quelque chose. */
 async function chargerPlan(moi) {
   const position = moi.sltp; if (moi.lot && (!position || moi.lot.vente)) return;
-  $("achatPlan").hidden = false; $("planTexte").textContent = "Analyse en cours pour remplir les niveaux…";
+  moi.analyse = "cours"; $("achatPlan").hidden = false; $("planTexte").textContent = "Analyse en cours pour remplir les niveaux…";
   let d; try { d = complet && complet.symbole === moi.s && complet.mode === "spot" && etat.plateforme === moi.pf && Date.now() - complet.heure < 60000 ? complet : await demanderComplet({s: moi.s, pf: moi.pf, mode: "spot"}); }
-  catch { if (achat === moi) $("planTexte").textContent = "Analyse indisponible : choisissez les niveaux vous-même."; return; }
-  if (achat !== moi) return; moi.prix ||= d.prix; const p = moi.prix;
+  catch { moi.analyse = "panne"; if (achat === moi) { $("planTexte").textContent = "Analyse indisponible : choisissez les niveaux vous-même."; afficherAchat(); } return; }
+  if (achat !== moi) return; moi.analyse = "faite"; moi.cles = d.cles; moi.prix ||= d.prix; const p = moi.prix;
   moi.plans = d.zones.filter(z => z.sens === 1 && z.stop < p).map(z => ({...z, tp: z.objectifs.find(o => o > Math.max(position ? p : 0, z.entree * (z.a_attendre && p < z.entree ? 1.006 : 1)))})).filter(z => z.tp);
-  if (!moi.plans.length) { $("planTexte").textContent = "L'analyse ne trouve pas de niveaux utiles pour l'instant : choisissez-les vous-même, ou attendez."; return; }
+  if (!moi.plans.length) { $("planTexte").textContent = "L'analyse ne trouve pas de niveaux utiles pour l'instant : choisissez-les vous-même, ou attendez."; afficherAchat(); return; }
   if (moi.touche) $("planTexte").textContent = "Niveaux trouvés par l'analyse : touchez-en un pour remplir."; 
   const vu = z => etat.symbole === moi.s && z.strategie === etat.strategie && z.horizon === etat.horizon;
-  montrerPlans(moi); if (!moi.touche) remplirPlan(moi, moi.plans.find(z => z.valide && vu(z)) || moi.plans.find(z => z.valide) || moi.plans.find(vu) || moi.plans[0]);
+  montrerPlans(moi); if (moi.touche) afficherAchat(); else remplirPlan(moi, moi.plans.find(z => z.valide && vu(z)) || moi.plans.find(z => z.valide) || moi.plans.find(vu) || moi.plans[0]);
 }
 function montrerPlans(moi) {
   $("planChoix").replaceChildren(...(moi.plans.length > 1 || moi.touche ? moi.plans : []).map(z => { const b = el("button", `${STRATEGIES[z.strategie]} ${HOR[z.horizon].toLowerCase()}${z.valide ? " ✓" : ""}`); b.type = "button"; b.setAttribute("aria-pressed", moi.plan === z); b.onclick = () => remplirPlan(moi, z); return b; }));
@@ -1501,14 +1515,23 @@ function afficherAchat() {
   $("achatNote").textContent = note; $("achatNote").hidden = !note;
   $("achatOk").disabled = !!(achat.envoi || achat.absent || !lot && (!m || m < 10 || dispo === null || m > dispo + .005) || type !== "marche" && !l || stop && (!st || malStop || malLimite) || malSltp || sltp && !sl && !tp);
   const place = place0; $("achatOk").textContent = achat.envoi ? "Un instant…" : achat.sltp ? "Enregistrer" : lot ? (place ? "Placer l'ordre de vente" : "Vendre maintenant") : m ? (place ? `Placer l'ordre de ${argent(m)}` : `Acheter pour ${argent(m)}`) : "Acheter";
+  const raisons = lot ? [] : raisonsAchat(), cle = raisons.join("\n"); if (achat.confirme && achat.confirme !== cle) achat.confirme = null;
+  $("achatAlerte").hidden = !raisons.length; if ($("achatRaisons").dataset.cle !== cle) { $("achatRaisons").dataset.cle = cle; $("achatRaisons").replaceChildren(...raisons.map(r => el("li", r))); }
+  const deja = al.attentes.some(memeAchat); $("achatAttendre").hidden = deja || !achat.cles; $("achatAttendu").hidden = !deja && !achat.attendu; $("achatAttendu").textContent = achat.attendu || `Vous serez prévenu quand ${c} atteindra une zone ou qu'un trade sera validé.`;
+  $("achatOk").classList.toggle("quand", !!achat.confirme); if (achat.confirme && !achat.envoi) $("achatOk").textContent = "Acheter quand même";
 }
+const memeAchat = a => a.s === achat.s && a.pf === achat.pf && a.mode === "spot";
+$("achatAttendre").onclick = () => { achat.attendu = attendreSignal(achat.s, achat.pf, "spot", achat.cles); afficherAchat(); };
 for (const [n, k] of [["25 %", .25], ["50 %", .5], ["Tout", 1]]) { const b = el("button", n); b.type = "button"; b.onclick = () => { if (!compte) return; $("montant").value = nb(Math.floor(compte.disponible * k * 100 + 1e-6) / 100, 2); achat.erreur = null; afficherAchat(); }; $("achatParts").append(b); }
 for (const i of [$("sl"), $("tp"), $("avecSltp")]) i.oninput = () => { achat.touche = true; achat.erreur = null; afficherAchat(); };
 for (const i of [$("montant"), $("limite"), $("stop"), ...document.querySelectorAll("[name=typeAchat]")]) i.oninput = () => {
   if (i.id !== "montant") achat.touche = true; achat.erreur = null; if (i.name === "typeAchat") { $("limite").value = ""; achat.limiteTapee = false; } if (i.id === "limite") achat.limiteTapee = !!i.value.trim(); else if (i.id !== "montant") proposerLimite(); afficherAchat();
 };
 $("achatForm").onsubmit = async e => {
-  e.preventDefault(); if ($("achatOk").disabled) return; const moi = achat, lot = moi.lot, c = court(moi.s), type = typeAchat(); moi.envoi = true; moi.erreur = null; afficherAchat();
+  e.preventDefault(); if ($("achatOk").disabled) return; const moi = achat, lot = moi.lot, c = court(moi.s), type = typeAchat();
+  // Achat déconseillé : un deuxième toucher est demandé, pas trop vite pour ne pas être un double toucher.
+  if (!lot) { const cle = raisonsAchat().join("\n"); if (cle && moi.confirme !== cle) { moi.confirme = cle; moi.des = Date.now() + 700; afficherAchat(); $("achatAlerte").scrollIntoView({block: "nearest"}); return; } if (cle && Date.now() < moi.des) return; }
+  moi.envoi = true; moi.erreur = null; afficherAchat();
   const sltp = moi.sltp || !lot && $("avecSltp").checked ? {sl: $("sl").value, tp: $("tp").value} : {};
   const ordre = {type, limite: $("limite").value, stop: $("stop").value};
   try {
@@ -1708,10 +1731,14 @@ async function surveillerAttentes() {
 }
 setInterval(surveillerAttentes, 300000);
 $("analyserTout").onclick = $("analyserBas").onclick = analyserTout; $("cpFermer").onclick = () => fermerComplet();
+/* Surveille cette crypto ; renvoie un message si la liste est pleine. */
+function attendreSignal(s, pf, mode, cles) {
+  if (al.attentes.length >= 10) return "10 cryptos en attente au maximum : retirez-en une dans « Alertes ».";
+  al.attentes = [...al.attentes, {s, pf, mode, connus: Object.fromEntries(cles.map(k => [k, Date.now()]))}]; garderAl(); afficherAl(); afficherAttente(); demander(); return null;
+}
 $("cpAttendre").onclick = () => {
   const a = enAttente(); if (a) return finirAttente(a);
-  if (al.attentes.length >= 10) { $("cpNote").textContent = "10 cryptos en attente au maximum : retirez-en une dans « Alertes »."; return; }
-  al.attentes = [...al.attentes, {s: etat.symbole, pf: etat.plateforme, mode: etat.mode, connus: Object.fromEntries(complet.cles.map(k => [k, Date.now()]))}]; garderAl(); afficherAl(); afficherAttente(); demander();
+  const plein = attendreSignal(etat.symbole, etat.plateforme, etat.mode, complet.cles); if (plein) $("cpNote").textContent = plein;
 };
 /* ---- alertes de prix ---- */
 /* La liste donne les prix spot ; un prix Futures se demande crypto par crypto. */
