@@ -26,6 +26,11 @@ class Tri(unittest.TestCase):
         self.assertEqual(retenues(p, "spot"), {("croisement", "long")})  # cassure : +0,049, juste sous le minimum
         self.assertEqual(retenues(p, "futures"), long)
 
+    def test_vrais_resultats_grandir(self):
+        p, long = charger_preuves(attendre=True), {("cassure", "long"), ("croisement", "long")}
+        self.assertEqual(retenues(p, "spot"), long)
+        self.assertEqual(retenues(p, "futures"), long | {("repli", "long"), ("croisement", "moyen")})
+
     def test_regles(self):
         p = {("repli", "long", "spot"): preuve(.2), ("repli", "moyen", "spot"): preuve(.04),
              ("repli", "court", "spot"): preuve(-.1), ("cassure", "long", "spot"): preuve(.3, (.7, -.1))}

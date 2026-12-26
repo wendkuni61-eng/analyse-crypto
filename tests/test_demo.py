@@ -564,6 +564,24 @@ class Achats(unittest.TestCase):
                 self.assertEqual(a["motif"], motif, (limite, stop))
                 self.assertGreater(a["gain"], 0)
 
+    def test_laisser_grandir(self):
+        plat, chute = (100, 100, 100, 100), (102, 102, 97, 97)
+        # (stop loss, plus haut, protégé ?) : risque de 5 $ environ, ou +5 % sans stop loss.
+        for sl, haut, protege in ((95, 103, False), (95, 107, True), (None, 104, False), (None, 106, True)):
+            self.fichier.unlink(missing_ok=True)
+            m, d = self.neuf([plat, plat, plat, (100, haut, 100, haut), chute])
+            d.securiser(True, True)
+            d.acheter("BTC", 100, sl=sl)
+            self.aller(m, d, 5)
+            a = d.etat["achats"][0]
+            self.assertEqual(a["motif"] == "gain sécurisé", protege, (sl, haut))
+            self.assertTrue(json.loads(self.fichier.read_text())["attendre"])
+        d.securiser(True)  # la case seule ne change pas le choix
+        self.assertTrue(d.etat["attendre"])
+        self.assertIs(d._preuves(), d.preuves_grandir)
+        d.securiser(True, False)
+        self.assertIs(d._preuves(), d.preuves_proteges)
+
     def test_securisation_coupee(self):
         m, d = self.neuf([(100, 100, 100, 100)] * 2 + [(100, 106, 100, 105), (105, 105, 90, 91)])
         d.securiser(False)

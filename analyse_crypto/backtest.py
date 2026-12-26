@@ -51,6 +51,8 @@ def telecharger(symbole, intervalle, debut):
 # stop passe du côté du gain et garde au moins `PART_GARDEE` du meilleur gain atteint.
 # L'automatique attend un peu plus (`SEUIL_AUTO`) : à +2 %, elle ne gagnait presque plus rien dans les tests.
 SEUIL_GAIN, SEUIL_AUTO, PART_GARDEE = 0.02, 0.03, 0.3
+# « Laisser grandir » : seul le risque pris compte ; `SEUIL_SANS_RISQUE` s'il est inconnu (pas de stop loss).
+SEUIL_RISQUE, SEUIL_SANS_RISQUE = 10, 0.05
 
 
 def stop_securise(sens, entree, pic, risque, frais, glissement, seuil=SEUIL_GAIN):

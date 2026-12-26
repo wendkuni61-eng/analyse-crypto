@@ -14,7 +14,7 @@ import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
-from .backtest import SEUIL_AUTO, SEUIL_GAIN, Position, intervalle_confiance, stop_securise
+from .backtest import SEUIL_AUTO, SEUIL_GAIN, SEUIL_RISQUE, SEUIL_SANS_RISQUE, Position, intervalle_confiance, stop_securise
 from .bourses import source_de
 from .donnees import DUREES, HEURE, MINUTE, ErreurDonnees, normaliser_symbole
 from .indicateurs import Bougie
@@ -66,7 +66,7 @@ class Demo:
         self.actions = threading.RLock()  # une action et sa marque ne se séparent pas
         self.passage = threading.Lock()  # un seul passage à la fois
         self.erreur, self.arrete, self.preuves = None, False, charger_preuves()
-        self.preuves_proteges = charger_preuves(True)
+        self.preuves_proteges, self.preuves_grandir = charger_preuves(True), charger_preuves(attendre=True)
         self.etat = self._neuf(1000)
         if fichier.exists():
             try:
@@ -79,6 +79,7 @@ class Demo:
                 self.etat.setdefault("modifie", 0)
                 self.etat["auto"].setdefault("ailleurs", False)
                 self.etat.setdefault("proteger", True)  # avant la 1.32
+                self.etat.setdefault("attendre", False)  # avant la 1.35
                 self.etat.setdefault("achats", [])  # avant la 1.23
                 for a in self.etat["achats"]:  # avant les versions 1.24 et 1.25
                     for cle in ("stop", "vente", "sl", "tp", "motif"):
@@ -92,7 +93,7 @@ class Demo:
 
     def _neuf(self, capital):
         return {"capital_initial": capital, "debut": self.horloge(), "numero": 0, "trades": [], "achats": [],
-                "proteger": True, "versions": [nouvelle_marque()], "modifie": 0,
+                "proteger": True, "attendre": False, "versions": [nouvelle_marque()], "modifie": 0,
                 "auto": {"actif": False, "mode": "spot", "symboles": [], "risque": 1.0, "part": PART_DEFAUT, "tri": True, "strategies": ["repli"],
                          "plateforme": "binance", "scans": {}, "ailleurs": False}}
 
@@ -453,8 +454,7 @@ class Demo:
         """Suivi d'un achat sans stop loss ni take profit, pour sécuriser son gain."""
         return self._protection(None, None, temps, suivi) | {"garde": True}
 
-    @staticmethod
-    def _securiser_achat(a, o, b, glissement, config):
+    def _securiser_achat(self, a, o, b, glissement, config):
         """Remonte le stop loss d'un achat en gain, ou en place un s'il n'y en a pas.
 
         Un ordre de vente est alors remplacé : le sell limit devient le take profit, le stop limit
@@ -464,7 +464,8 @@ class Demo:
         e, frais = a["prix_achat"], config["frais_pct"]["spot"] / 100
         o.setdefault("risque", e - sl + frais * (e + sl) if sl is not None and sl < e else None)
         o["pic"] = max(o.get("pic", 0), b.haut - e)
-        stop = stop_securise(1, e, o["pic"], o["risque"], frais, glissement)
+        seuil = SEUIL_GAIN if not self.etat["attendre"] else SEUIL_RISQUE if o["risque"] else SEUIL_SANS_RISQUE
+        stop = stop_securise(1, e, o["pic"], o["risque"], frais, glissement, seuil)
         # Le prix doit être au-dessus du niveau : jamais de vente à un prix que le marché n'offre plus.
         if stop is not None and b.haut > stop and (sl is None or stop > sl) and (tp is None or stop < tp):
             o.update(sl=stop, tp=tp, stop=None, limite=None, securise=True)
@@ -515,13 +516,16 @@ class Demo:
 
     def _preuves(self):
         """Tests passés qui correspondent au réglage : avec ou sans sécurisation des gains."""
-        return self.preuves_proteges if self.etat["proteger"] else self.preuves
+        if not self.etat["proteger"]:
+            return self.preuves
+        return self.preuves_grandir if self.etat["attendre"] else self.preuves_proteges
 
-    def securiser(self, actif):
-        """Active ou coupe la sécurisation. Un stop déjà remonté le reste."""
+    def securiser(self, actif, attendre=None):
+        """Active ou coupe la sécurisation, tôt ou plus tard (`attendre`). Un stop déjà remonté le reste."""
+        attendre = self.etat["attendre"] if attendre is None else bool(attendre)
         with self.passage, self.verrou:
-            if self.etat["proteger"] != bool(actif):
-                self.etat["proteger"] = bool(actif)
+            if (self.etat["proteger"], self.etat["attendre"]) != (bool(actif), attendre):
+                self.etat.update(proteger=bool(actif), attendre=attendre)
                 self.etat["auto"]["scans"] = {}  # le tri peut retenir d'autres stratégies
                 self._annuler_ecartes()
                 self._enregistrer()
@@ -609,7 +613,8 @@ class Demo:
             t["suivi"] = fin
         stop, avant = s * (extreme - p.stop) <= 0, len(p.objectifs)
         gain, reste = p.gain, p.reste
-        p.proteger, p.seuil = self.etat["proteger"], SEUIL_AUTO if t["origine"] == "auto" else SEUIL_GAIN
+        p.proteger, p.seuil = self.etat["proteger"], \
+            SEUIL_RISQUE if self.etat["attendre"] else SEUIL_AUTO if t["origine"] == "auto" else SEUIL_GAIN
         ferme = p.suivre(b, entree=entree)
         liquide = False
         if stop and t["mode"] == "futures":
@@ -823,7 +828,7 @@ class Demo:
             "auto": {k: etat["auto"][k] for k in ("actif", "mode", "plateforme", "risque", "part", "tri", "strategies", "ailleurs")}
                     | {"cryptos": len(etat["auto"]["symboles"]),
                        "choix": {m: trier(self._preuves(), m, juges) for m in ("spot", "futures")}},
-            "proteger": etat["proteger"], "erreur": self.erreur, "courbe": courbe,
+            "proteger": etat["proteger"], "attendre": etat["attendre"], "erreur": self.erreur, "courbe": courbe,
             "en_cours": nettoyer(t for t in etat["trades"] if t["statut"] in ("attente", "ouvert")),
             "achats": [a for a in etat["achats"] if a["statut"] in ("attente", "detenu")],
             "vendus": vendus[::-1][:200],

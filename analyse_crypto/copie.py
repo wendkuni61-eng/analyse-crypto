@@ -113,6 +113,7 @@ def lire(compresse):
         _exiger(isinstance(part, (int, float)) and PART_MINIMUM <= part <= PART_MAXIMUM)
         _exiger(isinstance(etat["auto"].setdefault("tri", True), bool))
         _exiger(isinstance(etat.setdefault("proteger", True), bool))  # absente avant la 1.32
+        _exiger(isinstance(etat.setdefault("attendre", False), bool))  # absente avant la 1.35
         versions = etat.setdefault("versions", [nouvelle_marque()])  # absentes avant la 1.33
         _exiger(isinstance(versions, list) and versions and all(isinstance(v, str) for v in versions))
         _exiger(isinstance(etat.setdefault("modifie", 0), (int, float)))
