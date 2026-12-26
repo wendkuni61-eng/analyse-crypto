@@ -1,8 +1,9 @@
 {
-  "version": "1.34.1",
-  "fichier": "analyse-crypto-1.34.1.zip",
-  "sha256": "08ff0e7f827510602e01599d08e5e1bd1ae207034aeb071aea0c1b9b5d2a87f2",
+  "version": "1.34.2",
+  "fichier": "analyse-crypto-1.34.2.zip",
+  "sha256": "9179c11fa4f47c851c6adc9d57492ac220c3ebd49d9db3f7f28ca7c5b1e0de8e",
   "notes": [
-    "Sécuriser les gains protège maintenant aussi les cryptos qui ont déjà un ordre de vente placé."
+    "Marchés : une crypto retirée avec l'étoile peut être remise, une par une ou toutes d'un coup.",
+    "Téléphone couché : la liste des marchés s'affiche sur deux colonnes."
   ]
 }
